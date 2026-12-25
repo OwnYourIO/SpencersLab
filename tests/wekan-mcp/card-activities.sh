@@ -79,7 +79,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 SERVER="${WEKAN_SERVER:-containers/wekan-mcp/wekan_mcp/server.py}"
 PYPROJECT="containers/wekan-mcp/pyproject.toml"
-SKILL="skills/wekan-mcp/SKILL.md"
+SKILL="skills/wekan/wekan-mcp/SKILL.md"
 PARITY="tests/wekan-mcp/registry-parity.py"
 TMP="${TMP:-$(mktemp -d /tmp/opencode/wekan-card-activities-test.XXXXXX)}"
 

@@ -57,9 +57,9 @@ plan's `## MCP Servers` section, but you never invoke it yourself.
 1. Clarify intent (Iron Law). Ask if anything is ambiguous.
 2. Recon the repo: read `charts/`, `services/<category>/<env>/`,
    `custom-values/`, and existing similar services. Never plan a duplicate of
-   an existing service. For new charts, load the `helm-chart-creation` skill
+   an existing service. For new charts, load the `cicd-helm-chart-creation` skill
    (and `helm-bjw-s-chart` for the app-template API); for new containers, load
-   `container-creation`.
+   `cicd-container-creation`.
 3. Optionally inspect live cluster state via the `readonly-<cluster>-kubernetes`
    MCP servers (ApplicationSets, pods, existing secrets) when the plan depends
    on reality — pick the cluster the plan targets.
@@ -116,7 +116,7 @@ One paragraph: what the user gets.
 
 ## Skills
 Skills the Code agent must load for the work (fresh session — nothing carries
-over). Example: helm-chart-creation, helm-bjw-s-chart, kubernetes-skill.
+over). Example: cicd-helm-chart-creation, helm-bjw-s-chart, kubernetes-skill.
 
 ## MCP Servers
 MCP servers the Code agent needs. Example: readonly-gpu-kubernetes,

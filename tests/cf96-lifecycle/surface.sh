@@ -251,8 +251,8 @@ need("Single Session", "Test Writing", "Chunk Development", "Chunk Review", "ONE
 need("Chunk Review", "skipped", "unchecked|not checked|never silently absorbed")
 need("Chunk Development", "Chunk Review", "dev-only|no review", "commands_run|command evidence|validations-green|validations green")
 need("Exploration", "agent-explore", "EXPLORE.md")
-need("Agent Decides Research", "coord|pipeline-role-coord", "Research: Parallel|per-ask|per ask|serial")
-need("Deployment", "push|pipeline-push-pr")
+need("Agent Decides Research", "coord|agents-role-coord", "Research: Parallel|per-ask|per ask|serial")
+need("Deployment", "push|agents-push-pr")
 print("ok")
 PY
   grep -qE '`Final Review`.*planning-tier|planning-tier.*Final Review|Final Review[^\n]*planning tier' "$SRC" \

@@ -24,6 +24,36 @@ permissions:
   - action: skill
     resource: '*'
     effect: allow
+  - action: skill
+    resource: agents-role-coord
+    effect: deny
+  - action: skill
+    resource: agents-role-dependency
+    effect: deny
+  - action: skill
+    resource: agents-role-deploy
+    effect: deny
+  - action: skill
+    resource: agents-role-dev
+    effect: deny
+  - action: skill
+    resource: agents-role-explore
+    effect: deny
+  - action: skill
+    resource: agents-role-fuser
+    effect: deny
+  - action: skill
+    resource: agents-role-plan
+    effect: deny
+  - action: skill
+    resource: agents-role-research
+    effect: deny
+  - action: skill
+    resource: agents-role-review
+    effect: deny
+  - action: skill
+    resource: agents-role-test
+    effect: deny
   - action: question
     resource: '*'
     effect: allow

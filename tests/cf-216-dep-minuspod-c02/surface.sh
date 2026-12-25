@@ -16,7 +16,7 @@
 #               matchDatasources (Round-1 law: extractVersion is NOT a safe
 #               bridge on mismatched tag families)
 #   X2[C02 AC3] charts/minuspod/values.yaml still pins `tag: 2.102.26-cpu`
-#   X3[C02 AC3] git status scope: renovate.json + skills/dependency-management/
+#   X3[C02 AC3] git status scope: renovate.json + skills/cicd-dependency-management/
 #               SKILL.md are the only repo-file changes (ticket-folder coord
 #               bookkeeping and this suite's dir aside)
 #   X4[C02 AC4] renovate-annotation law: no `# renovate:` line added and none
@@ -51,7 +51,7 @@ cd "$(git rev-parse --show-toplevel)"
 FOLDER=".agents/plans/2026/2026-12-cf-216-dep-minuspod-v2-104-17"
 SUITE_DIR="tests/cf-216-dep-minuspod-c02"
 RENOVATE="renovate.json"
-SKILL="skills/dependency-management/SKILL.md"
+SKILL="skills/cicd-dependency-management/SKILL.md"
 
 checks=0
 FAILED=0

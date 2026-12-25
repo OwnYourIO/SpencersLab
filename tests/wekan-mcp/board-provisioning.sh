@@ -55,9 +55,9 @@ cd "$(git rev-parse --show-toplevel)"
 
 SERVER="${WEKAN_SERVER:-containers/wekan-mcp/wekan_mcp/server.py}"
 README="containers/wekan-mcp/README.md"
-SKILL_MCP="skills/wekan-mcp/SKILL.md"
-CALLS="skills/wekan-mcp/references/call-shapes.md"
-SKILL_API="skills/wekan-api/SKILL.md"
+SKILL_MCP="skills/wekan/wekan-mcp/SKILL.md"
+CALLS="skills/wekan/wekan-mcp/references/call-shapes.md"
+SKILL_API="skills/wekan/wekan-api/SKILL.md"
 TOOLS_SUITE="tests/wekan-mcp/tools.sh"
 SURFACE_SUITE="tests/wekan-mcp/skill-surface.sh"
 CREATELIST_SUITE="tests/wekan-mcp/create-list.sh"
@@ -488,7 +488,9 @@ if want t6; then
   n=$(grep -cF "full, $REG_TOTAL tools" "$SKILL_MCP" || true)
   [ "$n" -eq 2 ] \
     || fail "t6: $SKILL_MCP tier table has $n 'full, $REG_TOTAL tools' cells, expected 2 — dev-boards and admin-global-wekan flip, readonly stays 'none' (C01 AC6)"
-  git show "$BASE:$SKILL_MCP" | grep -F '| `readonly-global-wekan` |' >"$TMP/ro.base" || true
+  # AD-478 C07: the BASE tree predates the fold, so the byte-stability
+  # read takes the pre-fold path; the current read takes the mirrored one.
+  git show "$BASE:skills/wekan-mcp/SKILL.md" | grep -F '| `readonly-global-wekan` |' >"$TMP/ro.base" || true
   grep -F '| `readonly-global-wekan` |' "$SKILL_MCP" >"$TMP/ro.now" || true
   cmp -s "$TMP/ro.base" "$TMP/ro.now" \
     || fail "t6: the readonly tier row changed — the _write_tool gate is the whole privilege story, its row must stay byte-identical (C01 AC6)"

@@ -27,7 +27,7 @@
 # investigation-collection leg. t9 pins the three-duty wording and the new
 # section (source + mirror) with its AC2 facts; t10 is the negative pair: no
 # "two duties" survives any carrier surface (C02 AC1), and the new section's
-# subagent / pipeline-role-research mentions stay in deny context only (C02
+# subagent / agents-role-research mentions stay in deny context only (C02
 # AC5 — the duty implies no spawns, with fabricated violating/compliant
 # controls proving the arm's teeth). DESIGNED RED until C02 dev lands.
 #
@@ -45,12 +45,12 @@ ADEP=".rulesync/subagents/agent-deploy.md"
 ADEP_GEN=".opencode/agents/agent-deploy.md"
 ATEST=".rulesync/subagents/agent-test.md"
 ATEST_GEN=".opencode/agents/agent-test.md"
-RDEV=".rulesync/skills/pipeline-role-dev/SKILL.md"
-RDEP=".rulesync/skills/pipeline-role-deploy/SKILL.md"
-RDEP_GEN=".opencode/skills/pipeline-role-deploy/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-MODELS=".rulesync/skills/pipeline-models/SKILL.md"
+RDEV=".rulesync/skills/agents-role-dev/SKILL.md"
+RDEP=".rulesync/skills/agents-role-deploy/SKILL.md"
+RDEP_GEN=".opencode/skills/agents-role-deploy/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
+MODELS=".rulesync/skills/agents-models/SKILL.md"
 # AD-386 C04: the coord family is the two survivors.
 CF_SRC=(.rulesync/subagents/agent-board-coord.md
         .rulesync/subagents/agent-variant-coord.md)
@@ -136,7 +136,7 @@ def sanctioned(r):
             or "curl" in res or "credential fill" in res
             # AD-296 C07: the role-scoped firewall rows (each carrier denies the
             # role contracts that are not its own) ride the delta too.
-            or "pipeline-role" in res
+            or "agents-role" in res
             # AD-296 C13 (coord ruling 2026-12-18): the merge catch-up tail —
             # the SANCTIONED local-main-ref spelling pair, joined by the
             # owner fifth-round ruling's origin/main re-allow pair (every
@@ -150,7 +150,7 @@ def sanctioned(r):
             or res in ("opencode api get /api/session*",
                        "opencode api post /api/session/*"))
 def firewall(r):
-    return r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", ""))
+    return r.get("action") == "skill" and "agents-role" in str(r.get("resource", ""))
 extra = [r for r in dep if r not in dev and not sanctioned(r) and not firewall(r)]
 if extra:
     print(f"unsanctioned extra rows on agent-deploy: {extra}"); sys.exit(1)
@@ -218,7 +218,7 @@ if want t3; then
     [ -f "$f" ] || fail "t3[AC6]: $f missing"
   done
   python3 - "$RDEP" <<'PY' || \
-    fail "t3[AC6]: pipeline-role-deploy's description does not pin exactly agent-deploy as its MUST-loader (no stale 'agent-dev-deploy' pair wording)"
+    fail "t3[AC6]: agents-role-deploy's description does not pin exactly agent-deploy as its MUST-loader (no stale 'agent-dev-deploy' pair wording)"
 import re, sys, yaml
 m = re.match(r"^---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S)
 fm = yaml.safe_load(m.group(1)) or {}
@@ -229,7 +229,7 @@ if "agent-dev-deploy" in d or "agent-dev-local" in d or "agent-dev-pr" in d:
     print("description still names a retired dev/deploy variant"); sys.exit(1)
 PY
   python3 - "$RDEV" <<'PY' || \
-    fail "t3[AC6]: pipeline-role-dev's description does not pin exactly agent-dev as its MUST-loader"
+    fail "t3[AC6]: agents-role-dev's description does not pin exactly agent-dev as its MUST-loader"
 import re, sys, yaml
 m = re.match(r"^---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S)
 fm = yaml.safe_load(m.group(1)) or {}
@@ -237,18 +237,18 @@ d = str(fm.get("description") or "")
 if not re.search(r"(?i)MUST-loaded by .*agent-dev\b(?!-)", d):
     print("description lacks the agent-dev MUST-load pin"); sys.exit(1)
 PY
-  # Push posture: deploy MUST-loads /pipeline-push-pr, dev does not.
-  grep -qE '^\s*/pipeline-push-pr\s*$' "$RDEP" || grep -qi 'pipeline-push-pr' "$RDEP" \
-    || fail "t3[AC6]: pipeline-role-deploy does not carry the /pipeline-push-pr posture"
-  grep -qE '^\s*/pipeline-push-pr\s*$' "$RDEV" \
-    && fail "t3[AC6]: pipeline-role-dev MUST-loads /pipeline-push-pr — the dev agent never pushes" || true
+  # Push posture: deploy MUST-loads /agents-push-pr, dev does not.
+  grep -qE '^\s*/agents-push-pr\s*$' "$RDEP" || grep -qi 'agents-push-pr' "$RDEP" \
+    || fail "t3[AC6]: agents-role-deploy does not carry the /agents-push-pr posture"
+  grep -qE '^\s*/agents-push-pr\s*$' "$RDEV" \
+    && fail "t3[AC6]: agents-role-dev MUST-loads /agents-push-pr — the dev agent never pushes" || true
   ok "t3[AC6]: role pins exact (deploy->agent-deploy, dev->agent-dev); push posture split correct"
 fi
 
 # --- t4: the two launch shapes + definition-only sentence (AC4/AC5) -----------------------------------------------
 if want t4; then
   python3 - "$RC_SRC" <<'PY' || \
-    fail "t4[AC4]: pipeline-role-coord lost one of the two launch shapes — step 8b (the -local checked-Deployment fixer) and step 10 (the every--pr-run watcher) both launch agent-deploy"
+    fail "t4[AC4]: agents-role-coord lost one of the two launch shapes — step 8b (the -local checked-Deployment fixer) and step 10 (the every--pr-run watcher) both launch agent-deploy"
 import re, sys
 text = open(sys.argv[1]).read().lower()
 if "agent-deploy" not in text:
@@ -287,12 +287,12 @@ fi
 # --- t6: code-tier citation, no route literal (AC4 / brief M) ---------------------------------------------------------------------
 if want t6; then
   grep -q 'agent-deploy' "$MODELS" || grep -q 'agent-dev' "$MODELS" \
-    || fail "t6[brief M]: pipeline-models' Used-by column does not name the new agents"
+    || fail "t6[brief M]: agents-models' Used-by column does not name the new agents"
   for f in "$ADEP" "$ADEV"; do
     grep -qE 'route:(dev|deploy)' "$f" \
-      && fail "t6[brief M]: $f hardcodes a route literal — the model tier is cited to pipeline-models, never hardcoded" || true
+      && fail "t6[brief M]: $f hardcodes a route literal — the model tier is cited to agents-models, never hardcoded" || true
   done
-  ok "t6[brief M]: tier cited to pipeline-models in both sources; no route literal"
+  ok "t6[brief M]: tier cited to agents-models in both sources; no route literal"
 fi
 
 # --- t7 (C10): agent-test parity with agent-deploy, force row the sanctioned delta (C10 AC1) -------------------------------
@@ -336,8 +336,8 @@ fi
 
 # --- t8 (C13): the catch-up duty in the deploy contract (C13 AC1) ------------------------------------------------------------------
 if want t8; then
-  python3 - ".rulesync/skills/pipeline-role-deploy/SKILL.md" <<'PY' || \
-    fail "t8[C13 AC1]: pipeline-role-deploy does not state the catch-up duty as the final step before hand-back — fetch and merge the base (main, or the lane's dev) INTO the ticket branch, re-run affected validations, push, then report; the never-advance-base direction named"
+  python3 - ".rulesync/skills/agents-role-deploy/SKILL.md" <<'PY' || \
+    fail "t8[C13 AC1]: agents-role-deploy does not state the catch-up duty as the final step before hand-back — fetch and merge the base (main, or the lane's dev) INTO the ticket branch, re-run affected validations, push, then report; the never-advance-base direction named"
 import re, sys
 text = open(sys.argv[1]).read().lower()
 if not re.search(r"(?i)catch[- ]up|base into|merge[^.]{0,40}(main|dev)|pull[^.]{0,30}main", text):
@@ -352,7 +352,7 @@ fi
 
 # --- t9 (AD-314 C02 AC1/AC2): the three-duty reword + the investigation section ---------
 # The carrier's duty count moves two -> three in EVERY home the chunk names
-# (pipeline-role-deploy source + mirror; the agent-deploy frontmatter mirrors
+# (agents-role-deploy source + mirror; the agent-deploy frontmatter mirrors
 # it), and the new section names the launch shape (coordinator launches), the
 # collect-and-report loop, the RESULT-carried report, and the no-spawn posture.
 if want t9; then
@@ -361,7 +361,7 @@ if want t9; then
       || fail "t9[AD-314 C02 AC1]: $f does not carry the three-duty wording — the reword lands source AND mirror together"
   done
   python3 - "$RDEP" "$RDEP_GEN" <<'PY' || \
-    fail "t9[AD-314 C02 AC2]: pipeline-role-deploy lacks the '## The investigation collection duty' section, or the section omits a pinned fact (launched by the coordinator / collects and reports / RESULT carries the report / no spawns implied)"
+    fail "t9[AD-314 C02 AC2]: agents-role-deploy lacks the '## The investigation collection duty' section, or the section omits a pinned fact (launched by the coordinator / collects and reports / RESULT carries the report / no spawns implied)"
 import re, sys
 ok = True
 for path in sys.argv[1:]:
@@ -386,7 +386,7 @@ fi
 # --- t10 (AD-314 C02 AC1/AC5 negatives): no "two duties" survives; spawn tokens deny-only ---
 # AC1's grep is the arm: 'two duties' anywhere in the carrier/contract/coord
 # surfaces is the un-reworded remnant. AC5 scans the new section: every
-# subagent / pipeline-role-research mention must sit in a deny-context line —
+# subagent / agents-role-research mention must sit in a deny-context line —
 # the duty wording never implies a launch or a research load. Fabricated
 # violating + compliant copies prove the scan's teeth and scope.
 if want t10; then
@@ -396,7 +396,7 @@ if want t10; then
   done
   cat >"$TMP/denyonly.py" <<'PY'
 import re, sys
-TOKEN = re.compile(r"subagent|pipeline-role-research", re.I)
+TOKEN = re.compile(r"subagent|agents-role-research", re.I)
 DENY = re.compile(r"deny|denied|denies|never|no\b|not\b|forbid|without", re.I)
 def scan(path):
     text = open(path, encoding="utf8").read()
@@ -414,15 +414,15 @@ PY
   cat >"$TMP/t10-violating.md" <<'MD'
 ## The investigation collection duty
 
-The coordinator launches you; you may spawn subagents to research the issue and load pipeline-role-research for depth.
+The coordinator launches you; you may spawn subagents to research the issue and load agents-role-research for depth.
 MD
   cat >"$TMP/t10-compliant.md" <<'MD'
 ## The investigation collection duty
 
-The coordinator launches you with the investigation ask; the duty implies no subagent launch and never loads pipeline-role-research — deep research stays the coordinator's route.
+The coordinator launches you with the investigation ask; the duty implies no subagent launch and never loads agents-role-research — deep research stays the coordinator's route.
 MD
   python3 "$TMP/denyonly.py" "$RDEP" "$RDEP_GEN" \
-    || fail "t10[AD-314 C02 AC5]: the investigation section teaches a spawn or a research load — the frontmatter denies subagent and pipeline-role-research and the duty wording must never imply either"
+    || fail "t10[AD-314 C02 AC5]: the investigation section teaches a spawn or a research load — the frontmatter denies subagent and agents-role-research and the duty wording must never imply either"
   python3 "$TMP/denyonly.py" "$TMP/t10-violating.md" >/dev/null 2>&1 \
     && fail "t10 control: the fabricated spawn-teaching copy PASSED the deny-context scan — the arm is inert"
   python3 "$TMP/denyonly.py" "$TMP/t10-compliant.md" >/dev/null 2>&1 \

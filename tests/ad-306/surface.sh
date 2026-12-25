@@ -5,8 +5,8 @@
 # only key; lowercase tolerated fallbacks; empty parse never trusted clean
 # without corroboration) landed in every agent-facing prose site that instructs
 # a list_repo_pull_requests parse — boards sweep paragraph (src + mirror,
-# inside the Reconcile section window), pipeline-role-dependency step 1 (src +
-# mirror) and skills/dependency-management/SKILL.md — and the owner-directed
+# inside the Reconcile section window), agents-role-dependency step 1 (src +
+# mirror) and skills/cicd-dependency-management/SKILL.md — and the owner-directed
 # "at most five creations per tick" cap gone from every live surface, with the
 # tracked-check-first wording surviving verbatim. Harness shape is
 # tests/ad-298/surface.sh's (check_pair/check_both over src + mirror with a
@@ -16,9 +16,9 @@
 # AC trace: t1[C01 AC1 — boards sweep paragraph (src+mirror) names the
 # {"Result" shape with the capital-R fact, the lowercase-tolerated-fallback
 # law and the empty-parse-never-trusted-clean-without-corroboration law in one
-# Reconcile passage] t2[C01 AC3 — pipeline-role-dependency step 1 (src+mirror)
+# Reconcile passage] t2[C01 AC3 — agents-role-dependency step 1 (src+mirror)
 # names the envelope shape and cites AD-306] t3[C01 AC3 —
-# skills/dependency-management/SKILL.md states the envelope shape and cites
+# skills/cicd-dependency-management/SKILL.md states the envelope shape and cites
 # AD-306 (hand-edited surface, no regen)] t4[C01 AC2 — no live surface
 # (.rulesync/, .opencode/skills/, skills/, tests/) carries "at most five" or
 # "five creations"; DESIGNED RED at base (the cap sits in boards src+mirror
@@ -38,11 +38,11 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BD_SRC=".rulesync/skills/boards/SKILL.md"
-BD_GEN=".opencode/skills/boards/SKILL.md"
-DEP_SRC=".rulesync/skills/pipeline-role-dependency/SKILL.md"
-DEP_GEN=".opencode/skills/pipeline-role-dependency/SKILL.md"
-DEPMGT="skills/dependency-management/SKILL.md"
+BD_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+BD_GEN=".opencode/skills/boards-reconcile/SKILL.md"
+DEP_SRC=".rulesync/skills/agents-role-dependency/SKILL.md"
+DEP_GEN=".opencode/skills/agents-role-dependency/SKILL.md"
+DEPMGT="skills/cicd-dependency-management/SKILL.md"
 
 checks=0
 FAILED=0
@@ -165,11 +165,11 @@ if want t2; then
       '{"Result"' 'AD-306' \
       || fail "t2[C01 AC3]: $f — step 1 names no {\"Result\" envelope shape with the AD-306 cite — designed red until dev"
   done
-  ok "t2[C01 AC3]: pipeline-role-dependency envelope shape + AD-306 cite pinned (src+mirror)"
+  ok "t2[C01 AC3]: agents-role-dependency envelope shape + AD-306 cite pinned (src+mirror)"
 fi
 
 # --- t3: the self-written skill states the envelope (C01 AC3) — designed red ------
-# skills/dependency-management/ is hand-edited, not rulesync-owned: the
+# skills/cicd-dependency-management/ is hand-edited, not rulesync-owned: the
 # Tooling-section bullet carries the shape + cite directly (the lane-section
 # bullet may cite it instead; the grep is file-wide, so the Tooling statement
 # satisfies either shape).

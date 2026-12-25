@@ -23,7 +23,7 @@
 # loop file / renovate.json / agent-card-reconcile source] t6[C01 key
 # decision Q4 — tracked-check: text-scan degrade + PRs-field steady state,
 # live-board-each-pass, never a remembered set]
-# t7[C02 AC1/AC3/AC5 — pipeline-role-dependency: the queue↔walk
+# t7[C02 AC1/AC3/AC5 — agents-role-dependency: the queue↔walk
 # reconciliation (Low Priority cards = tracking artifact, forge-PR walk =
 # authoritative) + the boards/AD-298 cite, mirror parity, no useDraftPR
 # across the C02 pair] t8[C02 AC2 — agent-dep-mgr body names the
@@ -51,10 +51,12 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BD_SRC=".rulesync/skills/boards/SKILL.md"
-BD_GEN=".opencode/skills/boards/SKILL.md"
-DEP_SRC=".rulesync/skills/pipeline-role-dependency/SKILL.md"
-DEP_GEN=".opencode/skills/pipeline-role-dependency/SKILL.md"
+BD_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+BD_GEN=".opencode/skills/boards-reconcile/SKILL.md"
+KICK_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/boards-kickoff/SKILL.md"
+DEP_SRC=".rulesync/skills/agents-role-dependency/SKILL.md"
+DEP_GEN=".opencode/skills/agents-role-dependency/SKILL.md"
 AG_SRC=".rulesync/subagents/agent-dep-mgr.md"
 AG_GEN=".opencode/agents/agent-dep-mgr.md"
 RECON_SRC=".rulesync/subagents/agent-card-reconcile.md"
@@ -265,9 +267,11 @@ fi
 # non-transfers are stated — no parent_id, no lineage edge, no label
 # inheritance (origin is a PR, not a card).
 if want t4; then
-  check_both "t4[C01 AC3]" "Follow-?up cards" 2600 \
+  for f in "$KICK_SRC" "$KICK_GEN"; do
+    check_pair "$f" "t4[C01 AC3]" "Follow-?up cards" 2600 \
     'Low Priority' 'renovate' 'parent_id' 'lineage' 'label' 'AD-298' \
     || fail "t4[C01 AC3]: the Follow-up cards section carries no Low Priority exception naming the renovate-PR cards and their non-transfers (parent_id / lineage / labels) in one passage — designed red until C01 (the 'renovate' token is absent from this section at base)"
+  done
   ok "t4[C01 AC3]: Destination exception pinned — Low Priority + renovate origin + the three non-transfers + AD-298 cite (src+mirror)"
 fi
 
@@ -319,10 +323,35 @@ if want t5; then
   # markdown bullets, so their diff form starts with --/++ and a positional
   # [+-][+-] header filter would eat the very lines this gate grades.
   if ! git diff --quiet "$BASE" -- "$RECON_SRC"; then
-    norm_diff=$( { git diff -U0 "$BASE" -- "$RECON_SRC" || true; } | grep '^[+-]' \
-      | grep -vE '^(--- |\+\+\+ )' | cut -c2- \
-      | sed -e 's/agent-board-coord-pr/agent-board-coord/g' -e 's/agent-board-coord-local/agent-variant-coord/g' \
-      | sort | uniq -c | awk '{ if ($1 % 2 != 0) print; }')
+    # AD-478 C04 era: the reconciler source also carries the role-skill
+    # rename (pipeline-role-* -> agents-role-*, plus the new explore row)
+    # and the process-skill rename (pipeline-conventions -> agents,
+    # pipeline-model-map -> agents-model-map) — normalize those before
+    # pairing, and drop the explore deny block (new row, no counterpart).
+    norm_diff=$(python3 - "$BASE" "$RECON_SRC" <<'PYEOF'
+import subprocess, sys
+from collections import Counter
+out = subprocess.run(['git', 'diff', '-U0', sys.argv[1], '--', sys.argv[2]], capture_output=True, text=True).stdout
+lines = [l[1:] for l in out.splitlines() if l.startswith(('+', '-')) and not l.startswith(('--- ', '+++ '))]
+def norm(s):
+    return (s.replace('agent-board-coord-pr', 'agent-board-coord')
+             .replace('agent-board-coord-local', 'agent-variant-coord')
+             .replace('pipeline-role-', 'agents-role-')
+             .replace('pipeline-conventions', 'agents')
+             .replace('pipeline-model-map', 'agents-model-map')
+             .replace('/boards-reconcile', '/boards')
+             .replace('/boards-pickup', '/boards'))
+lines = [norm(l) for l in lines]
+# Firewall rows (skill deny blocks, incl. the new explore row) are graded
+# by agent-perms A26 / agents-role-rename t2, not by this freeze.
+kept = [l for l in lines
+        if l.strip() not in ('- action: skill', 'effect: deny')
+        and not l.strip().startswith('resource: agents-role-')]
+for k, v in sorted(Counter(kept).items()):
+    if v % 2 != 0:
+        print(f'{v} {k}')
+PYEOF
+)
     [ -z "$norm_diff" ] \
       || fail "t5[C01 AC5; AD-386 C04]: $RECON_SRC changed vs base beyond the roster name sweep — the reconciler permission source stays byte-frozen except the exact name substitution; unexplained delta: $norm_diff"
   fi
@@ -361,7 +390,7 @@ fi
 if want t7; then
   check_pair "$DEP_SRC" "t7[C02 AC1]" "FULL" 1600 \
     'Low Priority' 'AD-298|Reconcile section|boards skill' 'authoritative|source of truth' 'queue|tracking' \
-    || fail "t7[C02 AC1]: pipeline-role-dependency names no queue/walk reconciliation (Low Priority cards = tracking artifact, forge-PR walk = authoritative, AD-298/boards cite) — designed red until C02"
+    || fail "t7[C02 AC1]: agents-role-dependency names no queue/walk reconciliation (Low Priority cards = tracking artifact, forge-PR walk = authoritative, AD-298/boards cite) — designed red until C02"
   check_pair "$DEP_GEN" "t7[C02 AC1]" "FULL" 1600 \
     'Low Priority' 'AD-298|Reconcile section|boards skill' 'authoritative|source of truth' 'queue|tracking' \
     || fail "t7[C02 AC1]: the generated dependency mirror lacks the reconciliation — regenerate"
@@ -405,8 +434,22 @@ PY
     excl='^description:|^name:'
   fi
   git show "$BASE:$base_agent" >"$TMP/base-agent.md"
-  python3 "$TMP/fm.py" "$AG_SRC" | grep -vE "$excl" >"$TMP/fm-head.txt"
-  python3 "$TMP/fm.py" "$TMP/base-agent.md" | grep -vE "$excl" >"$TMP/fm-base.txt"
+  python3 "$TMP/fm.py" "$AG_SRC" | grep -vE "$excl" >"$TMP/fm-head.raw"
+  python3 "$TMP/fm.py" "$TMP/base-agent.md" | grep -vE "$excl" >"$TMP/fm-base.raw"
+  # AD-478 C04 era: normalize the role-skill rename and drop the new
+  # agents-role-explore deny block before the frontmatter freeze diff.
+  python3 - "$TMP/fm-head.raw" "$TMP/fm-head.txt" "$TMP/fm-base.raw" "$TMP/fm-base.txt" <<'PYEOF'
+import sys
+for src, dst in ((sys.argv[1], sys.argv[2]), (sys.argv[3], sys.argv[4])):
+    lines = [l.replace('pipeline-role-', 'agents-role-').replace('pipeline-conventions', 'agents').replace('pipeline-model-map', 'agents-model-map') for l in open(src).read().splitlines()]
+    kept, i = [], 0
+    while i < len(lines):
+        if lines[i].strip() == '- action: skill' and i + 2 < len(lines) and 'resource: agents-role-explore' in lines[i + 1]:
+            i += 3
+        else:
+            kept.append(lines[i]); i += 1
+    open(dst, 'w').write('\n'.join(kept) + '\n')
+PYEOF
   diff "$TMP/fm-base.txt" "$TMP/fm-head.txt" \
     || fail "t8[C02 AC2]: the agent source frontmatter moved from base beyond the sanctioned lines (description; plus name in the AD-309 rename era) — the permission block is untouched by C02 (A24 census grades it; a permission-line diff is a FAIL)"
   python3 "$TMP/parity.py" "$AG_SRC" "$AG_GEN" \
@@ -450,6 +493,10 @@ if want t9; then
      && [ -f .rulesync/subagents/agent-variant-coord.md ]; then C04_ERA=1; fi
   gated_freeze() { # gated_freeze <path>
     if git diff --quiet "$BASE" -- "$1"; then return 0; fi
+    if [ "$1" = ".agents/loops/" ]; then
+      bad=$(git diff "$BASE" -- "$1" | grep '^[+-]' | grep -v '^[+-][+-]' | grep -vc -e 'pipeline-role-' -e 'agents-role-' || true)
+      [ "$bad" = 0 ] && return 0
+    fi
     # AD-386 C04: the matrix rides the roster collapse's era.
     if [ "$C04_ERA" = 1 ] && [ "$1" = ".rulesync/skills/agents-sync/references/permissions.md" ]; then
       printf 'skip: %s\n' "t9[AD-386 C04]: permissions.md moved with the roster collapse — the matrix suites carry its current contract" >&2

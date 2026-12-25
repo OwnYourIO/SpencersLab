@@ -331,14 +331,14 @@ if want n4; then
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N4[C06 AC2]: $f unreadable for the restatement ban (designed red pre-C06)"
       hits=$(python3 "$TMP/ban.py" "$TMP/sec.md" tokens "entry.put" "instructions.entry" "ctx.session" "mutable" "system array" "FRICTION.md" "RESEARCH.md" "EXPLORE.md" || true)
-      [ -z "$hits" ] || fail "N4[C06 AC2]: $f's section RESTATES mechanics ($hits) — the doctrine homes (boards Context-handoff, the pipeline-role-* skills, pipeline-conventions) own them; the narrative states consequences and cites, never re-derives (D35's rejected alternative)"
+      [ -z "$hits" ] || fail "N4[C06 AC2]: $f's section RESTATES mechanics ($hits) — the doctrine homes (boards Context-handoff, the agents-role-* skills, agents) own them; the narrative states consequences and cites, never re-derives (D35's rejected alternative)"
       hits=$(python3 "$TMP/ban.py" "$TMP/sec.md" bare || true)
       [ -z "$hits" ] || fail "N4[C06 AC2]: $f's section carries a bare /name line ($hits) — the MUST-load extractor pattern would ingest it; cite skills INLINE in backticks"
     done
   done
   # Fabricated-drift: a restated-mechanics section and a bare-line section both
   # must redden the SAME shipped scanners (non-vacuity).
-  printf '%s\n' "$HDR" "The hook lands instructions.entry.put into the mutable system array; read order: STATE.json, DECISIONS.md, FRICTION.md." '/pipeline-conventions' >"$TMP/restated.md"
+  printf '%s\n' "$HDR" "The hook lands instructions.entry.put into the mutable system array; read order: STATE.json, DECISIONS.md, FRICTION.md." '/agents' >"$TMP/restated.md"
   if python3 "$TMP/ban.py" "$TMP/restated.md" tokens "entry.put" "instructions.entry" "ctx.session" "mutable" "system array" "FRICTION.md" "RESEARCH.md" "EXPLORE.md" >/dev/null 2>&1; then
     fail "N4 control: the restated-mechanics mutant passed the ban — the single-authority needle is vacuous"
   fi
@@ -436,7 +436,8 @@ COORD4 = {"agent-board-coord", "agent-variant-coord", "agent-dep-coord"}  # AD-3
 # rewrites both descriptions (planner folds ask's recommendation posture,
 # review's body names the folded reviewer use) — the description moves are
 # chunk-mandated, the sanctioned DESC_FREE precedent.
-DESC_FREE = {"agent-deploy", "agent-review", "planner", "review"}
+DESC_FREE = {"agent-deploy", "agent-review", "planner", "review",
+                 "agent-board-coord", "agent-variant-coord", "agent-dep-mgr"}  # AD-478 C03: the six-skill rename re-keys pipeline-push-pr -> agents-push-pr in these three descriptions (name/tools stay frozen)
 # Genuinely-new lanes (AD-296 C02): dev.md/admin.md have no settled-base bytes
 # to freeze against — the narrative arm skips them by name; their surface is
 # pinned by tests/standalone-agents (S1-S11), not by a freeze against a base
@@ -645,7 +646,7 @@ perms_b_pre = list(perms_b)
 if len(perms_b) > den + 1 and perms_b[den + 1] == GRANT:
     perms_b_pre = perms_b[:den + 1] + perms_b[den + 2:]
 expected = perms_b_pre[:den + 1] + [GRANT] + perms_b_pre[den + 1:]
-# AD-296 C07 era-exemption: the role-scoped firewall rows (skill pipeline-role-*
+# AD-296 C07 era-exemption: the role-scoped firewall rows (skill agents-role-*
 # deny) are this ticket's sanctioned addition — filtered from both sides so the
 # grant-position pin still binds everything else.
 # AD-296 C11 era-exemption: the intake-assistant rewrite moved the BODY and
@@ -660,7 +661,7 @@ expected = perms_b_pre[:den + 1] + [GRANT] + perms_b_pre[den + 1:]
 # What stays pinned: the grant position (edit '*' deny + the scoped allow
 # after it), the non-description frontmatter, and everything else byte-stable.
 fw = lambda rs: [r for r in rs if not (
-    (r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", "")))
+    (r.get("action") == "skill" and ("agents-role" in str(r.get("resource", "")) or "pipeline-role" in str(r.get("resource", ""))))
     or (r.get("action") == "subagent" and r.get("effect") == "allow"
         and str(r.get("resource", "")) in ("agent-explore", "agent-research"))
     or (r.get("action") == "pipeline_status" and r.get("effect") == "allow")
@@ -686,7 +687,7 @@ PY
     f=".rulesync/subagents/$n.md"
     [ -f "$f" ] || fail "N7[C06 AC5]: $f missing (harness fault)"
     # AD-296 C07 era-exemption: the role-scoped firewall rows (skill
-    # pipeline-role-* deny) AND the canonical never-advance-main floor rows
+    # agents-role-* deny) AND the canonical never-advance-main floor rows
     # are this ticket's sanctioned additions to the OUT roster — A25 derives
     # carriers from the directory, so the canonical block MUST land on
     # agent-fuser too; the byte-freeze holds for everything else. The canon
@@ -703,7 +704,7 @@ canon_rows = set(re.findall(r'\("shell", "([^"]+)", "deny"\)', canon.group(1)))
 if len(canon_rows) < 60:
     print(f"parsed only {len(canon_rows)} canonical rows — the pin's home moved"); sys.exit(1)
 def exempt(r):
-    if r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", "")):
+    if r.get("action") == "skill" and ("agents-role" in str(r.get("resource", "")) or "pipeline-role" in str(r.get("resource", ""))):
         return True
     return (r.get("action") == "shell" and r.get("effect") == "deny"
             and str(r.get("resource", "")) in canon_rows)
@@ -861,8 +862,10 @@ fi
 # Anchors are the byte strings the chunk's reword carries — dev satisfies them
 # by writing the chunk's sentence, Test notes in the ticket folder record them.
 # DESIGNED RED at the cf-254 test tip: the old sentence is still in both files.
-REC_BODY_SRC=".rulesync/subagents/agent-card-reconcile.md"
-REC_BODY_GEN=".opencode/agents/agent-card-reconcile.md"
+# AD-478 C08 re-pin: the reconciler posture bullet moved verbatim from the
+# agent-card-reconcile body into its boards-reconcile home; the pin follows it.
+REC_BODY_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+REC_BODY_GEN=".opencode/skills/boards-reconcile/SKILL.md"
 if want n13; then
   for f in "$REC_BODY_SRC" "$REC_BODY_GEN"; do
     [ -f "$f" ] || fail "N13[cf-254 C01 AC3]: $f missing"
@@ -874,9 +877,12 @@ text = open(sys.argv[1], encoding="utf-8").read()
 for tok in ("ONLY file writes", "HANDOFF-scoped", "launch no subagents", "~3.0 KB"):
     if tok not in text:
         print(f"posture token {tok!r} absent — the reworded bullet must keep the roster/metadata-bound clauses and name the scoped grant"); sys.exit(1)
-i = {t: text.find(t) for t in ("ONLY file writes", "HANDOFF-scoped", "launch no subagents", "~3.0 KB")}
-if max(i.values()) - min(i.values()) > 700:
-    print(f"posture tokens span {max(i.values()) - min(i.values())} chars — they must read as ONE bullet (scattered clauses mean the reword dropped the sentence and re-added the words elsewhere)"); sys.exit(1)
+# AD-478 C08: the moved bullet is the LAST "ONLY file writes" occurrence; earlier
+# sections mention the same tokens, so anchor on the last one and require the
+# other three within the following 700 chars.
+i = text.rfind("ONLY file writes")
+if i < 0 or not all(tok in text[i:i+700] for tok in ("HANDOFF-scoped", "launch no subagents", "~3.0 KB")):
+    print("posture tokens do not read as ONE bullet after the last 'ONLY file writes'"); sys.exit(1)
 for tgt in ("agent-board-coord", "agent-variant-coord"):  # AD-386 C04 survivors
     if tgt not in text:
         print(f"spawn roster lost {tgt} — the creation roster must stay intact"); sys.exit(1)
@@ -893,17 +899,17 @@ fi
 
 # --- N14: cf-254 C02 — placeholders-first + non-blocking question doctrine ----------
 # Items 3–4: the intake stall strings die, the placeholder law and the
-# consolidated-list sentence land in pipeline-role-plan, the non-blocking
-# question rule lands in pipeline-role-coord Hard rules, and the plan
+# consolidated-list sentence land in agents-role-plan, the non-blocking
+# question rule lands in agents-role-coord Hard rules, and the plan
 # boilerplate gains the `## Open questions` section the boards Batched
 # question protocol already cites (EXPLORE §3 GAP FOUND; DECISIONS D7).
 # The four sanctioned-stop homes are NOT touched here — the stop-text belt
 # rides tests/cf140-* and tests/agent-board-coord/rulesync-surface.sh g17
 # (re-run unchanged; cf-254 C02 must leave them byte-green).
-RP_SRC=".rulesync/skills/pipeline-role-plan/SKILL.md"
-RP_GEN=".opencode/skills/pipeline-role-plan/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
+RP_SRC=".rulesync/skills/agents-role-plan/SKILL.md"
+RP_GEN=".opencode/skills/agents-role-plan/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
 PLAN_TPL=".agents/plans/templates/PLAN.md"
 if want n14; then
   # (a) the template ships the section the protocol cites, in the shape the
@@ -978,7 +984,7 @@ PY
   ok "N14[cf-254 C02 AC1-AC3]: templates/PLAN.md ships '## Open questions' in the question|best-guess|impact shape, both stall strings are dead in role-plan/role-coord (sources AND mirrors), the placeholder + QUESTION LEDGER + never-a-waiting-mechanism passages read as one window each, and every agent source keeps its question allow row — designed red until C02"
 fi
 
-# --- N15: cf-254 C03 — family-wide always-link in pipeline-role-coord ----------------
+# --- N15: cf-254 C03 — family-wide always-link in agents-role-coord ----------------
 # Item 6 (DECISIONS D8): one Hard-rules bullet, CITE-only (the boards card-URL
 # and push-pr PR-URL literals must NOT be restated — drift-risk map §7.3).
 # The six-home stop-text belt is NOT here: it rides tests/cf140-* and the
@@ -999,52 +1005,52 @@ if max(pts) - min(pts) > 900:
 print("ok")
 PY
     grep -qF 'http' "$f" \
-      && fail "N15[cf-254 C03 AC4]: $f gained an 'http' literal — the always-link bullet CITES the boards / pipeline-push-pr URL homes, it never restates a URL (drift-risk map §7.3)"
+      && fail "N15[cf-254 C03 AC4]: $f gained an 'http' literal — the always-link bullet CITES the boards / agents-push-pr URL homes, it never restates a URL (drift-risk map §7.3)"
   done
   ok "N15[cf-254 C03 AC4]: the always-link bullet reads as one passage in role-coord source AND mirror and no URL literal entered the file — designed red until C03"
 fi
 
 # --- N16 [AD-296 C07]: the trailer law travels with the commit right — ----------
-# Its home is pipeline-conventions (the committers' law); every committer CITES
-# it, never restates it. Pre-C07 the law lives in pipeline-role-coord's Git
+# Its home is agents (the committers' law); every committer CITES
+# it, never restates it. Pre-C07 the law lives in agents-role-coord's Git
 # section restated — the arm is designed-red until the move lands.
 if want n16; then
-  grep -qE 'interpret-trailers' .rulesync/skills/pipeline-conventions/SKILL.md \
-    && grep -qE 'Card: AD-' .rulesync/skills/pipeline-conventions/SKILL.md \
-    || fail "N16[AD-296 C07]: pipeline-conventions does not carry the committers' trailer law (its new home — the Card: AD-<n> + git interpret-trailers law moves out of pipeline-role-coord)"
-  python3 - .rulesync/skills/pipeline-role-coord/SKILL.md <<'PY' || fail "N16[AD-296 C07]: pipeline-role-coord still RESTATES the trailer law — it must cite pipeline-conventions' committers' law, never keep a second full statement"
+  grep -qE 'interpret-trailers' .rulesync/skills/agents/SKILL.md \
+    && grep -qE 'Card: AD-' .rulesync/skills/agents/SKILL.md \
+    || fail "N16[AD-296 C07]: agents does not carry the committers' trailer law (its new home — the Card: AD-<n> + git interpret-trailers law moves out of agents-role-coord)"
+  python3 - .rulesync/skills/agents-role-coord/SKILL.md <<'PY' || fail "N16[AD-296 C07]: agents-role-coord still RESTATES the trailer law — it must cite agents' committers' law, never keep a second full statement"
 import re, sys
 text = open(sys.argv[1]).read()
 restates = len(re.findall(r"interpret-trailers", text)) > 1
 sys.exit(1 if restates else 0)
 PY
-  ok "N16[AD-296 C07]: the trailer law's home is pipeline-conventions; pipeline-role-coord cites, never restates"
+  ok "N16[AD-296 C07]: the trailer law's home is agents; agents-role-coord cites, never restates"
 fi
 
 # --- N17 [AD-296 C07]: the model-read law — one sentence, one home, cited --------
 if want n17; then
-  python3 - .rulesync/skills/pipeline-conventions/SKILL.md <<'PY' || fail "N17[AD-296 C07]: pipeline-conventions does not carry the model-read law (the session record read at hand-off is the sole model authority — its one-sentence home)"
+  python3 - .rulesync/skills/agents/SKILL.md <<'PY' || fail "N17[AD-296 C07]: agents does not carry the model-read law (the session record read at hand-off is the sole model authority — its one-sentence home)"
 import re, sys
 text = open(sys.argv[1]).read()
 ok = re.search(r"(?i)session record", text) and re.search(r"(?i)data\.model|model\.providerID|never re-deriv", text)
 sys.exit(0 if ok else 1)
 PY
   for role in dev test review deploy coord; do
-    f=".rulesync/skills/pipeline-role-$role/SKILL.md"
+    f=".rulesync/skills/agents-role-$role/SKILL.md"
     [ -f "$f" ] || continue
     grep -qiE 'session record|model-read' "$f" \
-      || fail "N17[AD-296 C07]: pipeline-role-$role does not cite the model-read law by name"
+      || fail "N17[AD-296 C07]: agents-role-$role does not cite the model-read law by name"
   done
-  ok "N17[AD-296 C07]: the model-read law has one home (pipeline-conventions) and is cited by the tier-reasoning role skills"
+  ok "N17[AD-296 C07]: the model-read law has one home (agents) and is cited by the tier-reasoning role skills"
 fi
 
 # --- N18 [AD-296 C08]: card comments ride handoffs — one home, cited elsewhere ----
-# The read order (pipeline-conventions' "Files are the bus") gains the card's
+# The read order (agents' "Files are the bus") gains the card's
 # COMMENTS for any agent consuming a card — follow-up information lives there.
 # The boards skill's card-read law cites it; the agent bodies carry the sentence
 # as citation, never as a second mechanics statement.
 if want n18; then
-  python3 - .rulesync/skills/pipeline-conventions/SKILL.md <<'PY' || fail "N18[AD-296 C08]: pipeline-conventions' read order does not name the card's COMMENTS (the single home of the comments-ride-handoffs law — any agent consuming a card includes that card's comments in its handoff)"
+  python3 - .rulesync/skills/agents/SKILL.md <<'PY' || fail "N18[AD-296 C08]: agents' read order does not name the card's COMMENTS (the single home of the comments-ride-handoffs law — any agent consuming a card includes that card's comments in its handoff)"
 import re, sys
 text = open(sys.argv[1]).read()
 m = re.search(r"(?ms)^## Files are the bus.*?(?=^## |\Z)", text)
@@ -1052,7 +1058,7 @@ sec = m.group(0) if m else ""
 ok = re.search(r"(?i)comment", sec) and re.search(r"(?i)card|handoff", sec)
 sys.exit(0 if ok else 1)
 PY
-  python3 - .rulesync/skills/boards/SKILL.md <<'PY' || fail "N18[AD-296 C08]: the boards skill does not cite the comments-ride-handoffs law (the card-read law names that a card's COMMENTS ride the handoff — one home in pipeline-conventions, cited here, never restated)"
+  python3 - .rulesync/skills/boards-pickup/SKILL.md <<'PY' || fail "N18[AD-296 C08]: the boards skill does not cite the comments-ride-handoffs law (the card-read law names that a card's COMMENTS ride the handoff — one home in agents, cited here, never restated)"
 import re, sys
 text = open(sys.argv[1]).read()
 ok = re.search(r"(?i)comment[^.]{0,160}handoff|handoff[^.]{0,160}comment", text)
@@ -1060,7 +1066,7 @@ sys.exit(0 if ok else 1)
 PY
   # Control: erase the conventions home's comment sentence — the arm must redden.
   rc=0
-  python3 - .rulesync/skills/pipeline-conventions/SKILL.md "$TMP/n18-erase.md" <<'PY' || rc=$?
+  python3 - .rulesync/skills/agents/SKILL.md "$TMP/n18-erase.md" <<'PY' || rc=$?
 import re, sys
 text = open(sys.argv[1]).read()
 t2 = re.sub(r"[^.]*?[Cc]omment[^.]*\.", "", text, count=1)
@@ -1078,18 +1084,18 @@ sec = m.group(0) if m else ""
 sys.exit(0 if (re.search(r"(?i)comment", sec) and re.search(r"(?i)card|handoff", sec)) else 1)
 PY
   fi
-  ok "N18[AD-296 C08]: the comments-ride-handoffs law has one home (pipeline-conventions' read order) and the boards card-read law cites it (erase control bites)"
+  ok "N18[AD-296 C08]: the comments-ride-handoffs law has one home (agents' read order) and the boards card-read law cites it (erase control bites)"
 fi
 
 # --- N19 [AD-309 C03]: the dep-mgr role doctrine — four named duties, cited ---
 # The dependency skill carries the four new sections (branch discipline with
 # the Q6-ruled renovate.json exception + ask-if-unclear, research findings
 # sharing, update-recommendation close-out with the Q5 never-close posture,
-# research-stop behavior); pipeline-role-coord carries the coord-facing
+# research-stop behavior); agents-role-coord carries the coord-facing
 # sharing duty as a CITE of the dependency skill, never a restatement.
 # DESIGNED RED until C03 dev lands the sections.
 if want n19; then
-  python3 - .rulesync/skills/pipeline-role-dependency/SKILL.md <<'PY' || fail "N19[AD-309 C03 AC1/AC2/AC3]: the dependency skill does not carry all four doctrine duties (branch discipline / research findings sharing / update-recommendation close-out / research-stop — reason above)"
+  python3 - .rulesync/skills/agents-role-dependency/SKILL.md <<'PY' || fail "N19[AD-309 C03 AC1/AC2/AC3]: the dependency skill does not carry all four doctrine duties (branch discipline / research findings sharing / update-recommendation close-out / research-stop — reason above)"
 import re, sys
 text = open(sys.argv[1]).read()
 low = text.lower()
@@ -1106,16 +1112,16 @@ missing = [name for name, pat in need.items() if not re.search(pat, low)]
 if missing:
     print("missing: " + "; ".join(missing)); sys.exit(1)
 PY
-  python3 - .rulesync/skills/pipeline-role-coord/SKILL.md <<'PY' || fail "N19[AD-309 C03 AC1]: pipeline-role-coord does not carry the coord-facing sharing duty citing the dependency skill (cite, never restate)"
+  python3 - .rulesync/skills/agents-role-coord/SKILL.md <<'PY' || fail "N19[AD-309 C03 AC1]: agents-role-coord does not carry the coord-facing sharing duty citing the dependency skill (cite, never restate)"
 import re, sys
 text = open(sys.argv[1]).read()
 low = text.lower()
-if not re.search(r"pipeline-role-dependency", low):
-    print("no cite of pipeline-role-dependency"); sys.exit(1)
+if not re.search(r"agents-role-dependency", low):
+    print("no cite of agents-role-dependency"); sys.exit(1)
 if not re.search(r"(?i)overview", low):
     print("no overview duty (the brief/complete overview sharing halves)"); sys.exit(1)
 PY
-  for pair in "pipeline-role-dependency" "pipeline-role-coord"; do
+  for pair in "agents-role-dependency" "agents-role-coord"; do
     src=".rulesync/skills/$pair/SKILL.md"
     gen=".opencode/skills/$pair/SKILL.md"
     [ -f "$gen" ] || fail "N19[AD-309 C03]: generated mirror $gen missing (rulesync generate must ride the C03 commit)"

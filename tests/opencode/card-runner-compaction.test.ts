@@ -329,6 +329,17 @@ describe("ad381: the handoff note's skills clause + the order law (C06 AC1)", ()
     await o.cleanup();
   });
 
+  it("the reconciler's handoff note names /wekan (not the deleted /wekan-mcp) in its skills clause (C07 review minor, folded into C09)", async () => {
+    const o = await makeEnv({ putStrict: true });
+    const request: any = { text: "", system: "" };
+    await seam("handleCompaction")(o.env, { sessionID: "ses_rec", agent: "agent-card-reconcile", request });
+    assert.equal(o.puts.length, 1);
+    const note = String(o.puts[0].value ?? "");
+    assert.ok(note.includes("/wekan"), "the reconciler trio names the folded /wekan skill");
+    assert.ok(!note.includes("/wekan-mcp"), "the deleted /wekan-mcp load name must not survive in the handoff note");
+    await o.cleanup();
+  });
+
   it("agent-dep-coord lands the FULL leg (Q11: it joins HANDOFF_FULL_AGENTS — C04's roster, re-verified here)", async () => {
     const o = await makeEnv({ putStrict: true });
     const request: any = { text: "", system: "" };
@@ -572,7 +583,7 @@ describe("h5: the single-owner compaction scan + the T15 byte-diff arm + the re-
   });
 
   it("M4: the boards No-op marker predicate re-words to zero successful run registrations (source + mirror; the N-suite structural pins stay untouched)", () => {
-    for (const f of [".rulesync/skills/boards/SKILL.md", ".opencode/skills/boards/SKILL.md"]) {
+    for (const f of [".rulesync/skills/boards-reconcile/SKILL.md", ".opencode/skills/boards-reconcile/SKILL.md"]) {
       const src = readFileSync(f, "utf8");
       const m = /^#{3,4}[^\n]*No-op marker[^\n]*\n([\s\S]*?)(?=^#{1,4}[^\n]*$|\Z)/m.exec(src);
       assert.ok(m, `${f} lost its No-op marker subsection`);

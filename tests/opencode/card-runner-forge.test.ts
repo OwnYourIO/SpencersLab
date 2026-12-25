@@ -47,11 +47,12 @@
 //     is the OPTIONAL accelerator (at most one per tick; /pulls alone has
 //     NO since — never build the naive variant).
 //   Config (the C03 readConfig seam): forge.{enabled (default true),
-//     baseUrl (default https://git.spencerslab.com — O5 RULED 2026-11-23:
-//     Forgejo prod IS the canonical card-link surface; GitHub stays the
-//     main-mirror), owner (default CuratedForest), repo (default
-//     SpencersLab)} — a future flip is config-only, no code change.
-//     SPLIT-BRAIN TRAP (RESEARCH §4.4): pipeline-push-pr pushes the branch
+//     baseUrl/owner/repo (default null — AD-478 C09: site facts supplied
+//     by config only; O5 RULED 2026-11-23 that Forgejo prod IS the
+//     canonical card-link surface and GitHub stays the main-mirror, but
+//     the leg ships no host literal)} — a future flip is config-only,
+//     no code change.
+//     SPLIT-BRAIN TRAP (RESEARCH §4.4): agents-push-pr pushes the branch
 //     to Forgejo prod but opens the PR with gh pr create on GitHub — the
 //     KNOWN divergence, documented, NOT fixed by this chunk; the
 //     reconciler's "did it land?" answer is trustworthy ONLY against the
@@ -144,7 +145,10 @@ async function makeEnv(overrides: Record<string, any> = {}) {
     // Mirrors the detect file's re-pin; the world lives in the env.
     ...(overrides.getSession ? { getSession: overrides.getSession } : {}),
     mcp: overrides.mcp,
-    config: overrides.config ?? {},
+    // AD-478 C09: readConfig defaults are null now, so the harness injects
+    // the canonical forge config unless a test passes its own config (the
+    // null-default arm passes config: {} explicitly to exercise the nulls).
+    config: overrides.config ?? { forge: { baseUrl: "https://git.spencerslab.com", owner: "CuratedForest", repo: "SpencersLab" } },
     fetch: overrides.fetch,
   };
   return {
@@ -245,8 +249,8 @@ const FORGE_STATES = ["landed", "pending", "none", "unknown"];
 
 // --- f1: the lookup URL construction (the zero-write branch→PR route) ------
 describe("f1: the lookup URL — the /pulls/<base>/<head> route, head = the slug law (C13 AC1, R5 F4.2)", () => {
-  it("the default config builds <baseUrl>/api/v1/repos/<owner>/<repo>/pulls/<base>/<slug> — and NEVER the /pulls/{index}/pull route", async () => {
-    const o = await makeEnv();
+  it("an explicit forge config builds <baseUrl>/api/v1/repos/<owner>/<repo>/pulls/<base>/<slug> — and NEVER the /pulls/{index}/pull route (AD-478 C09: defaults are null, config supplies the host)", async () => {
+    const o = await makeEnv({ config: { forge: { baseUrl: "https://git.spencerslab.com", owner: "CuratedForest", repo: "SpencersLab" } } });
     const f = forgeFetch(async () => ({ ok: true, status: 404, json: async () => null }));
     o.env.fetch = f;
     await seam("lookupForgePr")(o.env, "cf-140-feat-x", "main");
@@ -255,7 +259,7 @@ describe("f1: the lookup URL — the /pulls/<base>/<head> route, head = the slug
     assert.equal(
       pr[0].url,
       "https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/pulls/main/cf-140-feat-x",
-      "the default config (O5 RULED canonical surface, owner CuratedForest, repo SpencersLab, base = the forge default branch, head = the slug — the branch law)",
+      "the explicit config (O5 RULED canonical surface, owner CuratedForest, repo SpencersLab, base = the forge default branch, head = the slug — the branch law)",
     );
     assert.ok(!/\/pulls\/\d+\/pull/.test(pr[0].url), "the /pulls/{index}/pull route does not exist at this tag (404s deceptively) — it must never be built");
     await o.cleanup();
@@ -326,12 +330,19 @@ describe("f3: credential-free — NO Authorization header, no FORGEJO_* env read
 
 // --- f4: the config flip (O5 canonical default, config-only re-point) ------
 describe("f4: the config-defaults arm — the canonical default + a flip changes the target with zero code change (C13 AC4)", () => {
-  it("the default baseUrl is the O5-RULED canonical literal; a config flip re-points the lookup (owner/repo/baseUrl) with zero code change", async () => {
-    const o = await makeEnv();
+  it("a null forge default answers unknown with no fetch; an explicit config builds the canonical URL and a flip re-points it with zero code change (AD-478 C09)", async () => {
+    const o0 = await makeEnv({ config: {} });
+    const f0 = forgeFetch(async () => ({ ok: true, status: 404, json: async () => null }));
+    o0.env.fetch = f0;
+    const nullObs = await seam("lookupForgePr")(o0.env, "cf-140-feat-x", "main");
+    assert.equal(nullObs.state, "unknown", "null forge defaults (no config) must answer unknown — the leg ships no guesses");
+    assert.equal(f0.calls().length, 0, "no fetch may be attempted without a configured forge host");
+    await o0.cleanup();
+    const o = await makeEnv({ config: { forge: { baseUrl: "https://git.spencerslab.com", owner: "CuratedForest", repo: "SpencersLab" } } });
     const f = forgeFetch(async () => ({ ok: true, status: 404, json: async () => null }));
     o.env.fetch = f;
     await seam("lookupForgePr")(o.env, "cf-140-feat-x", "main");
-    assert.ok(f.prCalls()[0].url.startsWith("https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/pulls/"), "the default config is the O5-RULED canonical surface (https://git.spencerslab.com, CuratedForest/SpencersLab)");
+    assert.ok(f.prCalls()[0].url.startsWith("https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/pulls/"), "the explicit config is the O5-RULED canonical surface (https://git.spencerslab.com, CuratedForest/SpencersLab)");
     const o2 = await makeEnv({ config: { forge: { baseUrl: "https://forge.example.org", owner: "Other", repo: "Repo" } } });
     const f2 = forgeFetch(async () => ({ ok: true, status: 404, json: async () => null }));
     o2.env.fetch = f2;

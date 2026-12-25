@@ -6,7 +6,7 @@
 # dependency-management (renovate) work to agent-dep-mgr BY DEFAULT, while
 # "the nightly walk itself is the scheduled run's" survives at every reworded
 # site (D3). All three wording shapes move in lockstep: the canonical
-# overview.md sentence (+ AGENTS.md mirror), the pipeline-role-coord hard-rule
+# overview.md sentence (+ AGENTS.md mirror), the agents-role-coord hard-rule
 # parenthetical (+ its .opencode mirror), and the roster bullet + frontmatter
 # comment on all four coord sources (byte-identical across the four — twin
 # law) with their .opencode/agents mirrors. Zero permission rows move (AC4);
@@ -36,8 +36,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 OV=".rulesync/rules/overview.md"
 AG="AGENTS.md"
-SK=".rulesync/skills/pipeline-role-coord/SKILL.md"
-SKG=".opencode/skills/pipeline-role-coord/SKILL.md"
+SK=".rulesync/skills/agents-role-coord/SKILL.md"
+SKG=".opencode/skills/agents-role-coord/SKILL.md"
 # AD-386 C04: the coord family is the two survivors.
 CS=(.rulesync/subagents/agent-board-coord.md
     .rulesync/subagents/agent-variant-coord.md)

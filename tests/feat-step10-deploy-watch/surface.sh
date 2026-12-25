@@ -36,10 +36,10 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-RD_SRC=".rulesync/skills/pipeline-role-deploy/SKILL.md"
-RD_GEN=".opencode/skills/pipeline-role-deploy/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
+RD_SRC=".rulesync/skills/agents-role-deploy/SKILL.md"
+RD_GEN=".opencode/skills/agents-role-deploy/SKILL.md"
 BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
 OV_SRC=".rulesync/rules/overview.md"
@@ -142,11 +142,11 @@ if want t1; then
   done
   # The chunk's named grep guards: the legacy sequence tokens leave the
   # role-coord source entirely (warm -> session_move home -> remove -> delete).
-  hits=$(grep -rnF 'warm → ' .rulesync/skills/pipeline-role-coord/ || true)
+  hits=$(grep -rnF 'warm → ' .rulesync/skills/agents-role-coord/ || true)
   [ -z "$hits" ] || fail "t1[C01 AC1/Q4]: legacy warm leg still present: $hits"
-  hits=$(grep -rnF 'session_move home' .rulesync/skills/pipeline-role-coord/ || true)
+  hits=$(grep -rnF 'session_move home' .rulesync/skills/agents-role-coord/ || true)
   [ -z "$hits" ] || fail "t1[C01 AC1/Q4]: legacy session_move-home leg still present: $hits"
-  hits=$(grep -rnF 'worktree_remove THIS run' .rulesync/skills/pipeline-role-coord/ || true)
+  hits=$(grep -rnF 'worktree_remove THIS run' .rulesync/skills/agents-role-coord/ || true)
   [ -z "$hits" ] || fail "t1[C01 AC1/Q4]: legacy worktree_remove leg still present: $hits"
   ok "t1[C01 AC1/Q4]: once-ask + legacy sequence gone from role-coord (source + mirror); the watch duty named"
 fi
@@ -188,7 +188,7 @@ if want t4; then
     [ -f "$f" ] || fail "t4[C01 AC2]: $f missing"
     grep -qF 'TOP-LEVEL `agent-deploy`' "$f" \
       && fail "t4[C01 AC2]: $f still describes the reconciler's TOP-LEVEL deploy spawn — coord launches everywhere now (designed red until C01)"
-    grep -qF 'replaces the `pipeline-role-coord` step-8b' "$f" \
+    grep -qF 'replaces the `agents-role-coord` step-8b' "$f" \
       && fail "t4[C01 AC2]: $f still teaches the 8b-launch replacement for board runs (designed red until C01)"
     grep -qF 'the deploy fixer among them' "$f" \
       && fail "t4[C01 AC2]: $f still counts the deploy fixer in the reconciler's spawn ceiling (designed red until C01)"
@@ -318,7 +318,7 @@ if want t10; then
     path="${path%\"}"
     case "$path" in
       .rulesync/*|AGENTS.md|.opencode/skills/*|.opencode/agents/*|.opencode/plugin/*|.agents/plans/2026/2026-12-feat-step10-deploy-watch/*|\
-      skills/dependency-management/SKILL.md|.agents/loops/renovate-followup.md)  # AD-296 C12's two paths join the scope
+      skills/cicd-dependency-management/SKILL.md|.agents/loops/renovate-followup.md)  # AD-296 C12's two paths join the scope
         ;;
       tests/coord-inwork/*|tests/pipeline-gates/*|tests/cf251-pr-endstate/*|tests/agent-deploy/*|tests/agent-board-coord/*|tests/card-reconcile/*|tests/cf267-spawn-docs/*|tests/cf197-permissions-audit/*|tests/agent-narratives/*|tests/agent-perms/*|tests/feat-step10-deploy-watch/*|tests/opencode/*|.agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
       tests/cf178-model-routes/*|tests/cf178-pr-lane/*|tests/cf194/*|tests/cf96-siblings/*|tests/services/*|tests/wekan-mcp/*|tests/kickoff-branch/*|tests/session-origin/*|\
@@ -372,7 +372,7 @@ fi
 # --- t13 [AD-296 C13]: the coordinator's conflict-prompt launch -------------------------
 # The reconcile conflict watch PROMPTS the coordinator (boards Reconcile loop,
 # K10); the coordinator's answer is the same agent-deploy launch shape with a
-# different reason — the catch-up. pipeline-role-coord step 10 names it.
+# different reason — the catch-up. agents-role-coord step 10 names it.
 # Designed red until C13 dev lands.
 if want t13; then
   for f in "$RC_SRC" "$RC_GEN"; do
@@ -399,9 +399,9 @@ fi
 
 # --- t14 [AD-310]: the message-leg pins ----------------------------------------------
 # The deploy watcher's work-goes-back hand-back messages its parent coord:
-# pipeline-role-deploy states the leg (coord_session read from the ticket
+# agents-role-deploy states the leg (coord_session read from the ticket
 # folder's STATE.json, verify-then-message via the session-API post), and
-# pipeline-role-coord step 10 cites the inbound posture — the hand-back
+# agents-role-coord step 10 cites the inbound posture — the hand-back
 # arrives BOTH as the RESULT return and as a session prompt. Designed red
 # until AD-310 dev lands.
 if want t14; then

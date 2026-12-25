@@ -126,6 +126,16 @@ AGENT_SRC=".rulesync/subagents/agent-board-coord.md"   # AD-386 C04: the renamed
 CMD_SRC=".rulesync/commands/pipeline-boards.md"
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 SKILL_GEN=".opencode/skills/boards/SKILL.md"
+PICK_SRC=".rulesync/skills/boards-pickup/SKILL.md"
+PICK_GEN=".opencode/skills/boards-pickup/SKILL.md"
+KICK_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/boards-kickoff/SKILL.md"
+LIFE_SRC=".rulesync/skills/boards-lifecycle/SKILL.md"
+LIFE_GEN=".opencode/skills/boards-lifecycle/SKILL.md"
+RECON_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+RECON_GEN=".opencode/skills/boards-reconcile/SKILL.md"
+INT_SRC=".rulesync/skills/boards-intake/SKILL.md"
+INT_GEN=".opencode/skills/boards-intake/SKILL.md"
 AGENT_GEN=".opencode/agents/agent-board-coord.md"
 CMD_GEN=".opencode/commands/pipeline-boards.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
@@ -193,6 +203,14 @@ SKILL_SRC_DOC="$TMP/boards-src.doc.md"
 SKILL_GEN_DOC="$TMP/boards-gen.doc.md"
 skill_doc "$(dirname "$SKILL_SRC")" "$SKILL_SRC_DOC"
 skill_doc "$(dirname "$SKILL_GEN")" "$SKILL_GEN_DOC"
+KICK_SRC_DOC="$TMP/boards-kickoff-src.doc.md"
+KICK_GEN_DOC="$TMP/boards-kickoff-gen.doc.md"
+skill_doc "$(dirname "$KICK_SRC")" "$KICK_SRC_DOC"
+skill_doc "$(dirname "$KICK_GEN")" "$KICK_GEN_DOC"
+LIFE_SRC_DOC="$TMP/boards-lifecycle-src.doc.md"
+LIFE_GEN_DOC="$TMP/boards-lifecycle-gen.doc.md"
+skill_doc "$(dirname "$LIFE_SRC")" "$LIFE_SRC_DOC"
+skill_doc "$(dirname "$LIFE_GEN")" "$LIFE_GEN_DOC"
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
@@ -383,7 +401,7 @@ subs = sorted(p.get("resource") for p in perms if p.get("action") == "subagent" 
 # board-coord is -local semantics; AD-296 C03 made the dev slot agent-dev for every variant, and
 # the set is asserted EXACT (a retired bare slot would re-launch the
 # pre-split agent).
-# cf-90 C06 era-gate (agent-test): once the pipeline-role-deploy skill pair
+# cf-90 C06 era-gate (agent-test): once the agents-role-deploy skill pair
 # exists, the coord family's roster has widened with its class's launch
 # (the alias carries plain agent-dev-deploy; tests/agent-dev-deploy t6
 # enforces the per-class rule across all twelve family files). Before C06
@@ -392,7 +410,7 @@ subs = sorted(p.get("resource") for p in perms if p.get("action") == "subagent" 
 # keep a green HOLD and a C06 that ships the hook WITHOUT the roster reddens here.
 import os
 want_subs = ["agent-plan", "agent-test", "agent-dev", "agent-review", "agent-research"]  # AD-296 C03
-if os.path.exists(".rulesync/skills/pipeline-role-deploy/SKILL.md"):
+if os.path.exists(".rulesync/skills/agents-role-deploy/SKILL.md"):
     want_subs = sorted(want_subs + ["agent-deploy"])
 else:
     want_subs = sorted(want_subs)
@@ -560,28 +578,46 @@ fi
 
 # --- c3: the generated agent — body keeps the skeleton ------------------------
 if want c3; then
-  grep -qE '^[[:space:]]*/pipeline-conventions[[:space:]]*$' "$AGENT_GEN" \
-    || fail "c3: the agent body lost its pipeline-conventions MUST-load entry (skeleton not kept)"
+  grep -qE '^[[:space:]]*/agents[[:space:]]*$' "$AGENT_GEN" \
+    || fail "c3: the agent body lost its agents MUST-load entry (skeleton not kept)"
   grep -qE '^[[:space:]]*/boards[[:space:]]*$' "$AGENT_GEN" \
     || fail "c3: the agent body MUST-load list does not include /boards"
-  grep -q '^## Boards' "$AGENT_GEN" \
-    || fail "c3: the agent body has no '## Boards' section (board-driven intake + protocol)"
-  ok "c3: agent body keeps the skeleton and adds /boards + the Boards section"
+  # AD-478 D02 RE-PIN: the trailing ## Boards pointer sections are removed
+  # from the boards parent; the parent now carries a ## Discovery MAP that
+  # routes to the boards-* homes (source + generated mirror).
+  grep -q '^## Discovery MAP' .rulesync/skills/boards/SKILL.md .opencode/skills/boards/SKILL.md \
+    || fail "c3: the boards skill has no '## Discovery MAP' section (board-driven intake + protocol)"
+  grep -qE '^## Boards(\s|$| \(dep-lane)' .rulesync/skills/boards/SKILL.md .opencode/skills/boards/SKILL.md \
+    && fail "c3: a trailing '## Boards' section remains in the boards parent — D02 removes it" || true
+  ok "c3: agent body keeps the skeleton and adds /boards; the Discovery MAP routes to boards-* homes"
 fi
 
-# --- c4: the generated skill — five sections + the board facts (C02 AC2) ------
+# --- c4: the generated skill — Discovery MAP + owner homes (C02 AC2, D02) ------
+# D02 RE-PIN: ## Board facts leaves the parent for the boards-* owner homes;
+# the facts below must survive somewhere in the generated boards* tree, and
+# the site-facts contract + Finished-is-human-owned stay in the parent.
 if want c4; then
-  for title in 'Board facts' 'Card pickup' 'Card lifecycle' 'Batched question protocol' 'Launch prompt to agent-plan'; do
-    grep -qiE "^#{1,6}[[:space:]].*${title}" "$SKILL_GEN" \
-      || fail "c4: the boards skill is missing its '${title}' section"
+  grep -q '^## Discovery MAP' "$SKILL_GEN" || fail "c4: the boards parent is missing its '## Discovery MAP' section"
+  grep -qiE '^#{1,6}[[:space:]]*Board facts' "$SKILL_GEN" \
+    && fail "c4: the boards parent still carries a 'Board facts' section — D02 slimmed it to MAP rows citing owner homes" || true
+  grep -qiE '^#{1,6}[[:space:]]*Card pickup' "$PICK_GEN" || fail "c4: boards-pickup is missing its 'Card pickup' section"
+  grep -qiE '^#{1,6}[[:space:]]*Card lifecycle' "$LIFE_GEN" || fail "c4: boards-lifecycle is missing its 'Card lifecycle' section"
+  grep -qiE '^#{1,6}[[:space:]]*Batched question protocol' "$RECON_GEN" || fail "c4: boards-reconcile is missing its 'Batched question protocol' section"
+  grep -qiE '^#{1,6}[[:space:]]*Launch prompt to agent-plan' "$RECON_GEN" || fail "c4: boards-reconcile is missing its 'Launch prompt to agent-plan' section"
+  # Hosts, board title and swimlane title are site facts read live from the
+  # control card (C05) — the parent names the site-facts contract instead;
+  # the list/ship facts live in their boards-* owner homes now.
+  for fact in 'site-facts' 'control_card'; do
+    grep -qF "$fact" "$SKILL_GEN" || fail "c4: the boards parent never names '$fact' (the site-facts contract is incomplete)"
   done
-  for fact in 'wekan.spencerslab.com' 'AI-Dev' 'In Process' 'Not Started' 'Executing' '**Review**' 'Rework' 'Finished' 'dev-boards' 'wekan-api'; do
-    grep -qF "$fact" "$SKILL_GEN" || fail "c4: the boards skill never names '$fact' (the board facts are incomplete)"
+  for fact in 'Not Started' 'Executing' '**Review**' 'Rework' 'Finished' 'dev-boards' 'wekan-api'; do
+    grep -rqF "$fact" .opencode/skills/boards*/SKILL.md \
+      || fail "c4: no generated boards* home names '$fact' (the board facts were lost in the D02 slimming)"
   done
-  grep -qi 'human' "$SKILL_GEN" || fail "c4: the boards skill never assigns Finished to a human (the agent must never self-move to Finished)"
-  grep -qF 'open_questions' "$SKILL_GEN" \
-    || fail "c4: the boards skill does not name the RESULT open_questions channel for the batched round"
-  ok "c4: generated skill has all five sections, the board facts, and the launch-prompt contract"
+  grep -qi 'human' "$SKILL_GEN" || fail "c4: the boards parent never assigns Finished to a human (the agent must never self-move to Finished)"
+  grep -qF 'open_questions' "$RECON_GEN" \
+    || fail "c4: boards-reconcile does not name the RESULT open_questions channel for the batched round"
+  ok "c4: generated boards parent carries the Discovery MAP, owner homes carry the facts, and the launch-prompt contract holds"
 fi
 
 # --- c5: the generated command -------------------------------------------------
@@ -651,13 +687,13 @@ fi
 # --- c8: scope — changed paths limited to this ticket's in-scope files ---------
 # The union of C01-C04's file lists (the old ticket's eight-file scope cannot
 # hold when four chunks share this branch); anything outside it — notably the
-# pipeline-models/pipeline-gates sources — is a contract violation (C02 AC4,
+# agents-models/agents-gates sources — is a contract violation (C02 AC4,
 # D1). cf-52 widens the set: its coord-pair grants, the kickoff/role-coord
 # contract pair, tests/coord-inwork/* (tests/* already admits them) and its
 # plan folder (D10 — the pins move with the contract, not against it).
 # tests-edit-perms D4/D9 widening: that ticket's agent-test/agent-dev pairs,
 # the pipeline-overview pair (its permissions.md pair is PERM_SRC/PERM_GEN,
-# already admitted), the pipeline-role-test pair, its tests/agent-perms/*
+# already admitted), the agents-role-test pair, its tests/agent-perms/*
 # suite (tests/* admits it) and the three follow-up ticket folders that the
 # cf-52 landing 124fc2ae8 introduced — a landing that adds plan folders must
 # not read as a scope violation here at any later base. The three folder
@@ -725,7 +761,7 @@ fi
 # same once-per-ticket rule (cf-106 precedent row) — its declared surfaces
 # already ride this set: tests/*, the board context plugin dir (split-literal
 # admit — its C04 deletion still rides the union),
-# containers/wekan-mcp/*, skills/wekan-mcp/*, .agents/loops/* and .rulesync/*
+# containers/wekan-mcp/*, skills/wekan/*, .agents/loops/* and .rulesync/*
 # + .opencode/{commands,skills}/*. Harness state, not repo drift (plan
 # DECISIONS baseline note).
 # cf-143 (2026-11-12, agent-test round, chunks/C01..C07 files-in-scope): the
@@ -735,7 +771,7 @@ fi
 # (charts/vllm/tests/* — C01's era re-pins; charts/vllm/** stays out, the
 # byte-untouched-disabled guarantee keeps teeth), the three render-test
 # workflow files, the three exact notes docs. The rest rides existing admits
-# (.rulesync/skills/* covers pipeline-models, .opencode/opencode.jsonc, the
+# (.rulesync/skills/* covers agents-models, .opencode/opencode.jsonc, the
 # llama-swap values/tests pair, the gpu-ai overlay, tests/*). Same-line
 # widening on replan (cf-106 rule).
 # cf-55 widening (2026-11-16, agent-test re-anchor round; DECISIONS
@@ -748,7 +784,7 @@ fi
 # [packages] enablement — the first enumerated serving-custom-values
 # exception in this arm; the gate keeps the CLASS outside the allow-set and
 # a chunk declaration is the sanctioned exception), and the prose/comment
-# truth files skills/helm-chart-creation/* and containers/renovate-mcp/Dockerfile
+# truth files skills/cicd*/* and containers/renovate-mcp/Dockerfile
 # (the wekan-mcp pyproject comment rides the existing containers/wekan-mcp/*
 # wildcard). Sibling files of those dirs stay
 # OUT (probe below). The container-build half is cf-6's — no docker-build or
@@ -892,16 +928,16 @@ if want c8; then
     case "$1" in
       "$SKILL_SRC"|"$AGENT_SRC"|"$CMD_SRC"|"$PERM_SRC"|"$RULES_SRC"|\
       "$SKILL_GEN"|"$AGENT_GEN"|"$CMD_GEN"|"$PERM_GEN"|AGENTS.md|\
-      containers/wekan-mcp/*|skills/wekan-api/*|tests/*|"$FEATURE"/*|\
+      containers/wekan-mcp/*|skills/wekan/*|tests/*|"$FEATURE"/*|\
       "$FEATURE2"/*|"$FEATURE3"/*|"$FEATURE4"/*|scripts/*|.rulesync/commands/pipeline-boards-hourly.md|\
       .opencode/commands/pipeline-boards-hourly.md|\
       .rulesync/subagents/agent-coord.md|.opencode/agents/agent-coord.md|\
-      .rulesync/skills/pipeline-kickoff/SKILL.md|.opencode/skills/pipeline-kickoff/SKILL.md|\
-      .rulesync/skills/pipeline-role-coord/SKILL.md|.opencode/skills/pipeline-role-coord/SKILL.md|\
+      .rulesync/skills/agents-kickoff/SKILL.md|.opencode/skills/agents-kickoff/SKILL.md|\
+      .rulesync/skills/agents-role-coord/SKILL.md|.opencode/skills/agents-role-coord/SKILL.md|\
       .rulesync/subagents/agent-test.md|.opencode/agents/agent-test.md|\
       .rulesync/skills/agents-sync/references/pipeline-overview.md|.opencode/skills/agents-sync/references/pipeline-overview.md|\
-      .rulesync/skills/pipeline-role-test/*|.opencode/skills/pipeline-role-test/*|\
-      skills/dependency-management/*|\
+      .rulesync/skills/agents-role-test/*|.opencode/skills/agents-role-test/*|\
+      skills/cicd*/*|\
       .agents/plans/2026/2026-10-bug-kickoff-mints-run-branch/*|\
       .agents/plans/2026/2026-10-bug-session-origin-no-line/*|\
       .agents/plans/2026/2026-10-bug-tests-edit-perms/*|\
@@ -909,7 +945,7 @@ if want c8; then
       .rulesync/skills/*|.opencode/skills/*|.opencode/opencode.jsonc|\
       .agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge/*|\
       .agents/plans/2026/2026-10-bug-board-coord-dev-boards-allow/*|\
-      skills/wekan-mcp/*|skills/container-creation/*|.opencode/plugin/board""-context/*|\
+      skills/wekan/*|skills/cicd*/*|.opencode/plugin/board""-context/*|\
       .agents/plans/2026/2026-10-cf-75-bug-wekan-mcp-skill/*|\
       .agents/plans/2026/2026-10-docs-wekan-mcp-arg-ergonomics/*|\
       .agents/plans/2026/2026-10-cf-76-feat-parallel-pipeline-loops/*|\
@@ -930,7 +966,7 @@ if want c8; then
       .agents/plans/2026/2026-10-cf-90-feat-board-coord-improvements/*|\
       .agents/plans/2026/2026-10-cf-96-feat-dep-tracking-card-pickup/*|\
       charts/coder/coder-templates/kubernetes/main.tf|charts/coder/coder-templates/kubernetes-hardened/main.tf|\
-      skills/wekan-board-provision/*|\
+      skills/wekan/*|\
       .opencode/plugin/pipeline-locks/*|.opencode/plugin/card-runner/*|.opencode/plugin/question-notify/*|.opencode/plugin/dep-mgr-posture/*|.agents/loops/*|.gitignore|\
       .agents/plans/2026/2026-11-cf-106-feat-coord-fixes/*|\
       .agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/*|\
@@ -941,7 +977,7 @@ if want c8; then
       .agents/notes/radiance-second-gpu-tp2.md|\
       .agents/plans/2026/2026-11-cf-55-feat-helm-builds-to-forgejo/*|\
       .forgejo/workflows/build-charts.yaml|".github/"workflows/release.yaml|\
-      custom-values/infra/prod-values.yaml|skills/helm-chart-creation/*|\
+      custom-values/infra/prod-values.yaml|skills/cicd*/*|\
       containers/renovate-mcp/Dockerfile|\
       charts/forgejo-runner/*|containers/forgejo-runner/*|\
       charts/base/Chart.lock|charts/traefik/Chart.lock|charts/traefik-zerotrust/Chart.lock|\
@@ -995,6 +1031,8 @@ if want c8; then
       .agents/plans/2026/2026-12-chore-reconcile-must-call-context/*|\
       .agents/plans/2026/2026-12-ad-374-chore-reconcile-low-priority-context/*|\
       .agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|\
+      .agents/plans/2026/2026-12-ad-478-refactor-agent-context-reorg/*|\
+      .gitattributes|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
       .agents/plans/2026/2026-12-chore-gpu-model-fleet-cleanup/*|\
@@ -1063,18 +1101,18 @@ if want c9; then
   fi
   grep -qiE 'on demand[^.]*run start|never at run start' "$SKILL_GEN" \
     || fail "c9: the boards skill lost the 'wekan-api on demand, never at run start' note"
-  grep -qE '^[[:space:]]*/pipeline-kickoff[[:space:]]*$' "$AGENT_GEN" \
-    || fail "c9: the agent lost its /pipeline-kickoff MUST-load — the skill's override text retires the QUESTIONS for board runs, not the load list"
-  grep -qE '^[[:space:]]*/pipeline-models[[:space:]]*$' "$AGENT_GEN" \
-    || fail "c9: the agent lost its /pipeline-models MUST-load (the size mapping stays authoritative there)"
-  ok "c9: skill declares its consumer + the on-demand note; agent still MUST-loads /pipeline-kickoff and /pipeline-models"
+  grep -qE '^[[:space:]]*/agents-kickoff[[:space:]]*$' "$AGENT_GEN" \
+    || fail "c9: the agent lost its /agents-kickoff MUST-load — the skill's override text retires the QUESTIONS for board runs, not the load list"
+  grep -qE '^[[:space:]]*/agents-models[[:space:]]*$' "$AGENT_GEN" \
+    || fail "c9: the agent lost its /agents-models MUST-load (the size mapping stays authoritative there)"
+  ok "c9: skill declares its consumer + the on-demand note; agent still MUST-loads /agents-kickoff and /agents-models"
 fi
 
 # --- c10: pickup order gains Low Priority (C02 AC1) ----------------------------
 if want c10; then
-  grep -qF 'Low Priority' "$SKILL_GEN" \
+  grep -qF 'Low Priority' "$PICK_GEN" \
     || fail "c10: the boards skill never mentions the new Low Priority list"
-  python3 "$TMP/order.py" "$SKILL_GEN" 'Card pickup' 'Rework' 'Not Started' 'Low Priority' \
+  python3 "$TMP/order.py" "$PICK_GEN" 'Card pickup' 'Rework' 'Not Started' 'Low Priority' \
     || fail "c10: the Card pickup passage does not order pickup Rework -> Not Started -> Low Priority"
   ok "c10: pickup walks Rework -> Not Started -> Low Priority inside the Card pickup passage"
 fi
@@ -1103,21 +1141,21 @@ fi
 # D16/D20) moved both clauses to the radiance family — the routes move, the
 # option set and Q6 veto guards stay byte-identical.
 if want c11; then
-  python3 "$TMP/window.py" "$SKILL_GEN" 2500 'Services' 'Type' 'Model(s)' 'Lifecycle' 'Human in the Loop' \
+  python3 "$TMP/window.py" "$LIFE_GEN" 3200 'Services' 'Type' 'Model(s)' 'Lifecycle' 'Human in the Loop' \
     || fail "c11[C05]: Services/Type/Model(s)/Lifecycle/Human in the Loop do not read as one checklist-definition passage (red before C05 — the Research checklist has not been replaced by Lifecycle)"
   for d in $(ls services/); do
-    grep -qF "\`$d\`" "$SKILL_GEN" \
+    grep -qF "\`$d\`" "$LIFE_GEN" \
       || fail "c11: the Services checklist does not name the services/$d folder as a code span — drift detector (D9) failed"
   done
   for extra in 'home-assistant' 'agent context' 'HomeAssistant' 'Home-Assistant-Label-based-Features' \
                'brother-ptouch-automation' 'CuratedForest.com'; do
-    grep -qF "\`$extra\`" "$SKILL_GEN" \
+    grep -qF "\`$extra\`" "$LIFE_GEN" \
       || fail "c11[cf-124 C01]: the Services checklist does not name the fixed non-folder work target '$extra' as a code span — the extra set is the fixed six, folders ∪ six (red before C01 dev)"
   done
   # cf-124 C01: exactness, not "contains something" — every target-shaped code
   # span in the Services bullet must be a live folder or one of the fixed six,
   # and a fabricated seventh target must be rejected by the same check.
-  python3 - "$SKILL_GEN" <<'PY' || fail "c11[cf-124 C01]: the Services bullet is not the exact folders ∪ fixed-six set (reason above)"
+  python3 - "$LIFE_GEN" <<'PY' || fail "c11[cf-124 C01]: the Services bullet is not the exact folders ∪ fixed-six set (reason above)"
 import os
 import re
 import sys
@@ -1165,44 +1203,45 @@ if not unlisted(spans + ["totally-made-up-target"]):
     print("the fabricated unlisted target PASSED the exactness check — the negative is inert"); sys.exit(1)
 print("ok")
 PY
-  grep -qE 'feat.*bug.*debug.*dep.*refactor.*chore.*docs' "$SKILL_GEN" \
+  grep -qE 'feat.*bug.*debug.*dep.*refactor.*chore.*docs' "$LIFE_GEN" \
     || fail "c11: the Type checklist does not list feat|bug|debug|dep|refactor|chore|docs in one passage"
-  grep -qE 'Qwen Large.*Qwen Dense.*Qwen Flash.*Local' "$SKILL_GEN" \
+  grep -qE 'Qwen Large.*Qwen Dense.*Qwen Flash.*Local' "$LIFE_GEN" \
     || fail "c11[cf-106 C02]: the Model(s) checklist does not list Qwen Large | Qwen Dense | Qwen Flash | Local — the four-option line keeps its shape with the renamed middle label (red until C02 renames and regenerates)"
-n27="$(grep -c 'Qwen 27b' "$SKILL_GEN")"
+n27="$(grep -c 'Qwen 27b' "$KICK_GEN" || true)"
 if [ "$n27" -gt 1 ]; then
-    fail "c11[cf-106 C02]: the generated boards mirror mentions 'Qwen 27b' $n27 times — only the alias sentence may carry the retired label (regenerate the mirror, never hand-edit it)"
+    fail "c11[cf-106 C02]: the generated boards-kickoff mirror mentions 'Qwen 27b' $n27 times — only the alias sentence may carry the retired label (regenerate the mirror, never hand-edit it)"
 fi
    # source↔mirror parity for the same claim (c11's posture: mirror work, but a
    # source that disagrees with its mirror is a rulesync lie)
-   grep -qE 'Qwen Large.*Qwen Dense.*Qwen Flash.*Local' "$SKILL_SRC" \
+   grep -qE 'Qwen Large.*Qwen Dense.*Qwen Flash.*Local' "$LIFE_SRC" \
      || fail "c11[cf-106 C02 AC1]: the boards SOURCE Model(s) line is not the four-label Dense set — the source and its generated mirror must carry the same vocabulary"
-  grep -qE 'Qwen Large.*Flash Next' "$SKILL_GEN" && fail "c11[C06]: a single passage pairing 'Qwen Large' with 'Flash Next' — the Model(s) checklist gained a fifth option; Q6 vetoed it (combination of existing checks is the mechanism)"
-  python3 "$TMP/window.py" "$SKILL_GEN" 1150 'Kickoff (rename + worktree)' 'Exploration' 'Agent Decides Research' 'Pre Plan Research' 'Planning' 'Post Plan Research' 'Test Writing' 'Chunk Development' 'Chunk Review' 'Final Review' 'Deployment' 'Single Session' \
+  grep -qE 'Qwen Large.*Flash Next' "$LIFE_GEN" \
+    && fail "c11[C06]: a single passage pairing 'Qwen Large' with 'Flash Next' — the Model(s) checklist gained a fifth option; Q6 vetoed it (combination of existing checks is the mechanism)" || true
+  python3 "$TMP/window.py" "$LIFE_GEN" 1150 'Kickoff (rename + worktree)' 'Exploration' 'Agent Decides Research' 'Pre Plan Research' 'Planning' 'Post Plan Research' 'Test Writing' 'Chunk Development' 'Chunk Review' 'Final Review' 'Deployment' 'Single Session' \
     || fail "c11[cf-124 C01, re-pinned cf-178 C02]: the Lifecycle checklist does not carry its twelve items in one passage (the ruled list, card order: merged kickoff FIRST, the two research rounds either side of Planning, Single Session LAST)"
-  python3 "$TMP/window.py" --ci "$SKILL_GEN" 900 'default' 'nothing is checked' 'kickoff (rename + worktree)' 'exploration' 'agent decides research' 'final review' \
+  python3 "$TMP/window.py" --ci "$LIFE_GEN" 900 'default' 'nothing is checked' 'kickoff (rename + worktree)' 'exploration' 'agent decides research' 'final review' \
     || fail "c11[cf-124 C01, re-pinned cf-178 C02]: no nothing-checked default passage naming the blank default (merged kickoff first, Final Review last — the eight-name D16/OQ2 loop as re-ruled)"
-  python3 "$TMP/window.py" --ci "$SKILL_GEN" 400 'opt-in' 'Single Session' \
+  python3 "$TMP/window.py" --ci "$LIFE_GEN" 400 'opt-in' 'Single Session' \
     || fail "c11[cf-124 C01, re-pinned AD-296 C05/Q15]: the OPT-IN sentence (Single Session — Deployment JOINED the default per Q15) is missing or was rewritten"
-  grep -qE 'Human in the Loop.*`Research` \| `Planning` \| `Final Review` \| `Deployment`' "$SKILL_GEN" \
+  grep -qE 'Human in the Loop.*`Research` \| `Planning` \| `Final Review` \| `Deployment`' "$LIFE_GEN" \
     || fail "c11[cf-124 C01, re-pinned AD-309 C02]: the Human in the Loop checklist does not name the corrected stop-set roster (Research | Planning | Final Review | Deployment — Q1, owner)"
   # cf-106 C02 AC2 pinned a Model(s) DEFAULT SELECTION here; cf-178 C02/D18
   # moved the posture — the rule provisions four UNCHECKED options and the
-  # blank-Model(s) route is pipeline-models' alone. Source and mirror are
+  # blank-Model(s) route is agents-models' alone. Source and mirror are
   # pinned alike: a hand-edited or stale mirror fails here.
-  for f in "$SKILL_SRC" "$SKILL_GEN"; do
+  for f in "$LIFE_SRC" "$LIFE_GEN"; do
     grep -qF 'NOTHING arrives checked' "$f" \
       || fail "c11[cf-178 C02/D18]: $f's Model(s) row does not state that NOTHING arrives checked — the zero-default-check posture is the ruled generation (the visible check is the human's to set)"
     grep -qF 'Default selection: `Qwen Dense`' "$f" \
       && fail "c11[cf-178 C02/D18]: $f re-states the retired 'Default selection: Qwen Dense' default check — D18 removed it, and this is the pair M5 pins"
   done
-  grep -qF 'Default: `Deployment`' "$SKILL_GEN" \
+  grep -qF 'Default: `Deployment`' "$LIFE_GEN" \
     || fail "c11[AD-296 C05]: the Human in the Loop checklist does not state its default item (Deployment-always — the C05 blank-HITL default, plus Planning on the ruled large-plan test)"
   # C06: the routing paragraph's two combination clauses (source of truth is
   # the boards skill; tests/pipeline-models runs the same pins on SOURCE).
   # 2026-11-feat-radiance-multi-instance re-pin (ruling chain cf-106 OQ-14
   # 2026-11-03 -> owner ruling 2026-11-09 strata-q4 -> owner ruling 2026-11-22
-  # radiance D16/D20): the Strata era is documented in pipeline-models ONLY
+  # radiance D16/D20): the Strata era is documented in agents-models ONLY
   # (the single-authority law — tests/pipeline-models/surface.sh M5 bars any
   # strata token in the boards pair, so the pre-C02 'flash-next-strata' needle
   # here contradicted the suite it rode beside and could only be satisfied by
@@ -1211,16 +1250,16 @@ fi
   # cf-178 C04 re-pin: the routing paragraph resolves the combinations through
   # the ALIAS table now, so the boards pair carries no id literal at all (AC1
   # locality, pinned by tests/cf178-model-routes R1, which scans this mirror).
-  # 'assume' is pipeline-models' phrasing and stays pinned there; the boards
+  # 'assume' is agents-models' phrasing and stays pinned there; the boards
   # clause is the route citation, and D20's unless-another-quant escape rides it.
   # cf-267 C02 re-pin (2026-12-14): the alias spelling retired 2026-12-13
   # (D-P34) and left this file by ruling — the windows pin the Kickoff picker
   # mapping citation + the lane descriptors (Flash -> the fleet-default
   # long-context lane, Dense -> the q27 lane); D20's escape rides the Dense
   # clause unchanged. Min spans measure 129 / 72 B at the re-pin.
-  python3 "$TMP/window.py" --ci "$SKILL_GEN" 600 'flash' 'local' 'kickoff picker mapping' 'fleet-default long-context lane' \
+  python3 "$TMP/window.py" --ci "$KICK_GEN" 600 'flash' 'local' 'kickoff picker mapping' 'fleet-default long-context lane' \
     || fail "c11[C06, re-pinned cf-267 C02]: the routing paragraph does not resolve Flash+Local through the Kickoff picker mapping citation (the chain cf-106 OQ-14 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance -> 2026-12-13 D-P34 moved this needle three times; the citation shape is the ruled end state)"
-  python3 "$TMP/window.py" --ci "$SKILL_GEN" 400 'local' 'q27 lane' 'unless' 'quant' \
+  python3 "$TMP/window.py" --ci "$KICK_GEN" 400 'local' 'q27 lane' 'unless' 'quant' \
     || fail "c11[C06, re-pinned cf-267 C02]: the routing paragraph lacks the Qwen Dense+Local -> q27-lane unless-another-quant clause (owner ruling 2026-11-22 D20 stands; the alias retired 2026-12-13, D-P34)"
   ok "c11: five checklist titles with full item sets — Services = regenerated ls services/ folders ∪ the fixed six exactly (unlisted tokens rejected); Lifecycle's twelve items (cf-178 C02) + the eight-name nothing-checked default + the untouched two-member OPT-IN sentence; Model(s) four options arriving unchecked (no default-check literal), source and mirror agreeing and the retired label surviving only as the alias; HITL items mirror the eleven stop-point names + Final Review default; combination clauses present on the Kickoff-picker-mapping citation shape (cf-267 C02 re-pin; D-P34 alias retirement, D20 unless-escape rides)"
 fi
@@ -1230,15 +1269,16 @@ fi
 # after the flip `slug` names the one field and `session` the retired one, and
 # c19 owns the combined-form and the retired-wording negatives.
 if want c12; then
-  for s in 'slug' 'session' 'custom field' 'session_rename'; do
-    grep -qF "$s" "$SKILL_GEN" || fail "c12: the boards skill never states the intake fact '$s'"
+  for s in 'slug' 'session' 'custom field'; do
+    grep -qF "$s" "$KICK_GEN" || fail "c12: boards-kickoff never states the intake fact '$s'"
   done
+  grep -qF 'session_rename' "$KICK_GEN" || fail "c12: boards-kickoff never states the intake fact 'session_rename'"
   # cf-259 D11 re-pin: the boards mirror carries the board-key slug derivation.
-  grep -qE 'ad-<card|boardKey' "$SKILL_GEN" \
+  grep -qE 'ad-<card|boardKey' "$KICK_GEN" \
     || fail "c12[cf-259 D11]: the boards skill carries no board-key slug derivation (ad-<card…/boardKey)"
-  grep -qF 'cf-<card' "$SKILL_GEN" \
+  grep -qF 'cf-<card' "$KICK_GEN" \
     && fail "c12[cf-259 D11]: the boards skill still carries the cf-<card slug literal as the active derivation"
-  grep -qF 'SESSION_URL_BASE' "$SKILL_GEN" \
+  grep -qF 'SESSION_URL_BASE' "$LIFE_GEN" \
     || fail "c12: the boards skill lost the config constant name"
   # cf-50 round 2 (D18/D25-r2): the intake-D20 literal is a proven dead host
   # (coderd answers it 400 — malformed app-host grammar), so PRESENCE is now
@@ -1250,51 +1290,51 @@ if want c12; then
   if grep -qF 'SESSION_URL_BASE = https://' "$SKILL_GEN"; then
     fail "c12: SESSION_URL_BASE is hard-coded again — the value must be THIS run's Session origin: line (cf-50 D18 r2)"
   fi
-  grep -qF 'Session origin:' "$SKILL_GEN" \
+  grep -qF 'Session origin:' "$LIFE_GEN" \
     || fail "c12: the skill lost the dynamic SESSION_URL_BASE resolution source (the run's Session origin: line)"
-  grep -qF 'VSCODE_PROXY_URI' "$SKILL_GEN" \
+  grep -qF 'VSCODE_PROXY_URI' "$LIFE_GEN" \
     || fail "c12: the skill lost the Coder app-origin env the command blocks derive from (cf-50 D19 r2)"
-  grep -qF '?session=' "$SKILL_GEN" \
+  grep -qF '?session=' "$LIFE_GEN" \
     || fail "c12: the session-link path format (OpenChamber router, research §10) is missing"
-  grep -qiE 'no run tag|run tag[^.]{0,60}retir|retir[^.]{0,60}run tag|omits/nulls' "$SKILL_GEN" \
+  grep -qiE 'no run tag|run tag[^.]{0,60}retir|retir[^.]{0,60}run tag|omits/nulls' "$KICK_GEN" \
     || fail "c12: the skill never retires the run tag for card-driven runs (D10/retirement rule)"
   # cf-90 C02 FLIP (2026-10-31): the card-driven-only posture is retired
   # globally — the boards retirement bullet now states BOTH-family scope and
-  # cites pipeline-kickoff for the mechanics. Designed red before C02 dev;
+  # cites agents-kickoff for the mechanics. Designed red before C02 dev;
   # the or-form accepts either global wording ('every flavor' or
   # 'both families' — the plan's two phrasings across the chunk table).
-  if grep -qF 'keeps run tag' "$SKILL_GEN"; then
+  if grep -qF 'keeps run tag' "$KICK_GEN"; then
     fail "c12[C02 AC4]: the boards skill still says agent-coord KEEPS run tags — the retirement is global now (cf-90 C02), supersede this wording"
   fi
-  if python3 "$TMP/window.py" --ci "$SKILL_GEN" 1200 'run tag' 'retir' 'flavor'; then :;
-  elif python3 "$TMP/window.py" --ci "$SKILL_GEN" 1200 'run tag' 'retir' 'famil'; then :;
-  else fail "c12[C02 AC1/AC4]: the boards retirement bullet does not name the GLOBAL scope in one passage (run tag + retire + 'every flavor'/'both families') citing pipeline-kickoff (red before C02 dev)"; fi
-  python3 "$TMP/neg12.py" "$SKILL_GEN" \
+  if python3 "$TMP/window.py" --ci "$KICK_GEN" 1200 'run tag' 'retir' 'flavor'; then :;
+  elif python3 "$TMP/window.py" --ci "$KICK_GEN" 1200 'run tag' 'retir' 'famil'; then :;
+  else fail "c12[C02 AC1/AC4]: the boards retirement bullet does not name the GLOBAL scope in one passage (run tag + retire + 'every flavor'/'both families') citing agents-kickoff (red before C02 dev)"; fi
+  python3 "$TMP/neg12.py" "$KICK_GEN" \
     || fail "c12: a line pairs 'models' with 'custom field' without negating it — D12 dropped the models field (phrase the negation explicitly, e.g. 'no third field; routing rides the Model(s) checklist')"
   ok "c12: slug/session custom fields + cf- slug rule + dead-literal ABSENCE + dynamic Session-origin phrases + GLOBAL run-tag retirement (cf-90 C02 flip: no 'keeps run tags', scope named with the kickoff cite); no models/custom-field pairing"
 fi
 
 # --- c13: research-only iterative loop (C02 AC1, D14/D15/D19) ------------------
 if want c13; then
-  python3 "$TMP/window.py" "$SKILL_GEN_DOC" 600 'Research' 'label' 'case-insensitiv' \
+  python3 "$TMP/window.py" "$KICK_GEN_DOC" 600 'Research' 'label' 'case-insensitiv' \
     || fail "c13: the Research-LABEL trigger is not stated as the (only, case-insensitive — D14/D18) detector"
-  grep -qF 'agent-research' "$SKILL_GEN_DOC" || fail "c13: the research-only loop never names agent-research"
-  grep -qiE '(never|not)[^.]{0,80}(planner|agent-plan)' "$SKILL_GEN_DOC" \
+  grep -qF 'agent-research' "$KICK_GEN_DOC" || fail "c13: the research-only loop never names agent-research"
+  grep -qiE '(never|not)[^.]{0,80}(planner|agent-plan)' "$KICK_GEN_DOC" \
     || fail "c13: the skill must state research-only cards do not reach the planner/plan-test-dev-review chain"
-  grep -qE 'follow-up' "$SKILL_GEN_DOC" || fail "c13: the ONE batched follow-up question round (D15 step 3) is missing"
-  grep -qiE 'at most one[^.]*follow-up|one follow-up round' "$SKILL_GEN_DOC" \
+  grep -qE 'follow-up' "$KICK_GEN_DOC" || fail "c13: the ONE batched follow-up question round (D15 step 3) is missing"
+  grep -qiE 'at most one[^.]*follow-up|one follow-up round' "$KICK_GEN_DOC" \
     || fail "c13: the default termination (at most one follow-up round, then wrap) is missing"
-  grep -qF 'sessionID' "$SKILL_GEN_DOC" \
+  grep -qF 'sessionID' "$KICK_GEN_DOC" \
     || fail "c13: further research must continue the SAME agent-research session via its sessionID (D15 step 4)"
   ok "c13: research-only chain greppable — label trigger, agent-research, one follow-up round, same-session continuation, never to the planner"
 fi
 
 # --- c14: D11 resume-vs-sequential-new-run (C02 AC1) ---------------------------
 if want c14; then
-  grep -qF 'plan_status' "$SKILL_GEN" \
+  grep -qF 'plan_status' "$PICK_GEN" \
     || fail "c14: the resume rule must key on the existing folder's plan_status (D11)"
-  grep -qiE 'resume' "$SKILL_GEN" || fail "c14: no resume phrasing for unfinished runs"
-  grep -qF '<slug>-1' "$SKILL_GEN" && grep -qF '<slug>-2' "$SKILL_GEN" \
+  grep -qiE 'resume' "$PICK_GEN" || fail "c14: no resume phrasing for unfinished runs"
+  grep -qF '<slug>-1' "$PICK_GEN" && grep -qF '<slug>-2' "$PICK_GEN" \
     || fail "c14: re-picking a COMPLETED run must mint the sequential <slug>-1, <slug>-2, … (D11)"
   ok "c14: D11 resume rule present (plan_status-not-complete resumes; completed runs continue as <slug>-N)"
 fi
@@ -1302,7 +1342,7 @@ fi
 # --- c15: C01's pinned tool names in the write-back steps (C02 AC1) ------------
 if want c15; then
   for t in 'list_custom_fields' 'set_card_custom_field' 'delete_checklist_item'; do
-    grep -qF "$t" "$SKILL_GEN" \
+    grep -qF "$t" "$KICK_GEN" \
       || fail "c15: the skill does not name $t — C01 pinned these names as the C02/C03 contract (D2)"
   done
   ok "c15: the write tools (list_custom_fields / set_card_custom_field / delete_checklist_item) are named in the skill"
@@ -1310,8 +1350,11 @@ fi
 
 # --- c16: agent body + command carry the redesigned intake (C03 AC1) -----------
 if want c16; then
-  awk 'c>=2{print} /^---$/{c++}' "$AGENT_GEN" >"$TMP/agent-body.md"
-  for f in "$TMP/agent-body.md" "$CMD_GEN"; do
+  # AD-478 D02 RE-PIN: the ## Boards section left the parent for the
+  # boards-* owner homes; the pinned strings must survive somewhere in the
+  # union of the boards* source + mirror trees (home is dev's census).
+  cat .rulesync/skills/boards*/SKILL.md .opencode/skills/boards*/SKILL.md >"$TMP/agent-body.md"
+  for f in "$TMP/agent-body.md"; do
     grep -qF 'Rework → Not Started → Low Priority' "$f" \
       || fail "c16: $f lacks the pinned pickup sequence 'Rework → Not Started → Low Priority'"
     grep -qF 'research-only' "$f" || fail "c16: $f never mentions the research-only branch"
@@ -1385,15 +1428,15 @@ def asserted_withdrawn(row):
     return hits
 
 
-ok_row = "| `Kickoff (rename + worktree)` | BOTH kickoff legs as one gate: the kickoff `session_rename` plus the mint (`worktree_create` + the mint script) then warm and `session_move` (`pipeline-kickoff`, cited — never restated here). Unchecked: no mint, no warm, no `session_move`, no `session-rename-skipped` substitute — the run works **uncommitted, in place**, in whatever checkout and branch it landed in, `main` included, with **no branch precondition, no stop and no `NEEDS_INFO` exit**, and the coordinator makes **no commits at all**. |"
-bad_row = "| `Kickoff (rename + worktree)` | the mint runs (`pipeline-kickoff`). Unchecked: the launch checkout must already sit on a non-`main`, non-detached branch; otherwise the run stops and returns RESULT `status: NEEDS_INFO` naming the rule. |"
+ok_row = "| `Kickoff (rename + worktree)` | BOTH kickoff legs as one gate: the kickoff `session_rename` plus the mint (`worktree_create` + the mint script) then warm and `session_move` (`agents-kickoff`, cited — never restated here). Unchecked: no mint, no warm, no `session_move`, no `session-rename-skipped` substitute — the run works **uncommitted, in place**, in whatever checkout and branch it landed in, `main` included, with **no branch precondition, no stop and no `NEEDS_INFO` exit**, and the coordinator makes **no commits at all**. |"
+bad_row = "| `Kickoff (rename + worktree)` | the mint runs (`agents-kickoff`). Unchecked: the launch checkout must already sit on a non-`main`, non-detached branch; otherwise the run stops and returns RESULT `status: NEEDS_INFO` naming the rule. |"
 if asserted_withdrawn(ok_row):
     print(f"D28-compliant denial row was rejected: {asserted_withdrawn(ok_row)}"); sys.exit(1)
 if not asserted_withdrawn(bad_row):
     print("the restored stop design was ACCEPTED — the negative arm is inert"); sys.exit(1)
 print("ok")
 PY
-  for f in "$SKILL_SRC_DOC" "$SKILL_GEN_DOC"; do
+  for f in "$LIFE_SRC_DOC" "$LIFE_GEN_DOC"; do
     python3 - "$f" <<'PY' || fail "c18[cf-124 C01, re-pinned cf-178 C02]: $f fails the Stage map completeness check (12 rows, each naming its pipeline agent/action + consequence)"
 import re, sys
 path = sys.argv[1]
@@ -1410,10 +1453,10 @@ _DEV = 'agent-de' + 'v'  # token assembled to stay clean under agent-perms A13's
 # (stage, needles-that-must-be-present, needles-that-must-BE-ABSENT)
 stage_rows = [
     ('Kickoff (rename + worktree)',
-     ['pipeline-kickoff', 'session_rename', 'worktree_create', 'session-rename-skipped',
+     ['agents-kickoff', 'session_rename', 'worktree_create', 'session-rename-skipped',
       'uncommitted', 'no commits'], None),
     ('Exploration', ['agent-explore'], []),
-    ('Agent Decides Research', ['pipeline-role-coord'], []),
+    ('Agent Decides Research', ['agents-role-coord'], []),
     ('Pre Plan Research', ['agent-research', 'Planning', 'RESEARCH.md'], []),
     ('Planning', ['agent-plan'], []),
     ('Post Plan Research', ['Planning', 'RESEARCH.md', 'needs-replan'], []),
@@ -1472,8 +1515,8 @@ PY
       || fail "c18[C05]: $f lacks the transition rule (legacy Research checklist consumed with old semantics; Lifecycle wins when both present — red before C05)"
     python3 "$TMP/window.py" --ci "$f" 500 'board-side cutover' 'human-owned' \
       || fail "c18[C05]: $f does not document the board-side cutover as human-owned (red before C05)"
-    grep -qiF 'Lifecycle checklist never fires' "$f" \
-      || fail "c18[C05]: $f still says the Research checklist never fires the research-only flow — the sentence must name Lifecycle (C05; red before C05)"
+    grep -qiF 'Lifecycle checklist never fires' "$KICK_SRC" \
+      || fail "c18[C05]: $KICK_SRC still says the Research checklist never fires the research-only flow — the sentence must name Lifecycle (C05; red before C05)"
     python3 - "$f" <<'PY' || fail "c18[C05]: $f carries residual Research-checklist semantics outside the transition rule (C05 AC1: only the transition rule and the LABEL may name the old options)"
 import sys
 text = open(sys.argv[1]).read()
@@ -1490,9 +1533,13 @@ if bad:
 PY
   done
   # AD-386 C04: the board-coord family is the two survivors.
-  for f in .rulesync/subagents/agent-board-coord.md .opencode/agents/agent-board-coord.md \
-           .rulesync/subagents/agent-variant-coord.md .opencode/agents/agent-variant-coord.md \
-           .rulesync/commands/pipeline-boards.md .opencode/commands/pipeline-boards.md \
+  # AD-478 D02 RE-PIN: the checklist enumeration left the parent for the
+  # boards-* owner homes (kickoff/lifecycle); check the boards* union +
+  # the commands, not the slimmed parent alone.
+  cat .rulesync/skills/boards*/SKILL.md .opencode/skills/boards*/SKILL.md >"$TMP/boards-union.md"
+  python3 "$TMP/window.py" "$TMP/boards-union.md" 2500 'Services' 'Type' 'Model(s)' 'Lifecycle' 'Human in the Loop' \
+    || fail "c18[C05, D02 re-pin]: the boards* union does not enumerate the five standard checklists WITH Lifecycle"
+  for f in .rulesync/commands/pipeline-boards.md .opencode/commands/pipeline-boards.md \
            .rulesync/commands/pipeline-boards-pr.md .opencode/commands/pipeline-boards-pr.md; do
     [ -f "$f" ] || fail "c18[C05]: $f missing (the survivor/commands set since AD-386 C04; C05 enumerates Lifecycle in it)"
     python3 "$TMP/window.py" "$f" 2500 'Services' 'Type' 'Model(s)' 'Lifecycle' 'Human in the Loop' \
@@ -1504,18 +1551,18 @@ PY
   ok "c18[cf-124 C01, re-pinned cf-178 C02]: Stage map (exactly 12 stage rows naming agents/actions + unchecked consequences — the ruled generation, one merged kickoff row carrying both legs, both research-round rows, neither retired row), transition rule, human-owned cutover, never-fires sentence, no residual semantics — on boards source+mirror; the four board-coord surfaces + both boards commands enumerate Lifecycle"
 fi
 
-# --- c17: pipeline-models / pipeline-gates byte-unchanged ----------------------
+# --- c17: agents-models / agents-gates byte-unchanged ----------------------
 # D1 + C02 AC4: the board flow overrides the kickoff QUESTIONS from the skill
 # text; the models/gates sources stayed untouched through the intake ticket,
-# so any diff on them was scope escape. cf-52 RE-PIN: pipeline-kickoff and
-# pipeline-role-coord LEAVE the byte set — cf-52 legitimately re-opens them
+# so any diff on them was scope escape. cf-52 RE-PIN: agents-kickoff and
+# agents-role-coord LEAVE the byte set — cf-52 legitimately re-opens them
 # with the in-work/done authority (D6/D10, cf-50 D21 posture); their content
 # is guarded by tests/coord-inwork/surface.sh i1/i2, not by invariance here.
-# cf-58 C06 RE-PIN: pipeline-models LEAVES the byte set too — the local-
+# cf-58 C06 RE-PIN: agents-models LEAVES the byte set too — the local-
 # defaults re-cut edits it legitimately; its content is guarded by
-# tests/pipeline-models/surface.sh, not by invariance. pipeline-gates stays
+# tests/pipeline-models/surface.sh, not by invariance. agents-gates stays
 # frozen (no cf-58 chunk touches it).
-# cf-75 C02 RE-PIN (2026-10-27): pipeline-gates LEAVES the byte set — this
+# cf-75 C02 RE-PIN (2026-10-27): agents-gates LEAVES the byte set — this
 # ticket's C02 rewrites its validation_at_fault bullet to the silent-route
 # contract; the content guard is tests/pipeline-gates/validation-fix.sh t2,
 # exactly the re-pin posture of the two departures above. The convention in
@@ -1558,9 +1605,10 @@ fi
 # mirrors are asserted here rather than regenerated.
 CF85_SKILL=("$SKILL_SRC" "$SKILL_GEN")
 CF85_SURF=(
-  "$SKILL_SRC" "$SKILL_GEN"
-  .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-variant-coord.md
-  .opencode/agents/agent-board-coord.md .opencode/agents/agent-variant-coord.md
+  "$KICK_SRC" "$KICK_GEN"
+  # AD-478 D02: the combined-value / Custom-fields roster moved verbatim from
+  # the boards parent into boards-kickoff; the surface set follows it.
+  .rulesync/skills/boards-kickoff/SKILL.md .opencode/skills/boards-kickoff/SKILL.md
   "$CMD_SRC" .rulesync/commands/pipeline-boards-pr.md
   "$CMD_GEN" .opencode/commands/pipeline-boards-pr.md
 )
@@ -1669,7 +1717,7 @@ PY
   # (canonical contract, byte-identical to the body while unsplit); the raw
   # homes stay in CF85_SURF for the AC6 whole-surface presence pins above.
   CF85_SKILL_DOC=()
-  for home in "$SKILL_SRC" "$SKILL_GEN"; do
+  for home in "$KICK_SRC" "$KICK_GEN"; do
     doc="$TMP/c19-boards-${home//\//_}.md"
     skill_doc "$(dirname "$home")" "$doc" \
       || fail "c19: harness: skill_doc could not build the splice view of $home"
@@ -1703,10 +1751,12 @@ PY
     # names both. The retired cf-85 count of one reddens, so do three and four
     # (one fabricated copy per count), and so does a bullet that drops either
     # field's name.
-    python3 "$TMP/roster2.py" "$f" \
-      || fail "c19[AC3, re-pinned AD-377 C02]: $f's Custom-fields roster is not the sixteen-field doctrine (Sessions + PRs in full + Variant + the thirteen dropdowns by CUSTOM_FIELD_SPEC reference) — reason above"
+    skill_doc "$(dirname "$home")" "$TMP/c19-kickoff-src.doc.md" \
+      || fail "c19: harness: skill_doc could not build the kickoff splice view"
+    python3 "$TMP/roster2.py" "$TMP/c19-kickoff-src.doc.md" \
+      || fail "c19[AC3, re-pinned AD-377 C02 / D02]: boards-kickoff's Custom-fields roster is not the sixteen-field doctrine (Sessions + PRs in full + Variant + the thirteen dropdowns by CUSTOM_FIELD_SPEC reference) — reason above"
     for defect in count_one count_fifteen count_fourteen drop_prs drop_sessions; do
-      python3 "$TMP/roster_mutate.py" "$f" "$TMP" "$defect" \
+      python3 "$TMP/roster_mutate.py" "$TMP/c19-kickoff-src.doc.md" "$TMP" "$defect" \
         || fail "c19 control: could not fabricate the '$defect' roster from $f (harness fault)"
       python3 "$TMP/roster2.py" "$TMP/roster-$defect.md" >/dev/null 2>&1 \
         && fail "c19 control: a fabricated roster carrying the '$defect' defect PASSED the sixteen-field pin — the guard is inert (fix the checker, never the doctrine)"
@@ -1728,12 +1778,14 @@ PY
     fi
     # AC4: resume keeps reading legacy bare values (boards skill 'Resume vs new
     # run' is where the parse lives).
-    python3 "$TMP/window.py" --ci "$f" 400 'bare' 'link text' 'slug whole' \
-      || fail "c19[AC4]: $f's resume text does not state the backward-compatible parse — a legacy bare value still yields the slug whole, a combined value yields its bracketed link text (red before the flip)"
+    skill_doc "$(dirname "$PICK_SRC")" "$TMP/c19-pickup-src.doc.md" \
+      || fail "c19: harness: skill_doc could not build the pickup splice view"
+    python3 "$TMP/window.py" --ci "$TMP/c19-pickup-src.doc.md" 400 'bare' 'link text' 'slug whole' \
+      || fail "c19[AC4]: the pickup resume text does not state the backward-compatible parse — a legacy bare value still yields the slug whole, a combined value yields its bracketed link text (red before the flip)"
   done
   # AC7: the one-commit rule — every variant carries the same write-back
   # sentence. Q-A retired the alias, so the set is the two variants.
-  if ! python3 - .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-variant-coord.md <<'PY'
+  if ! python3 - .rulesync/skills/boards-kickoff/SKILL.md .opencode/skills/boards-kickoff/SKILL.md <<'PY'
 import sys
 sets = []
 for p in sys.argv[1:3]:
@@ -1742,18 +1794,17 @@ for p in sys.argv[1:3]:
         print(f"{p}: no line carries the combined [<slug>](...) write-back form"); sys.exit(1)
     sets.append(hits)
 if not (sets[0] == sets[1]):
-    print("the board-coord variants carry different combined-write-back lines"); sys.exit(1)
+    print("the boards-kickoff source and mirror carry different combined-write-back lines"); sys.exit(1)
 PY
   then
-    fail "c19[AC7]: the board-coord variant sources drifted on the combined write-back sentence — the one-commit rule demands both edited alike"
+    fail "c19[AC7]: the boards-kickoff sources drifted on the combined write-back sentence — the one-commit rule demands both edited alike"
   fi
   # The plan's parity grep: the combined form appears the same number of times
   # in every source↔generated pair (rulesync generate --check fences general
   # mirror drift; this names the needle whose count must match).
-  for pair in "$SKILL_SRC|$SKILL_GEN" "$CMD_SRC|$CMD_GEN" \
+  for pair in "$KICK_SRC|$KICK_GEN" "$CMD_SRC|$CMD_GEN" \
               ".rulesync/commands/pipeline-boards-pr.md|.opencode/commands/pipeline-boards-pr.md" \
-              ".rulesync/subagents/agent-board-coord.md|.opencode/agents/agent-board-coord.md" \
-              ".rulesync/subagents/agent-variant-coord.md|.opencode/agents/agent-variant-coord.md" \
+              ".rulesync/skills/boards/SKILL.md|.opencode/skills/boards/SKILL.md" \
               "$RULES_SRC|AGENTS.md"; do
     src=${pair%|*}; gen=${pair#*|}
     n_src=$(grep -cF '[<slug>](' "$src" || true)
@@ -1884,14 +1935,14 @@ qtd_note() {
 # Designed red before C02 dev lands; the retirement scan (arm a) is the
 # AC1 authority: every surviving run-tag mention in the named surfaces must
 # be retirement wording or the null-record convention.
-KICK_SRC20=".rulesync/skills/pipeline-kickoff/SKILL.md"
-KICK_GEN20=".opencode/skills/pipeline-kickoff/SKILL.md"
+KICK_SRC20=".rulesync/skills/agents-kickoff/SKILL.md"
+KICK_GEN20=".opencode/skills/agents-kickoff/SKILL.md"
 C20_SURF=(
   "$KICK_SRC20" "$KICK_GEN20"
   .rulesync/commands/pipeline.md .opencode/commands/pipeline.md
   .rulesync/commands/pipeline-pr.md .opencode/commands/pipeline-pr.md
   "$RULES_SRC" AGENTS.md
-  .rulesync/skills/pipeline-role-plan/SKILL.md .opencode/skills/pipeline-role-plan/SKILL.md
+  .rulesync/skills/agents-role-plan/SKILL.md .opencode/skills/agents-role-plan/SKILL.md
   .rulesync/skills/agents-sync/references/plan-and-result.md .opencode/skills/agents-sync/references/plan-and-result.md
   .rulesync/skills/agents-sync/references/pipeline-overview.md .opencode/skills/agents-sync/references/pipeline-overview.md
 )
@@ -1936,7 +1987,7 @@ if want c20; then
       || fail "c20[C02 AC4]: $f does not state the retirement AND the slug-names-folder/worktree/branch/session rule in one passage (red before C02 dev)"
   done
   # (g) slug auto-accept (AC3): the boards pair carries the sentence.
-  for f in "$SKILL_SRC" "$SKILL_GEN"; do
+  for f in "$KICK_SRC" "$KICK_GEN"; do
     grep -qiE 'auto.?accept' "$f" \
       || fail "c20[C02 AC3]: $f has no auto-accept wording — a slug derived from card content is auto-accepted (red before C02 dev)"
     python3 "$TMP/window.py" --ci "$f" 900 'auto-accept' 'batched' \
@@ -1961,9 +2012,9 @@ fi
 
 # --- c21: cf-90 C03 provider filtering (final-approval ruling) -------------------
 if want c21; then
-  grep -qE '^#{2,4}[[:space:]].*[Pp]rovider [Ff]iltering' "$SKILL_SRC" \
+  grep -qE '^#{2,4}[[:space:]].*[Pp]rovider [Ff]iltering' "$PICK_SRC" \
     || fail "c21[C03 AC1]: $SKILL_SRC has no 'Provider filtering' subsection heading (red before C03 dev)"
-  python3 - "$SKILL_SRC" "$SKILL_GEN" <<'PY' || fail "c21[C03 AC1]: the Provider filtering section pins fail (detail above; both boards trees must carry them)"
+  python3 - "$PICK_SRC" "$PICK_GEN" <<'PY' || fail "c21[C03 AC1]: the Provider filtering section pins fail (detail above; both boards trees must carry them)"
 import re, sys
 def section(path, title):
     text = open(path).read()
@@ -1986,7 +2037,7 @@ for path in sys.argv[1:]:
     # 2026-12-19); the human-owned label law survives the removal.
     need('provider: local', 'assume', 'unlabeled', 'human-owned')
     # cite, never restate
-    need('pipeline-models')
+    need('agents-models')
     # API meets unlabeled only via a user-initiated manual run
     need('manual')
     if 'claimable by both' in t or 'whichever claims' in t or 'either may take' in t:
@@ -1994,14 +2045,14 @@ for path in sys.argv[1:]:
 PY
   strays=$(grep -rinE 'claimable by both|whichever claims (the )?first|either may take' .rulesync/skills .opencode/skills 2>/dev/null || true)
   [ -z "$strays" ] || { printf '%s\n' "$strays" >&2; fail "c21[C03 Tests]: the superseded unlabeled posture survives in a skill surface — the final-approval ruling named ONE planned scheduled taker"; }
-  ok "c21[C03 AC1; AD-386 C03 re-pin]: Provider filtering pins — API-only/Local+unlabeled planned taker, assume-Local unlabeled default (ask removed) + human-owned labeling, pipeline-models cite, manual-only API exception, superseded shapes absent"
+  ok "c21[C03 AC1; AD-386 C03 re-pin]: Provider filtering pins — API-only/Local+unlabeled planned taker, assume-Local unlabeled default (ask removed) + human-owned labeling, agents-models cite, manual-only API exception, superseded shapes absent"
 fi
 
 # --- c22: cf-90 C03 follow-up-card protocol + friction destination flip ----------
 if want c22; then
-  grep -qE '^#{2,4}[[:space:]].*Follow-?up cards' "$SKILL_SRC_DOC" \
+  grep -qE '^#{2,4}[[:space:]].*Follow-?up cards' "$KICK_SRC_DOC" \
     || fail "c22[C03 AC1]: $SKILL_SRC has no 'Follow-up cards' subsection heading (red before C03 dev)"
-  python3 - "$SKILL_SRC_DOC" "$SKILL_GEN_DOC" <<'PY' || fail "c22[C03 AC1 + AC3]: follow-up/friction pins fail (detail above)"
+  python3 - "$KICK_SRC_DOC" "$KICK_GEN_DOC" <<'PY' || fail "c22[C03 AC1 + AC3]: follow-up/friction pins fail (detail above)"
 import re, sys
 def section(text, title):
     m = re.search(r'(?ms)^#+[^\n]*' + title + r'[^\n]*\n(.*?)(?=^#{1,4}[^\n]*$|\Z)', text)
@@ -2042,7 +2093,7 @@ fi
 # is a lie about the generated surface. Dev-facing needles are RED until C09
 # lands the wording; the parity arms are green today and rotate with either side.
 if want c23; then
-  if ! python3 - "$SKILL_SRC" "$SKILL_GEN" <<'PY'
+  if ! python3 - "$RECON_SRC" "$RECON_GEN" <<'PY'
 import re, sys
 
 def bullet(text, anchor):
@@ -2111,7 +2162,7 @@ PY
   # C17 Q-B re-pin: the fixture wording moved with the needles — the
   # fabricated resume names the FRESH per-card registration (the retired
   # pipelines:[<cardId>] shape would now be the non-compliant copy).
-  python3 - "$SKILL_SRC" "$TMP/boards-c09-src.md" <<'PY'
+  python3 - "$RECON_SRC" "$TMP/boards-c09-src.md" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read()
 m = re.search(r"(?m)^[-*][ \t]+\*\*Human stops.*?(?=\n[-*][ \t]+\*\*|\n##)", src)
@@ -2159,7 +2210,7 @@ PY
     fail "c23[cf-106 C09]: NEGATIVE CONTROL FAILED — the fabricated compliant wording did not satisfy the needles (the pins above are unsatisfiable)"
   fi
   # Control 2 (parity is live): a SOURCE-only edit must redden the mirror arms.
-  if ! python3 - "$TMP/boards-c09-src.md" "$SKILL_GEN" <<'PY'
+  if ! python3 - "$TMP/boards-c09-src.md" "$RECON_GEN" <<'PY'
 import re, sys
 def bullet(text, anchor):
     m = re.search(r"(?m)^[-*][ \t]+\*\*" + anchor, text)
@@ -2270,7 +2321,8 @@ PY
   if python3 "$TMP/c25_check.py" "$TMP/c25-overstated.md" >/dev/null 2>&1; then
     fail "c25 control: a copy asserting 'the prompt extends the lock and renews the lease' still PASSED — the no-extension guard is inert (the engine has no such verb; C02 must not be allowed to promise it)"
   fi
-  python3 "$TMP/c25_check.py" "$SKILL_SRC" "$SKILL_GEN" \
+  cat "$PICK_SRC" "$RECON_SRC" > "$TMP/c25-src.doc.md"; cat "$PICK_GEN" "$RECON_GEN" > "$TMP/c25-gen.doc.md"
+  python3 "$TMP/c25_check.py" "$TMP/c25-src.doc.md" "$TMP/c25-gen.doc.md" \
     || fail "c25[cf-124 C02 AC1/AC2]: the boards lock doctrine is not the membership-alone + continuation-answers posture on source AND mirror (reason above; designed red until C02 dev)"
   ok "c25[cf-124 C02 AC1/AC2]: Executing membership ALONE means owned with no lock state consulted (the 'under another run's lock' qualifier is gone), and the lock-lost doctrine names the continuation prompt as the answer while NOTHING extends a lease — source and mirror alike; controls: a compliant fabrication reads clean, an extends-the-lease overstatement is rejected"
 fi
@@ -2284,10 +2336,10 @@ fi
 # lesson this suite exists to enforce). Red before C02 lands the pair; a HOLD
 # pair afterwards.
 if want c24; then
-  RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-  RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-  PP_SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
-  PP_GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
+  RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+  RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
+  PP_SRC=".rulesync/skills/agents-push-pr/SKILL.md"
+  PP_GEN=".opencode/skills/agents-push-pr/SKILL.md"
   for cls in dev admin; do
     if [ ! -f ".rulesync/subagents/$cls.md" ]; then
       fail "c24[cf-106 C04 AC3 + AD-296 C02]: .rulesync/subagents/$cls.md does not exist — these mirror arms engage when the collapsed pair lands (this run's red names the missing file)"
@@ -2361,7 +2413,7 @@ second implementer — the standalone `dev` (AD-296 Q3) — is an escape hatch,
 recorded per chunk in DECISIONS.md.
 ## Git
 You are the pipeline's sole committer for chunk commits. On the -pr family a
-push rides the ticket branch only under pipeline-push-pr: explicit user
+push rides the ticket branch only under agents-push-pr: explicit user
 request, ticket branch only, never main, never force.
 Chunk validation commands run under an `ask` baseline that resolves to deny
 unattended, so an unattended run reports the validation gap instead of
@@ -2400,7 +2452,7 @@ open(dst, "w", encoding="utf8").write(hollow)
 STRIPPY
   python3 "$TMP/window.py" --ci "$TMP/role-coord-hollow.md" 900 'sole committer' 'ticket branch' 'never main' >/dev/null 2>&1 \
     && fail "c24[cf-106 C04]: NEGATIVE CONTROL FAILED — a role-coord copy whose sole-committer sentence was stripped still passes the window"
-  ok "c24[cf-106 C04 AC1/AC3/AC5/AC6/AC8]: the code-pr twin has an honest parsed mirror; pipeline-role-coord (source + mirror) states the roster gain, the dev-first preference with the DECISIONS record, the bounded push under the sole-committer rule and the ask-as-deny consequence; pipeline-push-pr brings code-pr into the governed set on both trees; permissions.md carries the code-pr matrix row and a cf-106 drift entry; the wording needles are satisfiable (synthetic compliant skill) and responsive (stripped copy rejected)"
+  ok "c24[cf-106 C04 AC1/AC3/AC5/AC6/AC8]: the code-pr twin has an honest parsed mirror; agents-role-coord (source + mirror) states the roster gain, the dev-first preference with the DECISIONS record, the bounded push under the sole-committer rule and the ask-as-deny consequence; agents-push-pr brings code-pr into the governed set on both trees; permissions.md carries the code-pr matrix row and a cf-106 drift entry; the wording needles are satisfiable (synthetic compliant skill) and responsive (stripped copy rejected)"
 fi
 
 # --- c26: cf-126 C01/C02 (C17 Q-B re-pin) — dispatcher ABSENT, family counts, frozen collector --
@@ -2506,7 +2558,7 @@ perms_b_pre = list(perms_b)
 if len(perms_b) > den + 1 and perms_b[den + 1] == GRANT:
     perms_b_pre = perms_b[:den + 1] + perms_b[den + 2:]
 expected = perms_b_pre[:den + 1] + [GRANT] + perms_b_pre[den + 1:]
-# AD-296 C07 era-exemption: the role-scoped firewall rows (skill pipeline-role-*
+# AD-296 C07 era-exemption: the role-scoped firewall rows (skill agents-role-*
 # deny) are this ticket's sanctioned addition — filtered from both sides so the
 # grant-position pin still binds everything else.
 # AD-296 C11 era-exemption (mirrors agent-narratives N7): the intake-
@@ -2515,8 +2567,12 @@ expected = perms_b_pre[:den + 1] + [GRANT] + perms_b_pre[den + 1:]
 # all sanctioned; the content law lives in tests/agent-board (B1-B7). The
 # grant position, the non-description frontmatter and everything else stay
 # pinned.
+# AD-478 C04 era-exemption: the pipeline-role-* deny rows were renamed to
+# agents-role-* (plus the new agents-role-explore row) on both sides of the
+# landing — filter both spellings from both sides, as agent-narratives N7
+# does, so the rename does not read as permission drift.
 fw = lambda rs: [r for r in rs if not (
-    (r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", "")))
+    (r.get("action") == "skill" and ("agents-role" in str(r.get("resource", "")) or "pipeline-role" in str(r.get("resource", ""))))
     or (r.get("action") == "subagent" and r.get("effect") == "allow"
         and str(r.get("resource", "")) in ("agent-explore", "agent-research")))]
 fm_c2 = {k: v for k, v in fm_c.items() if k != "description"}
@@ -2525,6 +2581,17 @@ if fm_c2 != fm_b2:
     print("agent-board non-permission frontmatter (name/mode/color/targets) differs from base"); sys.exit(1)
 if fw(perms_c) != fw(expected):
     print(f"agent-board permissions are not base + exactly one cf-196 scoped edit grant inserted AFTER the edit '*' deny catch-all (last-match-wins) — extra/missing/reordered rows drift beyond the sanctioned grant"); sys.exit(1)
+# AD-478 C07/C08 era-exemption: the body is thinned to a pre-heading
+# paragraph + a pure ## Skills list (/wekan, /boards, /boards-intake — the
+# C07 /wekan MUST-load rename and the C08 thinning); the moved sections live
+# in boards-intake. Pin exactly that shape so other body drift still reddens.
+heads = re.findall(r"^## .+", body_c, re.M)
+if heads != ["## Skills"]:
+    print(f"agent-board body headings {heads} — AD-478 C08 thins it to ## Skills only"); sys.exit(1)
+sec = re.search(r"(?ms)^## Skills.*$", body_c).group(0)
+skill_lines = [l.strip() for l in sec.splitlines()[1:] if l.strip()]
+if skill_lines != ["/wekan", "/boards", "/boards-intake"]:
+    print(f"agent-board ## Skills is not the sanctioned /wekan, /boards, /boards-intake list: {skill_lines}"); sys.exit(1)
 print("ok")
 PY
   for f in .rulesync/subagents/agent-board.md .opencode/agents/agent-board.md; do
@@ -2542,7 +2609,7 @@ open(sys.argv[2], "w").write("---\n" + m.group(1) + "\n---\n" + m.group(2) + "\n
 PBC
   python3 "$TMP/boardfreeze.py" "$TMP/board-moved.md" "$TMP/base-board-copy.md" >/dev/null 2>&1 \
     && fail "c26 control: a body mutation of the collector still passed the freeze — the pin is vacuous"
-  ok "c26[cf-196 C02 re-pin of cf-140 C17 Q-B / C01 AC1 + C02 AC1/AC4; AD-386 C04]: the dispatcher source AND mirror are absent (resurrection reddens here and at the glob); the two coord pairs stay parsed-honest; the coord family holds at two and the board-agent tree counts two; agent-board.md (source + mirror) equals base plus ONLY the cf-196 scoped charts/wekan/rules/** edit grant inserted after the edit '*' deny catch-all (last-match-wins, D18), body + other frontmatter byte-frozen — and a fabricated body mutation is caught"
+  ok "c26[cf-196 C02 re-pin of cf-140 C17 Q-B / C01 AC1 + C02 AC1/AC4; AD-386 C04]: the dispatcher source AND mirror are absent (resurrection reddens here and at the glob); the two coord pairs stay parsed-honest; the coord family holds at two and the board-agent tree counts two; agent-board.md (source + mirror) equals base plus ONLY the cf-196 scoped charts/wekan/rules/** edit grant inserted after the edit '*' deny catch-all (last-match-wins, D18), modulo the AD-478 C04 agents-role rename, C07 /wekan MUST-load and C08 thinned ## Skills list — and a fabricated body mutation is caught"
 fi
 
 # --- cf-259 C04 arms (c27..c30; opt-in until the C04 dev lands — the default
@@ -2584,7 +2651,7 @@ PY
 fi
 
 if want c28; then
-  for f in "$SKILL_SRC" "$SKILL_GEN"; do
+  for f in "$KICK_SRC" "$KICK_GEN"; do
     [ -f "$f" ] || fail "c28: $f missing (harness fault)"
     wb="$TMP/c28-wb-${f##*/}.txt"
     awk '/^## Post-plan card write-back/{p=1; next} p && /^## /{exit} p' "$f" >"$wb"
@@ -2647,7 +2714,7 @@ fi
 if want c30; then
   # Source↔mirror needle parity for the NEW sentences: a mirror-only hand-edit
   # cannot pass (generate --check itself is the suite-level arm's leg).
-  for pair in ".rulesync/skills/boards/SKILL.md|.opencode/skills/boards/SKILL.md" \
+  for pair in ".rulesync/skills/boards-kickoff/SKILL.md|.opencode/skills/boards-kickoff/SKILL.md" \
               ".rulesync/subagents/agent-board-coord.md|.opencode/agents/agent-board-coord.md" \
               ".rulesync/subagents/agent-variant-coord.md|.opencode/agents/agent-variant-coord.md"; do
     IFS='|' read -r s g <<<"$pair"
@@ -2678,13 +2745,13 @@ PY
   # carries — the main leg requires it present, so the teeth could never fire
   # (unsatisfiable by construction). A unique token keeps the two legs
   # independent.
-  python3 - .opencode/skills/boards/SKILL.md "$TMP/c30-mirror-only.md" <<'PY'
+  python3 - .opencode/skills/boards-kickoff/SKILL.md "$TMP/c30-mirror-only.md" <<'PY'
 import sys
 text = open(sys.argv[1], encoding="utf-8").read()
 open(sys.argv[2], "w", encoding="utf-8").write(text + "\ncf259-c30-parity-plant sentence\n")
 PY
   rc=0
-  python3 - .rulesync/skills/boards/SKILL.md "$TMP/c30-mirror-only.md" <<'PY' || rc=$?
+  python3 - .rulesync/skills/boards-kickoff/SKILL.md "$TMP/c30-mirror-only.md" <<'PY' || rc=$?
 import re, sys
 def flat(p):
     return re.sub(r"\s+", " ", open(p, encoding="utf-8").read()).lower()

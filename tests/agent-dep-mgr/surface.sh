@@ -29,9 +29,9 @@ cd "$(git rev-parse --show-toplevel)"
 ADM=".rulesync/subagents/agent-dep-mgr.md"
 ADM_GEN=".opencode/agents/agent-dep-mgr.md"
 DEP=".rulesync/subagents/agent-deploy.md"
-SKILL=".rulesync/skills/pipeline-role-dependency/SKILL.md"
-SKILL_GEN=".opencode/skills/pipeline-role-dependency/SKILL.md"
-MODELS=".rulesync/skills/pipeline-models/SKILL.md"
+SKILL=".rulesync/skills/agents-role-dependency/SKILL.md"
+SKILL_GEN=".opencode/skills/agents-role-dependency/SKILL.md"
+MODELS=".rulesync/skills/agents-models/SKILL.md"
 LOOP=".agents/loops/renovate-followup.md"
 PLACEHOLDER='<PLACEHOLDER: owner-ruled runner literal>'
 
@@ -95,7 +95,7 @@ RENOVATE = lambda r: "renovate" in (str(r.get("resource", "")) + str(r.get("acti
 # allows its own.
 MUST_NOT = [{"action": "edit", "resource": ".rulesync/subagents/**", "effect": "allow"}]
 DELTA_ALLOW = [{"action": "edit", "resource": ".rulesync/subagents/**", "effect": "deny"}]
-fw = lambda r: r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", ""))
+fw = lambda r: r.get("action") == "skill" and "agents-role" in str(r.get("resource", ""))
 extra = [r for r in adm if r not in dep and not RENOVATE(r) and r not in DELTA_ALLOW and not fw(r)]
 if extra:
     print(f"unsanctioned extra rows on agent-dep-mgr: {extra}"); sys.exit(1)
@@ -162,7 +162,7 @@ def perms(p):
     return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
 adm, dep = perms(sys.argv[1]), perms(sys.argv[2])
 RENOVATE = lambda r: "renovate" in (str(r.get("resource", "")) + str(r.get("action", ""))).lower()
-fw = lambda r: r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", ""))
+fw = lambda r: r.get("action") == "skill" and "agents-role" in str(r.get("resource", ""))
 DELTA_ALLOW = [{"action": "edit", "resource": ".rulesync/subagents/**", "effect": "deny"}]
 API_MSG = [{"action": "shell", "resource": "opencode api get /api/session*", "effect": "allow"},
            {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}]
@@ -199,7 +199,7 @@ fi
 # --- G4: the five-rung changelog ladder in order (AC3) ------------------------------------------------
 if want g4; then
   python3 - "$SKILL" <<'PY' || \
-    fail "G4[AC3]: pipeline-role-dependency's changelog ladder does not carry the five rungs in brief G's order (readable changelog => verify content; machine-readable missing => link acceptable and followed; no changelog => follow link + POST it; no link => own research; nothing viable => confirm-research then alternative tags/providers) and the findings-posted-to-the-PR sentence"
+    fail "G4[AC3]: agents-role-dependency's changelog ladder does not carry the five rungs in brief G's order (readable changelog => verify content; machine-readable missing => link acceptable and followed; no changelog => follow link + POST it; no link => own research; nothing viable => confirm-research then alternative tags/providers) and the findings-posted-to-the-PR sentence"
 import re, sys
 text = open(sys.argv[1]).read()
 low = text.lower()
@@ -302,7 +302,7 @@ fi
 # --- G7: code-tier citation, no new route base (AC4 + brief M) ---------------------------------------------
 if want g7; then
   python3 - "$MODELS" <<'PY' || \
-    fail "G7[brief M]: pipeline-models does not cite agent-dep-mgr under the CODE tier, or a twelfth route base appeared — it rides route:code*/route:deploy* as the deploy agent does"
+    fail "G7[brief M]: agents-models does not cite agent-dep-mgr under the CODE tier, or a twelfth route base appeared — it rides route:code*/route:deploy* as the deploy agent does"
 import re, sys
 text = open(sys.argv[1]).read()
 if "agent-dep-mgr" not in text:

@@ -30,12 +30,12 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-COORD_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-COORD_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-GATES_SRC=".rulesync/skills/pipeline-gates/SKILL.md"
-GATES_GEN=".opencode/skills/pipeline-gates/SKILL.md"
-REVIEW_SRC=".rulesync/skills/pipeline-role-review/SKILL.md"
-REVIEW_GEN=".opencode/skills/pipeline-role-review/SKILL.md"
+COORD_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+COORD_GEN=".opencode/skills/agents-role-coord/SKILL.md"
+GATES_SRC=".rulesync/skills/agents-gates/SKILL.md"
+GATES_GEN=".opencode/skills/agents-gates/SKILL.md"
+REVIEW_SRC=".rulesync/skills/agents-role-review/SKILL.md"
+REVIEW_GEN=".opencode/skills/agents-role-review/SKILL.md"
 AS_SRC=".rulesync/skills/agents-sync/references"
 AS_GEN=".opencode/skills/agents-sync/references"
 RULES_SRC=".rulesync/rules/overview.md"
@@ -119,7 +119,7 @@ PY
   # PR the test session opened). The gates skill states it; designed red until
   # C10 dev lands.
   python3 - "$GATES_SRC" "$GATES_GEN" <<'PY' \
-    || fail "t1[AD-296 C10]: the pipeline-gates validation_at_fault routing does not carry the -pr repair-push fact (regression: on a -pr run the test session's repair is itself a push and rides the run's PR — the route-back wording must say so)"
+    || fail "t1[AD-296 C10]: the agents-gates validation_at_fault routing does not carry the -pr repair-push fact (regression: on a -pr run the test session's repair is itself a push and rides the run's PR — the route-back wording must say so)"
 import re, sys
 for path in sys.argv[1:]:
     text = open(path, encoding="utf8").read()
@@ -322,7 +322,7 @@ PY
   while read -r sha; do
     [ -n "$sha" ] || continue
     touched=$(git show --name-only --format= "$sha")
-    src_hits=$(printf '%s\n' "$touched" | grep -E '^(\.rulesync/skills/(pipeline-role-coord|pipeline-gates|pipeline-role-review)/|\.rulesync/skills/agents-sync/|\.rulesync/rules/)' || true)
+    src_hits=$(printf '%s\n' "$touched" | grep -E '^(\.rulesync/skills/(agents-role-coord|agents-gates|agents-role-review)/|\.rulesync/skills/agents-sync/|\.rulesync/rules/)' || true)
     [ -n "$src_hits" ] || continue
     gen_hits=$(printf '%s\n' "$touched" | grep -E '^(\.opencode/skills/|AGENTS\.md)' || true)
     if [ -z "$gen_hits" ]; then
@@ -372,4 +372,4 @@ if want t7; then
   ok "t7: agent-perms, standalone-agents, rulesync-surface, agents-md and gate suites all pass (C02 AC7)"
 fi
 
-printf 'PASS: pipeline-gates validation-fix checks (%d ok)\n' "$checks"
+printf 'PASS: agents-gates validation-fix checks (%d ok)\n' "$checks"

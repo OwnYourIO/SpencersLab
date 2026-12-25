@@ -345,7 +345,7 @@ elif mode == "cite":
     if entry is None:
         bad.append("no mode entry for `current session` — the boards override must name every mode it asks about")
     else:
-        if not _re.search(r"pipeline-role-coord|role contract|step 11|cite", entry, re.I):
+        if not _re.search(r"agents-role-coord|role contract|step 11|cite", entry, re.I):
             bad.append(f"the `current session` entry never cites the role contract's bound ({entry.strip()[:100]!r}) — cite, do not drop the pointer")
         if _re.search(r"never[^\n]{0,120}(re-?open)|STATE\.json|DECISIONS\.md line|separate ticket", entry, re.I):
             bad.append("the `current session` entry restates the bound's content — the boards override cites, it does not restate (AC3)")
@@ -365,8 +365,8 @@ if bad:
     print("; ".join(bad)); sys.exit(1)
 PYEOF
 
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
 
 if want t5; then
   for f in "$RC_SRC" "$RC_GEN" "$BOARDS_SRC" "$BOARDS_GEN"; do

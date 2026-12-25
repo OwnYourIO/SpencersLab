@@ -97,7 +97,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 ENGINE="scripts/provision-board.py"
-SKILL="skills/wekan-board-provision/SKILL.md"
+SKILL="skills/wekan/wekan-board-provision/SKILL.md"
 CMD_SRC=".rulesync/commands/wekan-board-provision.md"
 CMD_GEN=".opencode/commands/wekan-board-provision.md"
 RULES_SRC=".rulesync/rules/overview.md"
@@ -383,14 +383,15 @@ if want t5; then
   [ -f "$SKILL" ] \
     || fail "t5[C01]: $SKILL does not exist yet — the operational procedure is C01's second task (designed red before C01 dev)"
   if ! python3 - "$SKILL" <<'PY'
-import re, sys, yaml
-m = re.match(r"^---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S)
-assert m, "skill has no YAML frontmatter"
-fm = yaml.safe_load(m.group(1)) or {}
-assert fm.get("name") == "wekan-board-provision", f"name is {fm.get('name')!r}"
-assert (fm.get("description") or "").strip(), "description empty"
+import sys
+text = open(sys.argv[1]).read()
+# AD-478 C07: the mirrored SKILL.md is a reference document, not a loadable
+# skill — no frontmatter, plain heading first.
+assert not text.startswith("---\n"), "mirrored SKILL.md still opens with skill frontmatter"
+assert text.lstrip().startswith("#"), "mirrored SKILL.md does not open with a plain heading"
+assert "provision" in text.lower(), "mirrored SKILL.md lost its provisioning subject"
 PY
-  then fail "t5[C01]: the skill frontmatter is not a parseable wekan-board-provision contract (reason above)"; fi
+  then fail "t5[C01]: the mirrored SKILL.md is not a demoted wekan-board-provision reference document (reason above)"; fi
   grep -qiE 'dry.?run' "$SKILL" \
     || fail "t5[C01 AC5]: the skill never names the dry run — the printed action plan + human confirmation comes before any apply (dry-run-first)"
   python3 "$TMP/win.py" --ci "$SKILL" 900 'action plan' 'confirm' \
@@ -500,7 +501,7 @@ fi
 if want t9; then
   [ -f "$SKILL" ] || fail "t9[cf-106 C02]: $SKILL missing — the hand-managed provision skill is a landed surface (cf-90 C01)"
   cat >"$TMP/skillvocab.py" <<'PY'
-# skills/wekan-board-provision/SKILL.md is hand-managed: it never regenerates, so
+# skills/wekan/wekan-board-provision/SKILL.md is hand-managed: it never regenerates, so
 # a missed vocabulary place is a PERMANENT drift. Hence the pins are a closure
 # check plus a posture sentence, not a presence grep.
 # D18 (cf-178 C02) removed the Model(s) DEFAULT CHECK from this generation: the
@@ -723,20 +724,23 @@ PY
   ok "p4[cf-140 C09 AC4/AC6]: the skill spec bullets (both lists, In Process, never-mirror/never-pipeline posture) + the engine constant are present; the stripped-bullet and stripped-constant copies redden"
 fi
 
-# --- p5: the boards-skill In Process enumeration + degrade law (AC5) ---------
+# --- p5: the boards-pickup In Process enumeration + degrade law (AC5) ---------
+# AD-478 D02 RE-PIN: the enumeration moved verbatim from the boards parent
+# into boards-pickup (the lists owner); p5 anchors on boards-pickup
+# (source + mirror), not on the parent and not merely anywhere.
 if want p5; then
-  BD_SRC=".rulesync/skills/boards/SKILL.md"
-  BD_GEN=".opencode/skills/boards/SKILL.md"
+  PICK_SRC=".rulesync/skills/boards-pickup/SKILL.md"
+  PICK_GEN=".opencode/skills/boards-pickup/SKILL.md"
   # Fabricated-drift control: a copy with the enumeration token stripped must
   # fail the enumeration pin (the no-op-at-HEAD behavior matches p4).
-  python3 - "$BD_SRC" "$TMP/p5-off.md" <<'PY'
+  python3 - "$PICK_SRC" "$TMP/p5-off.md" <<'PY'
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
 open(sys.argv[2], "w", encoding="utf-8").write(t.replace("Awaiting Answers", "Awaiting Silence"))
 PY
   python3 "$TMP/win.py" --ci "$TMP/p5-off.md" 2000 'swimlane holds' 'awaiting answers' 'timeout' >/dev/null 2>&1 \
-    && fail "p5 control: a boards-skill copy with every Awaiting Answers mention stripped still passed the enumeration pin — the pin is vacuous"
-  for f in "$BD_SRC" "$BD_GEN"; do
+    && fail "p5 control: a boards-pickup copy with every Awaiting Answers mention stripped still passed the enumeration pin — the pin is vacuous"
+  for f in "$PICK_SRC" "$PICK_GEN"; do
     [ -f "$f" ] || fail "p5: $f missing (harness fault)"
     python3 "$TMP/win.py" --ci "$f" 2000 'swimlane holds' 'awaiting answers' 'timeout' \
       || fail "p5[cf-140 C09 AC5]: $f's In Process enumeration does not name Awaiting Answers + Timeout in the same passage (designed red until C09 dev lands the enumeration + mirror regen)"
@@ -749,7 +753,7 @@ PY
     grep -q 'still landing via the D22 follow-up card' "$f" \
       && fail "p5[cf-140 C09 AC5]: $f still carries the retired 'still landing via the D22 follow-up card' Timeout wording — the engine-ensure truth (owner-applied at C19) replaces it"
   done
-  ok "p5[cf-140 C09 AC5]: the boards skill (source + mirror) In Process enumeration names both lists with the ownership law + the jsonl degrade law; the old Timeout wording is gone; the stripped copy reddens"
+  ok "p5[cf-140 C09 AC5]: boards-pickup (source + mirror) In Process enumeration names both lists with the ownership law + the jsonl degrade law; the old Timeout wording is gone; the stripped copy reddens"
 fi
 
 # --- cf-259 C01: the custom-field vocabulary (f1..f9; designed red until C01

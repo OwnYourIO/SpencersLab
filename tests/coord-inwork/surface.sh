@@ -102,7 +102,7 @@
 # other shell row a git row (git-only-shell discipline), roster/dev-slot per
 # variant, and the shapes fmshape pins. The arm-aware line twin stays at the
 # empty-diff branch. i5's freeze set sheds the surfaces cf-58 legitimately
-# re-opens (gate script, command dirs, AGENTS.md + rules, pipeline-models —
+# re-opens (gate script, command dirs, AGENTS.md + rules, agents-models —
 # each now guarded by its own cf-58 suite: gate.sh fixtures, rulesync-surface
 # c18, agents-md.sh, tests/pipeline-models/surface.sh). i6 carries the
 # four-family pairs (Q-A retired the alias pair). i7 pins the role-coord contract edits (C03 Git section +
@@ -146,10 +146,10 @@ BASE="$CHUNK_BASE"
 git rev-parse --verify "${BASE}^{commit}" >/dev/null 2>&1 \
   || { echo "harness: CHUNK_BASE '$BASE' is not a commit in this repo" >&2; exit 2; }
 
-KICK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
-KICK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
+KICK_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/agents-kickoff/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
 BOARD_SRC=".rulesync/skills/boards/SKILL.md"
 BOARD_GEN=".opencode/skills/boards/SKILL.md"
 # Q-A (owner ruling 2026-12-11) retires the commit-only aliases: these
@@ -174,19 +174,19 @@ CF_GEN=(.opencode/agents/agent-coord-local.md
 # because D8 keeps the fuser untouched (bare titles → exact title-match
 # survives) — an accidental fuser edit would silently break fusion hand-back.
 # cf-58 RE-PIN: the gate script, the command dirs, AGENTS.md + the rules
-# source, and pipeline-models LEAVE the freeze — C02/C03/C05/C06 legitimately
+# source, and agents-models LEAVE the freeze — C02/C03/C05/C06 legitimately
 # edit them, and each surface gained its own cf-58 contract check instead
 # (gate.sh fixtures, rulesync-surface c18 pairings, agents-md.sh content
 # pins, tests/pipeline-models/surface.sh). The D4 agents-sync carve line in
 # the i5 block below stays byte-identical (pinned verbatim by agent-perms A7).
-# cf-75 RE-PIN (2026-10-27): pipeline-gates LEAVES the freeze too — C02
+# cf-75 RE-PIN (2026-10-27): agents-gates LEAVES the freeze too — C02
 # rewrites its validation_at_fault bullet (the silent-route contract), and
 # its content is guarded by tests/pipeline-gates/validation-fix.sh, same
 # posture as the cf-58 departures. The carve line grows to the three-file
 # references trio with it (plan-and-result.md is C02's third rewrite site);
 # the exclusion literal moves in lockstep with gate.sh t12 + agent-perms A7.
 FREEZE_PATHS=(
-  .rulesync/skills/pipeline-role-fuser .opencode/skills/pipeline-role-fuser
+  .rulesync/skills/agents-role-fuser .opencode/skills/agents-role-fuser
   .rulesync/skills/agents-sync .opencode/skills/agents-sync
   .agents/plans/templates
 )
@@ -731,7 +731,7 @@ if n(f1) != n(f2):
     print("frontmatter drift between source and generated mirror"); sys.exit(1)
 PY
 
-# --- i1: pipeline-kickoff pair — the single-authority contract text (AC2) -----
+# --- i1: agents-kickoff pair — the single-authority contract text (AC2) -----
 if want i1; then
   for f in "$KICK_SRC" "$KICK_GEN"; do
     [ -f "$f" ] || fail "i1: $f missing"
@@ -757,7 +757,7 @@ if want i1; then
   ok "i1: kickoff pair carries the authority contract (key path, states, openedBy auto, doneAt, carriers, read-merge-write WHY, idempotent skip, Jev-field ban); no withdrawn title strings in any skill"
 fi
 
-# --- i2: pipeline-role-coord pair — wiring at init + done-on-user-only (AC3) ---
+# --- i2: agents-role-coord pair — wiring at init + done-on-user-only (AC3) ---
 if want i2; then
   for f in "$RC_SRC" "$RC_GEN"; do
     [ -f "$f" ] || fail "i2: $f missing"
@@ -777,11 +777,11 @@ fi
 if want i3; then
   for f in "$BOARD_SRC" "$BOARD_GEN"; do
     [ -f "$f" ] || fail "i3: $f missing"
-    python3 "$TMP/sectwin.py" --ci "$f" 500 'Card-driven kickoff' 'in-work' 'pipeline-kickoff' \
-      || fail "i3: $f Card-driven kickoff lacks the one-line in-work citation to the pipeline-kickoff authority"
+    python3 "$TMP/sectwin.py" --ci "$f" 500 'Card-driven kickoff' 'in-work' 'agents-kickoff' \
+      || fail "i3: $f Card-driven kickoff lacks the one-line in-work citation to the agents-kickoff authority"
     # D12: boards never states the key path — the single authority is kickoff.
     if grep -qF 'metadata.openchamber' "$f" || grep -qF 'openchamber.work' "$f"; then
-      fail "i3: $f leaks the work-state key path (metadata.openchamber/openchamber.work) — the contract is single-sourced in pipeline-kickoff"
+      fail "i3: $f leaks the work-state key path (metadata.openchamber/openchamber.work) — the contract is single-sourced in agents-kickoff"
     fi
     for s in 'session_rename' 'Session origin:' 'VSCODE_PROXY_URI' '?session='; do
       grep -qF "$s" "$f" || fail "i3: $f lost the carry-set string '$s' (card-driven kickoff must survive the added line)"
@@ -848,7 +848,7 @@ if want i5; then
   # The exclusion literal below is shared verbatim with gate.sh t12 and is
   # pinned by agent-perms A7(i) in both suites.
   # cf-75 C02 re-pin (2026-10-27): plan-and-result.md joins the carve (the
-  # four-file literal moves in lockstep with t12/A7), and the pipeline-gates pair
+  # four-file literal moves in lockstep with t12/A7), and the agents-gates pair
   # left FREEZE_PATHS above — its silent-route rewrite is guarded by
   # tests/pipeline-gates/validation-fix.sh, not by invariance here.
   moved=$( { git diff --name-only "$BASE" -- "${FREEZE_PATHS[@]}" 2>/dev/null || true;
@@ -1027,7 +1027,7 @@ fi
 # --- i7: role-coord contract edits — C03 Git section + C05 stage gate -----------
 # Pins the chunk-owned SKILL.md passages (source + mirror): the Git section
 # (coord commits per chunk, may merge main INTO the work branch, -pr pushes
-# only per pipeline-push-pr, -local/alias never push), the alias-convention
+# only per agents-push-pr, -local/alias never push), the alias-convention
 # line, the removal of the stale "coord has no shell" claim, and the C05
 # Stage-gate bullet that CITES the boards stage map instead of restating it
 # (the D1 single-authority pattern). Red before C03/C05 — the passages do
@@ -1038,9 +1038,9 @@ if want i7; then
     grep -qiE '^#{1,6}[[:space:]].*Git' "$f" \
       || fail "i7[C03]: $f has no Git section — coord commits the subagents' work per chunk (red before C03)"
     python3 "$TMP/win.py" --ci "$f" 700 'git' 'commit' 'merge' 'main' 'push' \
-      || fail "i7[C03]: $f's Git passage does not carry the full C03 shape (commit per chunk; may merge main INTO the work branch; -pr pushes only per pipeline-push-pr; -local/alias never push)"
-    python3 "$TMP/win.py" --ci "$f" 300 'pipeline-push-pr' 'push' \
-      || fail "i7[C03]: $f does not route -pr pushes through the pipeline-push-pr authority"
+      || fail "i7[C03]: $f's Git passage does not carry the full C03 shape (commit per chunk; may merge main INTO the work branch; -pr pushes only per agents-push-pr; -local/alias never push)"
+    python3 "$TMP/win.py" --ci "$f" 300 'agents-push-pr' 'push' \
+      || fail "i7[C03]: $f does not route -pr pushes through the agents-push-pr authority"
     python3 "$TMP/win.py" --ci "$f" 500 'alias' 'local' \
       || fail "i7[C03]: $f lacks the alias-convention line (plain coord names are aliases of their -local variants; a variant change lands on the alias in the same commit)"
     if grep -qiE 'coord (is|has) (shell-less|no shell)|no shell (access|grants?) (for|on) coord' "$f"; then
@@ -1129,7 +1129,7 @@ PY
 fi
 
 # --- i9: cf-124 C05 — the in-work mark is keyed on the CAPTURED sessionID ------
-# D15 gates `Session Rename`, so `pipeline-role-coord` step 0 must stop claiming
+# D15 gates `Session Rename`, so `agents-role-coord` step 0 must stop claiming
 # the mark is "unconditional in both coordinator variants" — it now runs on every
 # sessionID the run ACTUALLY captured (new run AND resume re-capture), and a run
 # that skipped the rename has no id and writes no mark. Asserts the captured-id

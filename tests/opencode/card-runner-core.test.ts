@@ -62,8 +62,8 @@
 //     BEST-EFFORT housekeeping: any fs failure resolves silently (never
 //     throws — a broken .pipeline/ must not take the plugin down).
 //   readConfig(env) -> Promise<{ forwardCap: number, questionWindowMs: number,
-//     haNotify: boolean, forge: { enabled: boolean, baseUrl: string, owner:
-//     string, repo: string } }>
+//     haNotify: boolean, forge: { enabled: boolean, baseUrl: string | null,
+//     owner: string | null, repo: string | null } }>
 //     env = { runtimeDir: string, fs?, log?: (msg)=>void } — reads
 //     <runtimeDir>/.pipeline/config.json at setup through the seam; PER-KEY
 //     wrong-type fallback WITHOUT coercion (a wrong-typed value takes its
@@ -71,10 +71,12 @@
 //     all defaults + EXACTLY one log line; the result carries the CARD-
 //     RUNNER KEYS ONLY (foreign keys in the file are dropped). Defaults:
 //     forwardCap 5, questionWindowMs 900000, haNotify true, forge
-//     { enabled: false, baseUrl: "", owner: "", repo: "" } (C13's disabled-
-//     leg defaults). The lease-era plugin's loader stayed untouched while it
-//     lived — disjoint keys, same file, both read independently (cf-140 C15
-//     retired it; card-runner is the sole reader now).
+//     { enabled: true, baseUrl: null, owner: null, repo: null } and board
+//     baseUrl null (AD-478 C09: host/owner/repo are site facts supplied by
+//     config only — no compiled-in host). The lease-era plugin's loader
+//     stayed untouched while it lived — disjoint keys, same file, both read
+//     independently (cf-140 C15 retired it; card-runner is the sole reader
+//     now).
 //   localIso(ms: number) -> string   (RE-HOMED leaf — the single
 //     implementation moved here from the lease-era plugin's L234-267
 //     semantics (cf-140 C15), the cf-96 OQ4 law: workspace-offset
@@ -369,21 +371,17 @@ describe("t7: sweepOnceMarks — terminal/archived removed, live untouched, fail
 });
 
 // --- t8: the config reader ----------------------------------------------------
-// The forge default is state-tolerant (the A22 pattern): the C03 tip ships
-// the disabled-leg shape (enabled false, empty baseUrl), the C13+ tip the
-// O5-RULED canonical surface (enabled true, the forge defaults). Both are
-// the law at their tip — any other shape reddens either way. The board.*
-// keys (the C15 config consolidation) are state-tolerant the same way:
-// present at the C15+ tip, absent before.
-const FORGE_C03 = { enabled: false, baseUrl: "", owner: "", repo: "" };
-const FORGE_C13 = { enabled: true, baseUrl: "https://git.spencerslab.com", owner: "CuratedForest", repo: "SpencersLab" };
-const BOARD_C15 = { boardTitle: "AI-Dev", boardSlug: "ai-dev", boardId: null, swimlaneTitle: "In Process", timeoutListTitle: "Timeout", baseUrl: "https://wekan.spencerslab.com" };
+// The forge default is the AD-478 C09 null shape: enabled keeps its
+// default, but baseUrl/owner/repo are site facts that only `forge.*`
+// config supplies (an unset forge answers unknown, never a guessed host).
+// The board.* keys (the C15 config consolidation) carry the same law:
+// identifiers default, baseUrl is null until configured.
+const FORGE_C13 = { enabled: true, baseUrl: null, owner: null, repo: null };
+const BOARD_C15 = { boardTitle: "AI-Dev", boardSlug: "ai-dev", boardId: null, swimlaneTitle: "In Process", timeoutListTitle: "Timeout", baseUrl: null };
 
 function assertForgeShape(forge: any): void {
   assert.ok(forge && typeof forge === "object", "the forge key is a shape (the C03 contract)");
-  const c03 = JSON.stringify(forge) === JSON.stringify(FORGE_C03);
-  const c13 = JSON.stringify(forge) === JSON.stringify(FORGE_C13);
-  assert.ok(c03 || c13, `the forge default is neither the C03 disabled shape (${JSON.stringify(FORGE_C03)}) nor the C13 canonical shape (${JSON.stringify(FORGE_C13)}) — got ${JSON.stringify(forge)}`);
+  assert.ok(JSON.stringify(forge) === JSON.stringify(FORGE_C13), `the forge default must be the AD-478 C09 null shape (${JSON.stringify(FORGE_C13)}) — got ${JSON.stringify(forge)}`);
 }
 
 function assertCoreShape(cfg: any): void {
@@ -439,11 +437,7 @@ describe("t8: readConfig — per-key fallback without coercion, card-runner keys
     await fs.writeFile(path.join(a.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ forge: { enabled: true } }));
     const cfg = await seam("readConfig")(a.env);
     assert.equal(cfg.forge.enabled, true, "the set sub-key stands");
-    assert.ok(
-      JSON.stringify(cfg.forge) === JSON.stringify({ enabled: true, baseUrl: "", owner: "", repo: "" }) ||
-        JSON.stringify(cfg.forge) === JSON.stringify({ enabled: true, baseUrl: "https://git.spencerslab.com", owner: "CuratedForest", repo: "SpencersLab" }),
-      `the missing sub-keys fill with a tip's defaults, got ${JSON.stringify(cfg.forge)}`,
-    );
+    assert.deepEqual(cfg.forge, { enabled: true, baseUrl: null, owner: null, repo: null }, "the missing sub-keys fill with null defaults (AD-478 C09), got " + JSON.stringify(cfg.forge));
     await a.cleanup();
   });
 });
@@ -454,7 +448,7 @@ describe("h4: readConfig consolidation — the board keys land, the lease keys d
     const a = await makeEnv();
     const cfg = await seam("readConfig")(a.env);
     assert.ok("board" in cfg, "the board key is part of the consolidated card-runner config (C15: haNotify + board.{boardTitle,swimlaneTitle,timeoutListTitle} survive; the stale/timer/throttle/lock-loss keys die with their mechanisms)");
-    assert.deepEqual(cfg.board, BOARD_C15, "the board defaults are the repo's board identity (AI-Dev / ai-dev / null boardId / In Process / Timeout / the WeKan web origin)");
+    assert.deepEqual(cfg.board, BOARD_C15, "the board defaults are the repo's board identity (AI-Dev / ai-dev / null boardId / In Process / Timeout / null baseUrl — AD-478 C09: no compiled-in host)");
     await a.cleanup();
   });
   it("legal overrides land key-by-key; the rest stays default", async () => {
@@ -467,25 +461,43 @@ describe("h4: readConfig consolidation — the board keys land, the lease keys d
     assert.equal(cfg.forwardCap, 5);
     await a.cleanup();
   });
-  // AD-296 C06 Q14 (owner ruling 2026-12-17): the human-facing host is a CONFIG
-  // VALUE, never a compiled-in literal — the shipped default stays the ruled
-  // wekan fallback (the BOARD_C15 pin above HOLDS it), and an explicit
-  // board.baseUrl wins over it per-sub-key. A re-point is config-only.
-  it("an explicit board.baseUrl config value wins over the compiled-in wekan fallback, per-sub-key (AD-296 C06 Q14)", async () => {
+  // AD-478 C09 (supersedes the AD-296 C06 Q14 fallback): the host is a CONFIG
+  // VALUE only — the default is null, and an explicit board.baseUrl wins
+  // over the empty default per-sub-key. A re-point is config-only.
+  it("an explicit board.baseUrl config value wins over the null default, per-sub-key (AD-478 C09)", async () => {
     const a = await makeEnv();
     await fs.mkdir(path.join(a.env.runtimeDir, ".pipeline"), { recursive: true });
     await fs.writeFile(path.join(a.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { baseUrl: "https://boards.spencerslab.com" } }));
     const cfg = await seam("readConfig")(a.env);
-    assert.equal(cfg.board.baseUrl, "https://boards.spencerslab.com", "the config value wins over the fallback default (the human host arrives ONLY through config or a handed value)");
+    assert.equal(cfg.board.baseUrl, "https://boards.spencerslab.com", "the config value wins over the null default (the human host arrives ONLY through config or a handed value)");
     assert.deepEqual(cfg.board, { ...BOARD_C15, baseUrl: "https://boards.spencerslab.com" }, "the override is per-sub-key — the rest of the board defaults stand");
     await a.cleanup();
   });
-  it("an unset board.baseUrl keeps the ruled wekan fallback — links never break (AD-296 C06 Q14)", async () => {
+  // AD-478 C09: the forge half of the same law — an explicit forge.* config
+  // wins over the null defaults per-sub-key, and an unset forge stays null
+  // (the f4 arm pins the leg-level unknown answer on those nulls).
+  it("an explicit forge config wins over the null defaults, per-sub-key (AD-478 C09)", async () => {
+    const a = await makeEnv();
+    await fs.mkdir(path.join(a.env.runtimeDir, ".pipeline"), { recursive: true });
+    await fs.writeFile(path.join(a.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ forge: { baseUrl: "https://forge.example.org", owner: "Other", repo: "Repo" } }));
+    const cfg = await seam("readConfig")(a.env);
+    assert.deepEqual(cfg.forge, { enabled: true, baseUrl: "https://forge.example.org", owner: "Other", repo: "Repo" }, "the explicit forge config wins over the null defaults; enabled keeps its own default");
+    await a.cleanup();
+  });
+  it("an unset forge degrades to null — no silent host substitution (AD-478 C09)", async () => {
+    const a = await makeEnv();
+    await fs.mkdir(path.join(a.env.runtimeDir, ".pipeline"), { recursive: true });
+    await fs.writeFile(path.join(a.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ forge: { enabled: true } }));
+    const cfg = await seam("readConfig")(a.env);
+    assert.deepEqual(cfg.forge, { enabled: true, baseUrl: null, owner: null, repo: null }, "nothing configured ⇒ null (the host comes only from config)");
+    await a.cleanup();
+  });
+  it("an unset board.baseUrl degrades to null — no silent host substitution (AD-478 C09)", async () => {
     const a = await makeEnv();
     await fs.mkdir(path.join(a.env.runtimeDir, ".pipeline"), { recursive: true });
     await fs.writeFile(path.join(a.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardId: "TNQJ2BrXenZovngTS" } }));
     const cfg = await seam("readConfig")(a.env);
-    assert.equal(cfg.board.baseUrl, "https://wekan.spencerslab.com", "nothing configured ⇒ today's wekan host (the owner's ruled fallback, not a defect)");
+    assert.equal(cfg.board.baseUrl, null, "nothing configured ⇒ null (missing config degrades to null + report; the host comes only from config)");
     await a.cleanup();
   });
   it("the dead lease keys are ignored WITHOUT error (staleMs, timerMs, reapEveryMs, hookThrottleMs, maxWorkers, strictLockLoss, releaseOnFailure — the mechanisms are gone)", async () => {

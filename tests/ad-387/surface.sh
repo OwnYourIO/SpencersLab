@@ -43,8 +43,8 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BD_SRC=".rulesync/skills/boards/SKILL.md"
-BD_GEN=".opencode/skills/boards/SKILL.md"
+BD_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+BD_GEN=".opencode/skills/boards-reconcile/SKILL.md"
 
 checks=0
 FAILED=0

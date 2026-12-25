@@ -34,10 +34,10 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-COORD_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-COORD_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-PR_SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
-PR_GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
+COORD_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+COORD_GEN=".opencode/skills/agents-role-coord/SKILL.md"
+PR_SRC=".rulesync/skills/agents-push-pr/SKILL.md"
+PR_GEN=".opencode/skills/agents-push-pr/SKILL.md"
 BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
 PLUGIN=".opencode/plugin/card-runner/index.ts"
 PLUGIN_DIR=".opencode/plugin/card-runner"
@@ -132,7 +132,7 @@ if want f9; then
   if python3 "$TMP/win.py" --ci "$TMP/f9-off.md" 1200 'interpret-trailer' 'card: ad-' >/dev/null 2>&1; then
     fail "f9 control: the copy with the trailer format stripped still passed — the pin is vacuous"
   fi
-  ok "f9[cf-140 C13 AC6]: pipeline-role-coord (source + mirror) names git interpret-trailer + the exact Card: AD-<n> <slug> format with the non-board carve-out, and the boards summary-comment bullet carries the forge line; the stripped copy reddens"
+  ok "f9[cf-140 C13 AC6]: agents-role-coord (source + mirror) names git interpret-trailer + the exact Card: AD-<n> <slug> format with the non-board carve-out, and the boards summary-comment bullet carries the forge line; the stripped copy reddens"
 fi
 
 # --- f10: the PR-body footer + the UNCHANGED gh pr create leg (O5-gated) ----
@@ -150,7 +150,7 @@ if want f10; then
   if python3 "$TMP/win.py" "$TMP/f10-off.md" 1200 'wekan-card: AD-' 'card=' >/dev/null 2>&1; then
     fail "f10 control: the copy with the footer stripped still passed — the pin is vacuous"
   fi
-  ok "f10[cf-140 C13 AC7]: pipeline-push-pr (source + mirror) carries the footer literal (card=_id join key) and the gh pr create leg is UNCHANGED (the O5-gated split-brain trap is documented, not fixed); the stripped copy reddens"
+  ok "f10[cf-140 C13 AC7]: agents-push-pr (source + mirror) carries the footer literal (card=_id join key) and the gh pr create leg is UNCHANGED (the O5-gated split-brain trap is documented, not fixed); the stripped copy reddens"
 fi
 
 # --- f11: the X6 + credential + roster negative greps (AC8) ------------------

@@ -43,9 +43,9 @@ cd "$(git rev-parse --show-toplevel)"
 
 SERVER="${WEKAN_SERVER:-containers/wekan-mcp/wekan_mcp/server.py}"
 README="containers/wekan-mcp/README.md"
-SKILL_MCP="skills/wekan-mcp/SKILL.md"
-CALLS="skills/wekan-mcp/references/call-shapes.md"
-SKILL_API="skills/wekan-api/SKILL.md"
+SKILL_MCP="skills/wekan/wekan-mcp/SKILL.md"
+CALLS="skills/wekan/wekan-mcp/references/call-shapes.md"
+SKILL_API="skills/wekan/wekan-api/SKILL.md"
 PARITY="tests/wekan-mcp/registry-parity.py"
 TMP="$(mktemp -d /tmp/opencode/wekan-archive-test.XXXXXX)"
 

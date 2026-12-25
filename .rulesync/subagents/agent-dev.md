@@ -126,28 +126,31 @@ opencode:
       resource: '*'
       effect: allow
     - action: skill
-      resource: pipeline-role-coord
+      resource: agents-role-coord
       effect: deny
     - action: skill
-      resource: pipeline-role-deploy
+      resource: agents-role-deploy
       effect: deny
     - action: skill
-      resource: pipeline-role-fuser
+      resource: agents-role-fuser
       effect: deny
     - action: skill
-      resource: pipeline-role-plan
+      resource: agents-role-plan
       effect: deny
     - action: skill
-      resource: pipeline-role-research
+      resource: agents-role-research
       effect: deny
     - action: skill
-      resource: pipeline-role-review
+      resource: agents-role-review
       effect: deny
     - action: skill
-      resource: pipeline-role-test
+      resource: agents-role-test
       effect: deny
     - action: skill
-      resource: pipeline-role-dependency
+      resource: agents-role-dependency
+      effect: deny
+    - action: skill
+      resource: agents-role-explore
       effect: deny
     - action: question
       resource: '*'
@@ -416,16 +419,19 @@ Before any other work, you MUST load these skills with the `/skill-name` slash c
 
 /helm-bjw-s-chart
 /gitops-workflows
-/helm-chart-creation
+/cicd
+/cicd-helm-chart-creation
 /executing-plans
-/pipeline-conventions
-/pipeline-role-dev
+/agents
+/agents-role-dev
+
+If the chunk touches `containers/`, load `/cicd-container-creation` before editing; if it touches `renovate.json`, a pin, or dependency config, load `/cicd-dependency-management` before editing; if it touches a Renovate PR or release notes work, load `/cicd-renovate-changelog` before editing.
 
 Then evaluate the task against the skills available to you and load 3 more relevant skills dynamically at runtime, the same way (`/skill-name`).
 
 Plugin-lane chunks (touching `.opencode/plugin/**` or `tests/opencode/**`) additionally load `/plugin-lanes-ts` — the repo's TS contract — and `/typescript-strict` as well when repairing type errors.
 
-Commits on this run's surfaces obey the committers' laws — the `Card:` trailer, the card-id naming and the model-read law — single-authored in `pipeline-conventions` (Committers' laws section); cite, never restate.
+Commits on this run's surfaces obey the committers' laws — the `Card:` trailer, the card-id naming and the model-read law — single-authored in `agents` (Committers' laws section); cite, never restate.
 
 _If you want another run — grounding, research or review — you launch none of them (`subagent` is denied): return to coord with the request; report the want in your RESULT `open_questions` and the coordinator routes it._
 
@@ -438,4 +444,4 @@ _If you want another run — grounding, research or review — you launch none o
 
 ## Compaction & fresh-start
 
-The repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. You bootstrap from the brief, not from memory: the chunk file, the ticket folder in the pipeline read order, and your MUST-load skills re-tell you everything the launch carried — never re-ask what the brief already answers. If your context dies, report it in-band; the coordinator relaunches you FRESH on the same brief — files are the bus. The mechanics live in `pipeline-conventions` and `pipeline-role-dev` — load them, never re-derive from this paragraph.
+The repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. You bootstrap from the brief, not from memory: the chunk file, the ticket folder in the pipeline read order, and your MUST-load skills re-tell you everything the launch carried — never re-ask what the brief already answers. If your context dies, report it in-band; the coordinator relaunches you FRESH on the same brief — files are the bus. The mechanics live in `agents` and `agents-role-dev` — load them, never re-derive from this paragraph.

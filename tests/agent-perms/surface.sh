@@ -43,7 +43,7 @@
 #   branch -f/--force/rename, worktree add, merge, pull, config alias), push ASK on
 #   `code` vs the twin's push allow with the main/force/-C-force denies winning in tail
 #   order — every AC2/AC3 shape pinned on both variants, plus the never-allow sweep, the
-#   /pipeline-push-pr skeleton delta, and the AC4 leg re-verdicting the dev family's
+#   /agents-push-pr skeleton delta, and the AC4 leg re-verdicting the dev family's
 #   git writes as deny]
 # A18[cf-106 C04 AC7 first half: every agent-* source AND mirror answers question=allow,
 #   with a stripped-row control]
@@ -72,7 +72,7 @@
 # stayed satisfied). cf-90 C06 round (same owner — the sole test author; the
 # C06 dev tree shipped no test edits per the deploy-suite header TODO): the
 # family.py roster guard grew five roles to six ERA-GATED on the
-# pipeline-role-deploy skill pair (plain/local class launches agent-dev-
+# agents-role-deploy skill pair (plain/local class launches agent-dev-
 # deploy, the -pr slot agent-dev-deploy-pr — the rulesync-surface c2 form),
 # A13's retired-token lookaheads admit the live [-]deploy pair in both the
 # binding-surface and the AGENTS/rules prose scans, and A16's verified source
@@ -131,7 +131,7 @@
 # arms self-engage with pipeline-pr.md (era-gated like the AGENTS pins —
 # C02's AC5 sweep coverage must not be held hostage by unlanded C03
 # content). Validation-at-fault re-pins, user-approved: C04 round (P4 of
-# the pipeline-push-pr suite) and C02 round (A11's policy filter is
+# the agents-push-pr suite) and C02 round (A11's policy filter is
 # action-scoped — the first form's fnmatch(action,"*") was a tautology that
 # let the block's trailing MCP-tier rows overwrite the git verdicts). A14 is
 # the 2026-10-bug-board-coord-dev-boards-allow guard: RED against the
@@ -159,7 +159,7 @@
 # mirrors are pinned POSITIVELY instead: AGENTS.md must carry C02's new
 # roster row (the variant set named), and the two retired paths must not
 # exist as files. Why: the plan itself leaves prose bare mentions byte-
-# stable (pipeline-role-dev's description; AGENTS.md "Pipeline specifics"
+# stable (agents-role-dev's description; AGENTS.md "Pipeline specifics"
 # lines until C03's overview surgery), so a literal prose sweep would pin
 # the plan into a contradiction — the strongest deterministic assertion
 # the acceptance criteria support is binding-surface absence + roster
@@ -222,8 +222,8 @@ POV_SRC=".rulesync/skills/agents-sync/references/pipeline-overview.md"
 POV_GEN=".opencode/skills/agents-sync/references/pipeline-overview.md"
 PAR_SRC=".rulesync/skills/agents-sync/references/plan-and-result.md"
 PAR_GEN=".opencode/skills/agents-sync/references/plan-and-result.md"
-RT_SRC=".rulesync/skills/pipeline-role-test/SKILL.md"
-RT_GEN=".opencode/skills/pipeline-role-test/SKILL.md"
+RT_SRC=".rulesync/skills/agents-role-test/SKILL.md"
+RT_GEN=".opencode/skills/agents-role-test/SKILL.md"
 RULES_SRC=".rulesync/rules/overview.md"
 # AD-386 C04 re-pin: the coord family is TWO survivors (the four former
 # sources retired in one merge): [0] agent-board-coord (board duties, the
@@ -426,7 +426,7 @@ cat >"$TMP/family.py" <<'PY'
 #   roster FILE SLOT           — subagent allows == the role set with SLOT
 #                                in the dev position (five roles pre-cf-90-C06;
 #                                six with the class's deploy launch once the
-#                                pipeline-role-deploy skill pair exists; seven
+#                                agents-role-deploy skill pair exists; seven
 #                                with cf-96 C02's agent-explore, unconditional
 #                                once the explore source landed),
 #                                leading '*' deny first.
@@ -777,7 +777,7 @@ def cmd():
         allows = sorted(r.get("resource") for r in p if r.get("action") == "subagent" and r.get("effect") == "allow")
         want = sorted(["agent-plan", "agent-test", slot, "agent-review", "agent-research", "agent-explore"])
         # cf-90 C06 era-gate (the rulesync-surface c2 plain-class form): once
-        # the pipeline-role-deploy skill pair ships, the roster has widened with
+        # the agents-role-deploy skill pair ships, the roster has widened with
         # launches — AD-296 C03 made it a single agent-deploy for every
         # variant. Pre-C06, the 5-role form was the
         # contract; the cf-96 C02 round made agent-explore an UNCONDITIONAL
@@ -787,7 +787,7 @@ def cmd():
         # AD-296 C03: the deploy slot is the SINGLE agent-deploy for every
         # variant (the -local/-pr deploy pair retired with the collapse); the
         # class split that keyed the era-gate dies with it.
-        if os.path.exists(".rulesync/skills/pipeline-role-deploy/SKILL.md"):
+        if os.path.exists(".rulesync/skills/agents-role-deploy/SKILL.md"):
             want = sorted(want + ["agent-deploy"])
         # AD-296 C12: the coord family launches agent-dep-mgr on
         # request (the deploy-era-gate precedent — the row exists iff the lane
@@ -1175,7 +1175,7 @@ if want a3; then
   ok "A3[AC3]: permissions.md (source + mirrors) carries the dev-local/dev-pr split rows and the C02 drift entry; pipeline-overview rows intact; the 2026-10-26 drift incident survives"
 fi
 
-# --- A4: pipeline-role-test skill — false claim gone, surface widened (AC4) ----
+# --- A4: agents-role-test skill — false claim gone, surface widened (AC4) ----
 if want a4; then
   for f in "$RT_SRC" "$RT_GEN"; do
     if grep -qF 'there is no global' "$f"; then
@@ -1184,7 +1184,7 @@ if want a4; then
     python3 "$TMP/sectgrep.py" "$f" line 'write only test files' 'top-level `tests/`' \
       || fail "A4[AC4]: $f write-surface line does not include top-level \`tests/\` (red before C01 dev phase)"
   done
-  ok "A4[AC4]: pipeline-role-test SKILL.md (source + mirror) — false 'no global tests/' claim gone, write-surface line states top-level \`tests/\`"
+  ok "A4[AC4]: agents-role-test SKILL.md (source + mirror) — false 'no global tests/' claim gone, write-surface line states top-level \`tests/\`"
 fi
 
 # --- A5: agents-sync references pairs byte-identical source<->mirror (AC5) -----
@@ -1425,7 +1425,7 @@ fi
 # --- A11: agent-dev variant pair — git rows + push policy + wiring (C02) --------
 # C02 AC2/AC3: the git block exactly per the Tasks list (reads → add → commit
 # → push policy, last-match-wins order), the pr MUST-load of
-# /pipeline-push-pr, the local silence about it, the descriptions naming the
+# /agents-push-pr, the local silence about it, the descriptions naming the
 # one difference, source<->mirror honesty, and the retired pre-split files
 # gone from source AND generated.
 if want a11; then
@@ -1470,13 +1470,13 @@ if want a11; then
     [ "$v" = "allow" ] || fail "A11[C03]: $f 'git add -A' verdict '$v', want allow"
     v=$(python3 "$TMP/family.py" policy "$f" 'git push origin feature-x' 2>/dev/null || true)
     [ "$v" != "allow" ] || fail "A11[C03]: $f 'git push origin feature-x' answers allow — agent-dev carries NO push row (the push tail is agent-deploy's)"
-    grep -qF 'pipeline-push-pr' "$f" \
-      && fail "A11[C03]: $f references pipeline-push-pr — the push skill is agent-deploy's MUST-load, never the implementer's" || true
+    grep -qF 'agents-push-pr' "$f" \
+      && fail "A11[C03]: $f references agents-push-pr — the push skill is agent-deploy's MUST-load, never the implementer's" || true
   done
   # agent-deploy: the push carrier MUST-loads the push contract (AC6 role pin).
-  grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' "$DEPLOY_SRC" \
-    || fail "A11[C03]: $DEPLOY_SRC does not MUST-load /pipeline-push-pr (the push carrier's contract)"
-  grep -qF 'pipeline-role-dev' "$DEV_SRC" || fail "A11[C03]: $DEV_SRC lost the /pipeline-role-dev MUST-load (implementer contract unchanged)"
+  grep -qE '^[[:space:]]*/agents-push-pr[[:space:]]*$' "$DEPLOY_SRC" \
+    || fail "A11[C03]: $DEPLOY_SRC does not MUST-load /agents-push-pr (the push carrier's contract)"
+  grep -qF 'agents-role-dev' "$DEV_SRC" || fail "A11[C03]: $DEV_SRC lost the /agents-role-dev MUST-load (implementer contract unchanged)"
   for f in "${CF_SRC[@]}"; do
     v=$(python3 "$TMP/family.py" policy "$f" 'git commit -m x' 2>/dev/null || true)
     [ "$v" = "allow" ] || fail "A11[C03]: $f 'git commit -m x' verdict '$v', want allow (a coordinator commits the chunks it owns — both coord survivors)"
@@ -1889,12 +1889,12 @@ PY
   esac
 
   # MUST-load wiring (AD-386 C04 re-pin): BOTH survivors MUST-load
-  # /pipeline-push-pr — the merge gave every coord the -pr duties (the
+  # /agents-push-pr — the merge gave every coord the -pr duties (the
   # launch carries the -pr instruction when the push happens); the old
   # non-pr silence leg retires with the class split.
   for f in "${CF_SRC[@]}" "${CF_GEN[@]}"; do
-    grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' "$f" \
-      || fail "A12[C03]: coord file $f does not MUST-load /pipeline-push-pr"
+    grep -qE '^[[:space:]]*/agents-push-pr[[:space:]]*$' "$f" \
+      || fail "A12[C03]: coord file $f does not MUST-load /agents-push-pr"
   done
   # The alias description-tag pins retire with Q-A: no file carries an
   # "commit-only alias of ..." tag any more, and the four variants' own
@@ -2324,7 +2324,7 @@ PY
     # create tool — pipeline identity is LABELS. Needle assembled from two
     # halves so this very suite cannot self-match the grep.
     CFN='create_custom_'"field"
-    for f in .rulesync/skills/boards/SKILL.md .opencode/skills/boards/SKILL.md \
+    for f in .rulesync/skills/boards*/SKILL.md .opencode/skills/boards*/SKILL.md \
              "${CF_SRC[@]}" "${CF_GEN[@]}"; do
       grep -q "$CFN" "$f" \
         && fail "A15[C07]: $f references $CFN — the custom-field route was retired with D19; the worker only READS Pipeline: labels"
@@ -2342,7 +2342,7 @@ PY
     # negations. The fence's MEANING is unchanged: it pins the agent-facing
     # surface, not the live board's field count (the shape aligns with
     # C13's f11 pin, re-dated the same day).
-    roster=$(grep -m1 -Ei '^[-*][[:space:]]+Custom fields:' .rulesync/skills/boards/SKILL.md || true)
+    roster=$(grep -m1 -Ei '^[-*][[:space:]]+Custom fields:' .rulesync/skills/boards-kickoff/SKILL.md || true)
     [ -n "$roster" ] \
       || fail "A15[cf-106 C01 AC6]: the boards skill has no 'Custom fields:' roster bullet — the fence's anchor moved (harness fault, report it)"
     echo "$roster" | grep -Eiq 'exactly sixteen' \
@@ -2371,7 +2371,7 @@ PY
     # pre-D12 "exactly ONE board-level text field" claim back into a TMP copy
     # of the roster bullet and require THIS fence to reject it (it fails the
     # 'exactly two' pin + the Priority declaration + the serving-class scope).
-    python3 - .rulesync/skills/boards/SKILL.md "$TMP/roster-restored.md" <<'PY'
+    python3 - .rulesync/skills/boards-kickoff/SKILL.md "$TMP/roster-restored.md" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
 m = re.search(r"(?m)^[-*][ \t]+Custom fields:[^\n]*", text)
@@ -2417,7 +2417,7 @@ PY
     # now fails on EXTRA tokens as well as missing ones — the old shape tested
     # only for missing, so a truncated read that silently dropped a verb passed.
     { for f in .opencode/plugin/card-runner/*.ts; do cat "$f"; printf '\n'; done; } >"$TMP/a15-cr-set.ts"
-    if ! python3 - "$TMP/a15-cr-set.ts" "${CF_SRC[1]}" .rulesync/subagents/agent-card-reconcile.md .rulesync/skills/boards/SKILL.md "$COORD_WANT" "$REC_ALLOWED" <<'PY'
+    if ! python3 - "$TMP/a15-cr-set.ts" "${CF_SRC[1]}" .rulesync/subagents/agent-card-reconcile.md .rulesync/skills/boards-reconcile/SKILL.md "$COORD_WANT" "$REC_ALLOWED" <<'PY'
 import re, sys, yaml
 src_path, coord_path, rec_path, skill_path, coord_roster, rec_roster = sys.argv[1:7]
 src = open(src_path).read()
@@ -2705,7 +2705,7 @@ PY
     [ $? -eq 0 ] || fail "A17[C02]: a main-targeted or force push answers allow on the dev/admin family above"
   done
   # C02 twin shape: dev and admin differ ONLY in their role-skill line
-  # (/role-dev vs /role-admin); neither carries /pipeline-push-pr — standalone
+  # (/role-dev vs /role-admin); neither carries /agents-push-pr — standalone
   # push is at ask (Q3), never under the push contract.
   python3 - .rulesync/subagents/dev.md .rulesync/subagents/admin.md <<'SKP'
 import re, sys
@@ -2718,8 +2718,8 @@ if "/role-dev" not in d:
     bad.append("dev skeleton does not MUST-load /role-dev")
 if "/role-admin" not in a:
     bad.append("admin skeleton does not MUST-load /role-admin")
-if "/pipeline-push-pr" in d or "/pipeline-push-pr" in a:
-    bad.append("a standalone carrier loads /pipeline-push-pr — standalone push is at ask, never the contract")
+if "/agents-push-pr" in d or "/agents-push-pr" in a:
+    bad.append("a standalone carrier loads /agents-push-pr — standalone push is at ask, never the contract")
 if [s for s in a if s != "/role-admin"] != [s for s in d if s != "/role-dev"]:
     bad.append(f"skeletons differ beyond the role-skill line: dev={d} admin={a}")
 if bad:
@@ -3871,40 +3871,31 @@ PY
 fi
 
 # --- A26 [AD-296 C07]: the role-scoped skill firewall -------------------------------
-# Each agent-* source denies every pipeline-role-* contract that is NOT its own
-# and never its own; a wildcard deny (pipeline-role-*) is a FAIL. Driven off the
-# .rulesync/skills/pipeline-role-* listing, not a hardcoded roster.
+# Each agent-* source denies every agents-role-* contract that is NOT its own
+# and never its own; a wildcard deny (agents-role-*) is a FAIL. Driven off the
+# .rulesync/skills/agents-role-* listing, not a hardcoded roster.
+# AD-478 C04 re-pin: pipeline-role-* -> flat agents-role-* siblings,
+# ten roles including the new agents-role-explore; contract-less agents (board,
+# card-reconcile) deny all ten.
 if want a26; then
   python3 - .rulesync/subagents .rulesync/skills <<'PY' || fail "A26[AD-296 C07]: the role-scoped firewall is broken (reason above)"
 import glob, os, re, sys, yaml
 sub, skills = sys.argv[1], sys.argv[2]
 roles = sorted(os.path.basename(os.path.dirname(p))
-               for p in glob.glob(os.path.join(skills, "pipeline-role-*", "SKILL.md")))
-if not roles:
-    print("no pipeline-role-* skills found — the firewall has nothing to drive off"); sys.exit(1)
+               for p in glob.glob(os.path.join(skills, "agents-role-*", "SKILL.md")))
+if len(roles) != 10:
+    print(f"expected ten agents-role-* skills, found {len(roles)}: {roles}"); sys.exit(1)
 def perms(p):
     m = re.match(r"^---\n(.*?)\n---\n", open(p).read(), re.S)
     fm = yaml.safe_load(m.group(1)) or {}
     return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
 def own_role(name):
     stem = name[:-3]
-    # AD-386 C04: agent-variant-coord is the merged coord — its own contract
-    # is pipeline-role-coord like agent-board-coord's.
-    if stem.startswith("agent-board-coord") or stem == "agent-variant-coord":
-        return "pipeline-role-coord" if "pipeline-role-coord" in roles else None
-    # AD-379 C04: agent-dep-coord is a coord-family variant — it holds
-    # pipeline-role-coord (the coord baseline), not a mechanical
-    # pipeline-role-dep-coord that no skill ships. AD-380 C05 (8c554d802):
-    # the converted agent-local-coord is the same class — it holds
-    # pipeline-role-coord too.
-    if stem in ("agent-dep-coord", "agent-local-coord"):
-        return "pipeline-role-coord" if "pipeline-role-coord" in roles else None
-    # AD-296 C12 repair: the dependency manager's contract ships as
-    # `pipeline-role-dependency` (not the mechanical `…-manager` spelling) —
-    # the derived candidate would demand denying the agent's OWN contract.
-    if stem == "agent-dep-mgr" and "pipeline-role-dependency" in roles:
-        return "pipeline-role-dependency"
-    cand = "pipeline-role-" + stem.removeprefix("agent-")
+    if stem in ("agent-board-coord", "agent-variant-coord", "agent-dep-coord"):
+        return "agents-role-coord"
+    if stem == "agent-dep-mgr":
+        return "agents-role-dependency"
+    cand = "agents-role-" + stem.removeprefix("agent-")
     return cand if cand in roles else None
 bad = []
 for path in sorted(glob.glob(os.path.join(sub, "agent-*.md"))):
@@ -3912,8 +3903,8 @@ for path in sorted(glob.glob(os.path.join(sub, "agent-*.md"))):
     rows = perms(path)
     skill_denies = [str(r.get("resource", "")) for r in rows
                     if r.get("action") == "skill" and r.get("effect") == "deny"
-                    and "pipeline-role" in str(r.get("resource", ""))]
-    if any(r == "pipeline-role-*" or r == "*" for r in skill_denies):
+                    and str(r.get("resource", "")).startswith("agents-role-")]
+    if any(r == "agents-role-*" or r == "*" for r in skill_denies):
         bad.append(f"{name}: a wildcard deny covers the role skills — the firewall is role-scoped, not blanket"); continue
     own = own_role(name)
     denied = {r for r in skill_denies}
@@ -3928,7 +3919,7 @@ if bad:
     print("; ".join(bad)); sys.exit(1)
 print(f"ok: {len(roles)} role skills, per-agent deny sets role-scoped (own excluded, others covered)")
 PY
-  ok "A26[AD-296 C07]: every agent-* denies exactly the not-its-own pipeline-role contracts (directory-driven), no wildcard deny"
+  ok "A26[AD-296 C07]: every agent-* denies exactly the not-its-own agents-role contracts (directory-driven), no wildcard deny"
 fi
 
 # --- A27 [AD-296 C11]: agent-board's intake-assistant census -------------------------------

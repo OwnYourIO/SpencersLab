@@ -1675,7 +1675,7 @@ describe("d9: the forward leg rewrites CARD.yaml with the new snapshot stamp; th
     const dump = await o.env.fs.readFile(path.join(planDir, "CARD.yaml"), "utf8");
     assert.ok(dump.startsWith(
       "# CARD.yaml — the board card this run holds, rendered from get_card_details\n" +
-      "# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).\n" +
+      "# Schema home: skills/wekan/wekan-mcp/SKILL.md (CARD.yaml schema section).\n" +
       "# Snapshot, never a freeze: the card can change while the run continues, and no\n" +
       "# mid-session refresh can close that gap. Read this for the request text; re-read\n" +
       "# the live card before any board write.\n",

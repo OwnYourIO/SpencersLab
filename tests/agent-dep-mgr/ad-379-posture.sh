@@ -19,7 +19,7 @@
 #          carve-out; agent-card-reconcile's body cites the same.
 #
 # Outcome-level wording pins: the exact phrasing is dev's choice, so these
-# anchor on the contract home (the agent body, or pipeline-role-dependency
+# anchor on the contract home (the agent body, or agents-role-dependency
 # if the contract lives there) and grep the windows for the required
 # substance — never for one spelling of the sentence.
 #
@@ -32,9 +32,9 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 DEPMGR=".rulesync/subagents/agent-dep-mgr.md"
-ROLE_DEP=".rulesync/skills/pipeline-role-dependency/SKILL.md"
-BOARDS=".rulesync/skills/boards/SKILL.md"
-BOARDS_GEN=".opencode/skills/boards/SKILL.md"
+ROLE_DEP=".rulesync/skills/agents-role-dependency/SKILL.md"
+BOARDS=".rulesync/skills/boards-reconcile/SKILL.md"
+BOARDS_GEN=".opencode/skills/boards-reconcile/SKILL.md"
 RECON=".rulesync/subagents/agent-card-reconcile.md"
 
 checks=0

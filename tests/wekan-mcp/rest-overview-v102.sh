@@ -33,7 +33,7 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-OVERVIEW="skills/wekan-api/references/rest-api-overview.md"
+OVERVIEW="skills/wekan/wekan-api/references/rest-api-overview.md"
 TOOLS_SUITE="tests/wekan-mcp/tools.sh"
 SURFACE_SUITE="tests/wekan-mcp/skill-surface.sh"
 

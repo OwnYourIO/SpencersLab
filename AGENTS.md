@@ -51,9 +51,10 @@ container images (`containers/`). **ArgoCD applies everything — never
 - `.agents/commands/` — slash commands for the pipeline (`/pipeline`,
   `/pipeline-resume`); a symlink to `.opencode/commands/`, which rulesync
   generates from `.rulesync/commands/`.
-- `skills/` — self-written skills (`helm-chart-creation`, `container-creation`,
-  `llama-swap`, `wekan-mcp`, `wekan-api`, `wekan-board-provision`, `seaweedfs-debug`,
-  `dependency-management`).
+- `skills/` — self-written skills (`cicd` parent with `cicd-helm-chart-creation`,
+  `cicd-container-creation`, `cicd-renovate-changelog`, `cicd-dependency-management`,
+  `llama-swap`, `wekan` (mirrored `wekan-mcp` / `wekan-api` /
+  `wekan-board-provision` reference documents under `skills/wekan/`), `seaweedfs-debug`).
   `.agents/skills/` — third-party skills,
   tracked in git and synced from their GitHub sources (provenance + integrity
   hashes in the root `skills-lock.json`); don't hand-edit those.
@@ -72,8 +73,8 @@ container images (`containers/`). **ArgoCD applies everything — never
 - `.rulesync/` — the single source of truth for AI-tool config: `rules/`
   (→ this `AGENTS.md`), `subagents/` (→ `.opencode/agents/`), `commands/`
   (→ `.opencode/commands/`), `skills/` (→ `.opencode/skills/`: the
-  `agents-sync` pipeline skill, the hidden `pipeline-*` contract skills the
-  agents compose via `/skill` loads, plus the vendored, SHA-pinned
+  `agents-sync` pipeline skill, the hidden `agents` / `agents-role-*`
+  contract skills the agents compose via `/skill` loads, plus the vendored, SHA-pinned
   `comment-slop` and `aislop` quality-gate skills). Edit here, then `rulesync generate`
   (targets/features per `rulesync.jsonc`); `rulesync generate --check`
   verifies the committed output is current. Commit sources and generated
@@ -83,13 +84,17 @@ container images (`containers/`). **ArgoCD applies everything — never
   — rulesync does not own them.
 - `.opencode/opencode.jsonc` — version-controlled OpenCode project config,
   the "dev" half of the agent tool config: the dev-cluster MCP servers
-  (`mcp.dev.scifi.farm`) plus the two credential-free home-cluster Actual
+  (host via the `/home/coder/control.yaml` pointer to the control-card `site-facts:` block — see MCP
+  servers below; planned post-merge C10 inventory var
+  `GPU_AI_MCP_DEV_BASE_URL`, names only, conversion not landed) plus the two credential-free home-cluster Actual
   Budget MCP servers (`readonly-home-wuulf-budget` / `admin-home-wuulf-budget`,
   project-scoped — budget access exists only in this repo's sessions; no client
   credential, server-side auth only),
   the two local-inference providers (cf-205 C15, 2026-12-14: transition card T1
   executed, the endpoint split is per-provider now). `gpu-ai` addresses the
-  LiteLLM alias front `ai-router.spencerslab.com` and carries the 4 tier
+  LiteLLM alias front (host via the control-card `site-facts:` block,
+  `hosts.inference.ai_router`; planned post-merge C10 inventory var
+  `GPU_AI_AI_ROUTER_BASE_URL`) and carries the 4 tier
   picks (`Small` / `Medium` / `Large` / `Experiment`) plus the 12 served-id
   trio rows (the 4 surviving trios — the AD-437 drop/cascade census of
   2026-12-21) and the 3 owner-floor rows — 19 rows in total; the 77
@@ -97,8 +102,9 @@ container images (`containers/`). **ArgoCD applies everything — never
   is ruled (D-P48):
   per-caller service-account virtual keys, never the master key as a workload
   credential — the mint is an owed owner leg. `gpu-llama` addresses
-  `llama.spencerslab.com` — the **gpu**
-  cluster's llama-swap, which served that host since cf-160, 2026-11-28 (the
+  the **gpu** cluster's llama-swap (host via the control-card
+  `site-facts:` block, `hosts.inference.llama_swap`; planned post-merge
+  C10 inventory var `GPU_AI_LLAMA_BASE_URL`), which served that host since cf-160, 2026-11-28 (the
   radiance fleet relocated with the GPU VM, batched Q7 made it the SOLE public
   llama host and retired `llama-moe` fleet-side per owner ruling) — and carries
   the 4 keep-list ids (whisper-large-v3, swift-spellbreaker-q6k,
@@ -109,7 +115,7 @@ container images (`containers/`). **ArgoCD applies everything — never
   `gpu-llama/<id>`. Both catalogs churn with this repo's llama-swap and
   litellm work), permissions, skills paths and the default agent. The
   tier picks are `gpu-ai/Small` / `gpu-ai/Medium` / `gpu-ai/Large` /
-  `gpu-ai/Experiment` (see pipeline-models); no `route:*` role surface
+  `gpu-ai/Experiment` (see agents-models); no `route:*` role surface
   remains.
   Merged over the machine-global config (project entries win; non-conflicting
   global settings are preserved), so this repo sees the regular fleet too.
@@ -135,10 +141,15 @@ container images (`containers/`). **ArgoCD applies everything — never
   AD-296 record (2026-12-17): the machine-local SDLC fleet — the `agents`
   block's 18 ids (`0-pipeline`…`7b-docs-dev` at `mode: all`, `pipeline`
   primary, and the eight subagents; the brief names 19, the file carries 18,
-  the discrepancy is stated in the runbook) — is retired OWNER-SIDE per this
-  ticket's owner-legs runbook
-  (`2026-12-17-chore-agent-fleet-cleanup-owner-legs.md`); no agent runs it
-  and no agent edits this file (RECORD ONLY, the cf-205 C15 pattern above).
+  the discrepancy is stated in the runbook) — was slated for owner-side
+  retirement per this ticket's owner-legs runbook
+  (`2026-12-17-chore-agent-fleet-cleanup-owner-legs.md`); no agent ran it
+  and no agent edited this file (RECORD ONLY, the cf-205 C15 pattern above).
+  AD-479 record (2026-12-23): the owner-signed global-config cleanup removed
+  the retired 18-id `agents` fleet and the dead `./skill/` path from the
+  machine-local global config; the audit of record is AD-479 DECISIONS
+  GLOBAL-CONFIG-AUDIT. The edit is already live on the machine — no agent
+  re-executes it or edits `~/.config/**`.
   `~/.config/kilo/kilo.jsonc` is a separate machine-local file with an older
   fleet copy.
 - `.aislop/` — quality-gate config (`.aislop/config.yml`) consumed by
@@ -181,24 +192,24 @@ container images (`containers/`). **ArgoCD applies everything — never
   one implementer; the deploy carrier `agent-deploy` (push + ticket-branch force-push,
   never main/dev) ships as DEFINITION ONLY (cf-90) — nothing in that
   ticket executed it; on `-pr` runs the coordinator launches `agent-deploy` as a
-  watch-and-report deploy watcher at `pipeline-role-coord` step 10 after the step-9 report
+  watch-and-report deploy watcher at `agents-role-coord` step 10 after the step-9 report
   (every `-pr` run; the checked `Deployment` bit names the claimed VERIFIED depth via the
   watcher's read-back; the watcher's duty now includes base currency — a reconcile
   conflict prompt sends it to catch the branch up with its base before hand-back,
   AD-296 C13), while the same `agent-deploy` stays the commit-only step-8b checked-Deployment
   fixer, and — since AD-314 — carries the owner-directed investigation-collection duty
   (the coordinator launches it to gather and report an investigation's findings;
-  `pipeline-role-deploy` owns the contract);
+  `agents-role-deploy` owns the contract);
   `agent-dep-mgr` is the renovate follow-up worker (AD-296 C12) —
   it walks the new and updated renovate PRs after the nightly renovate pass,
   assesses deployment risk and POSTS its findings on each PR (never merges,
   closes or rebases one; AD-416 amends AD-296 C12 — on a LOW-or-SAFE verdict
-  whose PR-CI read is GREEN it approves per `pipeline-role-dependency`'s
+  whose PR-CI read is GREEN it approves per `agents-role-dependency`'s
   approve-side duty; AD-416 C03, owner-directive 2026-12-21, moves the merge
   call to `agent-dep-coord`, which merges only after its agent-deploy
   PR-status verification reads good; close/rebase stay forbidden), owns the
   changelog duty ladder
-  (`pipeline-role-dependency`), and routes research/exploration asks back
+  (`agents-role-dependency`), and routes research/exploration asks back
   through the coordinator — on a scheduled run with no coordinator the ask
   rides its RESULT and the card comment, it never spawns; the coord family
   ROUTES dependency-management (renovate) work to it by default (AD-347 amends
@@ -227,7 +238,7 @@ container images (`containers/`). **ArgoCD applies everything — never
   the renamed `-pr` duties) and `agent-variant-coord` (the merged flexible one:
   the plain family's duties and the board `-local` commit-only posture fold into
   it — the `/pipeline`-family commands name it, and it pushes the ticket branch
-  for remote build/test under `pipeline-push-pr` when the launch carries the
+  for remote build/test under `agents-push-pr` when the launch carries the
   `-pr` instruction). The twin-pair law is retired repo-wide with the last pair;
   its replacement is the single-source/generated-twin law: one source per agent,
   one generated twin, no pair to move together. `agent-fuser` (user-launched, on demand) compares parallel
@@ -255,8 +266,7 @@ container images (`containers/`). **ArgoCD applies everything — never
   planning through the `dev-boards` MCP surface (plus `dev-gptr-mcp*` and the `readonly*` tier, owner directive 2026-12-20, no
   admin-tier WeKan fallback); runs the four intake gates before a card is
   submitted and may offer an `agent-explore`/`agent-research` round (its
-  only two subagent rows, offered never auto-launched); applies the boards
-  skill's Board facts carve-out — the one creation-time `Research` label
+  only two subagent rows, offered never auto-launched); applies the `boards-pickup` label-doctrine carve-out — the one creation-time `Research` label
   write for research-directed or investigative cards (owner directive
   2026-12-18, cited there); loads the
   task-relevant skill pack named by the boards skill's Intake assistant
@@ -275,7 +285,8 @@ container images (`containers/`). **ArgoCD applies everything — never
   outside its artifact grant; the `/wekan-board-context` collector command
   runs as it.
 - `/wekan-board-provision` (default agent) — board-structure provisioning
-  entry: runs the `wekan-board-provision` skill over the offline engine
+  entry: runs the mirrored `skills/wekan/wekan-board-provision/SKILL.md`
+  reference over the offline engine
   `scripts/provision-board.py` (idempotent action plan, dry-run-first,
   additive-only, `Inbox` never mirrored into Planning).
 
@@ -297,8 +308,8 @@ Each feature lives in `.agents/plans/<yyyy>/<yyyy-mm>-<type>-<slug>/`
 when the coordinator commissioned deep research). The operational
 contract — plan-folder layout, read order, the RESULT handoff schema, the
 role processes, kickoff, model routing, gates — lives in the hidden
-`pipeline-*` skills (`pipeline-conventions` + one `pipeline-role-<role>`
-per agent, plus `pipeline-kickoff`/`pipeline-models`/`pipeline-gates` for
+`agents` contract family (`agents` + one `agents-role-<role>`
+per agent, plus `agents-kickoff`/`agents-models`/`agents-gates` for
 the coordinator) that every pipeline agent MUST-loads at run start; the
 agent files themselves are thin frontmatter + skill-call skeletons. The
 role × permission matrix is in the `agents-sync` skill references
@@ -319,11 +330,11 @@ role × permission matrix is in the `agents-sync` skill references
   contract not yet provable), so the sole-committer/no-test-push law is
   REVERSED on the `-pr` lane — its committers are coord (bookkeeping),
   `agent-dev`, `agent-test` and `agent-deploy` (named once in
-  `pipeline-role-coord`'s Git section); `-local` keeps its sole-committer
+  `agents-role-coord`'s Git section); `-local` keeps its sole-committer
   law unchanged. AD-352 (owner ask 2026-12-18) adds a no-commit law for
   the non-functional-only dep-update case — the coord family,
   `agent-deploy` and `agent-dep-mgr` commit nothing there and the findings
-  ride the PR comment — single-authored in `pipeline-conventions`
+  ride the PR comment — single-authored in `agents`
   Committers' laws, cited by section name from every other surface. The
   implementer
   (`agent-dev`) runs them
@@ -431,7 +442,7 @@ role × permission matrix is in the `agents-sync` skill references
   owner Q1 2026-12-18 — `Research`, a direction stop, joins the AD-296 C05
   three; the seven other 11-name mirror items are pruned), the routing dropdowns
   route models first when populated with the Model(s) checklist still live as
-  the fallback (the cf-259 transition; `pipeline-models` owns the mapping),
+  the fallback (the cf-259 transition; `agents-models` owns the mapping),
   those fields drive BEHAVIOUR as well (the `Interactive` field is question
   handling, `Parallel Sessions` the per-run subagent ceiling, and the board's
   coord-RUN cap stays the separate board-wide axis — `boards` owns both caps),
@@ -510,7 +521,7 @@ explicitly asks for it (owner directive 2026-12-14; the checked
 Lifecycle `Deployment` bit keeps its PR end-state depth and its
 deploy-fixer meaning), setting its model tiers from the routing
 dropdowns with the Model(s) checklist as the live fallback
-(`pipeline-models` owns the mapping), and handing it the pre-resolved
+(`agents-models` owns the mapping), and handing it the pre-resolved
 launch brief; the reconciler
 never CLAIMS — it runs no `pipeline_claim` for itself, the spawned coord
 performs the registration, so the registered holder stays the working
@@ -640,9 +651,10 @@ detail:
 Servers are split across two places. The regular fleet lives in the
 machine-local global config (`~/.config/opencode/opencode.json`, NOT
 version-controlled) — visible to every project. The dev-cluster servers
-(`mcp.dev.scifi.farm`, the cf-251 `dev-forgejo` read tier among them), the
+(planned post-merge C10 inventory var `GPU_AI_MCP_DEV_BASE_URL`, the cf-251
+`dev-forgejo` read tier among them), the
 infra-cluster Forgejo MCP pair (`readonly-forgejo` / `global-forgejo` over
-`mcp.infra.spencerslab.com` — the write tier is exposed on the shared ingress
+the planned C10 inventory var `GPU_AI_MCP_INFRA_BASE_URL` — the write tier is exposed on the shared ingress
 by the owner directive of 2026-12-12, its boundary the mounted PAT's write
 scopes) and the two credential-free home-cluster Actual Budget
 servers (`readonly-home-wuulf-budget` / `admin-home-wuulf-budget`, over the
@@ -657,6 +669,17 @@ normal branch→merge flow; regular-fleet changes are machine-local edits —
 record them in this repo's AGENTS.md table in the same change.
 `~/.config/kilo/kilo.jsonc` keeps its own older fleet copy, unmanaged — don't
 expect it to match.
+
+Live host facts are NOT restated here: resolve the control card by ID from the shared `/home/coder/control.yaml` (`controls` list, selected by repo identity) and read its `site-facts:` block via the boards site-facts pointer contract (`.rulesync/skills/boards/SKILL.md`, schema in `.rulesync/skills/boards/references/site-facts.schema.md`); an absent file, entry or ID stops and reports. The owner writes `control.yaml` and the `site-facts:` block. The planned
+post-merge C10 `{env:}` conversion of `.opencode/opencode.jsonc` uses
+`GPU_AI_*` variable names for ALL endpoint hosts — `GPU_AI_MCP_DEV_BASE_URL`,
+`GPU_AI_MCP_INFRA_BASE_URL`, `GPU_AI_MCP_HOME_BASE_URL`,
+`GPU_AI_AI_ROUTER_BASE_URL`, `GPU_AI_LLAMA_BASE_URL`,
+`GPU_AI_FORGE_BASE_URL`, `GPU_AI_KEYCLOAK_BASE_URL` — names only; the
+conversion has not landed (C10 deferred 2026-12-23, re-dispatch after
+this run's PR merges), so until then the literals still live in
+`.opencode/opencode.jsonc` itself. Dated record entries below (cf-160,
+cf-205 C15, AD-296) keep their historical hosts byte-for-byte.
 
 Servers are named `<priv>-<cluster>-<service>` in the client config
 (e.g. `readonly-gpu-kubernetes`, `readonly-home-postgres-immich`); servers
@@ -687,18 +710,18 @@ The coord family (all three variants — the two board-family names plus the sol
 | `global-searxng` | Web search: docs, chart research, image versions |
 | `global-playwright` | JS-heavy doc sites, UI verification |
 | `global-renovate` | Renovate dry-runs and config validation against this repo; the nightly post-renovate walk (`agent-dep-mgr`, AD-296 C12) rides it for config/rule validation of the PRs it assesses |
-| `gpu-release-notes` | Changelog/release-notes research for deps (`changes_between` / `release_notes` / `search_changelog` — the renovate-changelog ladder's lower rungs, AD-294); GITHUB_TOKEN wired via Bitwarden ExternalSecret, lifting GitHub's anonymous 60 req/h ceiling |
-| `gpu-packagetrack` | Package version-range changelog research (`package_changes` / `package_versions` / `search_packages` across the PyPI/npm/crates.io + Packagist/NuGet/pub.dev/Go/Maven archives — the renovate-changelog ladder's lower rungs, AD-294); queries the packagetrack.dev SaaS backend (recorded dependency/risk); keyless-core per Q6 — no API key |
+| `gpu-release-notes` | Changelog/release-notes research for deps (`changes_between` / `release_notes` / `search_changelog` — the cicd-renovate-changelog ladder's lower rungs, AD-294); GITHUB_TOKEN wired via Bitwarden ExternalSecret, lifting GitHub's anonymous 60 req/h ceiling |
+| `gpu-packagetrack` | Package version-range changelog research (`package_changes` / `package_versions` / `search_packages` across the PyPI/npm/crates.io + Packagist/NuGet/pub.dev/Go/Maven archives — the cicd-renovate-changelog ladder's lower rungs, AD-294); queries the packagetrack.dev SaaS backend (recorded dependency/risk); keyless-core per Q6 — no API key |
 | `readonly-global-grafana` / `admin-global-grafana` | Grafana dashboards/datasources/alerting (admin needs the admin SA token) |
 | `readonly-global-homeassistant` | Only for Home Assistant work (`charts/home-assistant`, zigbee2mqtt, music-assistant, or the live HA instance) — inspection |
 | `admin-global-homeassistant` | Home Assistant changes (automations, entities, service calls) |
 | `readonly-global-wekan` / `admin-global-wekan` | WeKan boards/cards — readonly for inspection, admin for card mutations |
-| `readonly-home-wuulf-budget` / `admin-home-wuulf-budget` | Actual Budget (wuulf) MCP over the home public ingress `mcp.home-lab.spencerslab.com/wuulf-budget{,-admin}/mcp` — readonly tier inspects, admin tier writes (server-side `--enable-write`); no client credential; client config carries `oauth: false` (the credential-free form — OpenCode arms OAuth by default on remote servers, so the explicit disarm, not the key's absence, is what makes them credential-free) — unauthenticated at the MCP layer (platform-standard; sign-in path is platform Keycloak OIDC), credentials server-side only; project-scoped (in `.opencode/opencode.jsonc`, not the machine fleet) |
-| `readonly-forgejo` | PR/CI/workflow reads on the prod forge `git.spencerslab.com` (ticket-branch build/test state, PR files) — nearly always for `-pr` lanes; granted to the coord family (explicit row), the scheduled reconciler `agent-card-reconcile` (explicit READ row, AD-272) and every wildcard-prefix role (`readonly*` allow) |
+| `readonly-home-wuulf-budget` / `admin-home-wuulf-budget` | Actual Budget (wuulf) MCP over the home public ingress (planned post-merge C10 inventory var `GPU_AI_MCP_HOME_BASE_URL`, paths `wuulf-budget{,-admin}/mcp`) — readonly tier inspects, admin tier writes (server-side `--enable-write`); no client credential; client config carries `oauth: false` (the credential-free form — OpenCode arms OAuth by default on remote servers, so the explicit disarm, not the key's absence, is what makes them credential-free) — unauthenticated at the MCP layer (platform-standard; sign-in path is platform Keycloak OIDC), credentials server-side only; project-scoped (in `.opencode/opencode.jsonc`, not the machine fleet) |
+| `readonly-forgejo` | PR/CI/workflow reads on the prod forge (host via the control-card `site-facts:` block, `hosts.forge`; planned post-merge C10 inventory var `GPU_AI_FORGE_BASE_URL`) (ticket-branch build/test state, PR files) — nearly always for `-pr` lanes; granted to the coord family (explicit row), the scheduled reconciler `agent-card-reconcile` (explicit READ row, AD-272) and every wildcard-prefix role (`readonly*` allow) |
 | `global-forgejo` | Prod-forge write tier — EXPOSED on the shared ingress, unauthenticated at the MCP layer like the rest of the fleet (owner directive 2026-12-12; boundary = the PAT's write scopes, NetworkPolicy belt); reached by the 13 wildcard-prefix roles through their `global*` family allow, and by the coord family through its explicit per-server `global-forgejo*` row, added per the owner directive of 2026-12-12 (cf-197 addendum); no other agent carries a per-server forge write row |
-| `dev-forgejo` | Dev forge `git.scifi.farm` reads for the wildcard-prefix roles via the `dev*` allow; deliberately not granted to the coord family (coords keep only the explicit prod-forge rows the `-pr` end-of-run shape needs) |
-| `dev-<service>` (playwright, renovate, searxng, boards, gptr-mcp) | Dev-cluster utility MCPs over the public ingress `mcp.dev.scifi.farm/<name>/mcp`; tier-less, allowed to pipeline agents via a `dev*` allow rule |
-| `ssh-dev` / `ssh-admin` (ToolHive MCPServers, gpu only — AD-252) | NOT an agent-session grant in this repo: two Warpgate SSH-exec servers on `charts/hivetools`, gpu-only, `noIngress: true` on both, guarded by the issuer-only `warpgate-keycloak` MCPOIDCConfig (Keycloak `https://login.spencerslab.com/realms/SpencersLab`, `jwksAllowPrivateIP: true`), unique per-server audiences `ssh-dev` / `ssh-admin`, a Cedar role gate (`claim_roles` `mcp-dev` / `mcp-admin`, `Action::"call_tool"` on `Tool::"run_command"` / `Tool::"list_targets"`) and the C16 token-proxy pods as the only caller — each pod still holds exactly one Warpgate service-user key. The intended caller chain is the in-cluster OpenChamber runtime → token proxy; its wiring, the Keycloak clients and the OpenCode snippet live in `.agents/notes/warpgate-runbook.md` (O-10/O-12) |
+| `dev-forgejo` | Dev forge reads (host via the planned post-merge C10 inventory var `GPU_AI_MCP_DEV_BASE_URL`, `forgejo/mcp` path) for the wildcard-prefix roles via the `dev*` allow; deliberately not granted to the coord family (coords keep only the explicit prod-forge rows the `-pr` end-of-run shape needs) |
+| `dev-<service>` (playwright, renovate, searxng, boards, gptr-mcp) | Dev-cluster utility MCPs over the public ingress (planned post-merge C10 inventory var `GPU_AI_MCP_DEV_BASE_URL`, `<name>/mcp` path); tier-less, allowed to pipeline agents via a `dev*` allow rule |
+| `ssh-dev` / `ssh-admin` (ToolHive MCPServers, gpu only — AD-252) | NOT an agent-session grant in this repo: two Warpgate SSH-exec servers on `charts/hivetools`, gpu-only, `noIngress: true` on both, guarded by the issuer-only `warpgate-keycloak` MCPOIDCConfig (Keycloak realm host via the `/home/coder/control.yaml` pointer to the control-card `site-facts:` block; planned post-merge C10 inventory var `GPU_AI_KEYCLOAK_BASE_URL`, `jwksAllowPrivateIP: true`), unique per-server audiences `ssh-dev` / `ssh-admin`, a Cedar role gate (`claim_roles` `mcp-dev` / `mcp-admin`, `Action::"call_tool"` on `Tool::"run_command"` / `Tool::"list_targets"`) and the C16 token-proxy pods as the only caller — each pod still holds exactly one Warpgate service-user key. The intended caller chain is the in-cluster OpenChamber runtime → token proxy; its wiring, the Keycloak clients and the OpenCode snippet live in `.agents/notes/warpgate-runbook.md` (O-10/O-12) |
 
 All three forge entries ride `charts/hivetools` MCPServer entries like the
 rest of the fleet (cluster objects `mcp-forgejo-readonly` / `mcp-global-forgejo`
@@ -724,7 +747,7 @@ change.
   `version:` line breaks the bare `version:`/`repository:` pair the
   key-as-chart-name manager extracts — that bare pair is the tracked shape
   there.
-- `skills/helm-chart-creation/references/` — chart templates, ApplicationSet
+- `skills/cicd-helm-chart-creation/references/` — chart templates, ApplicationSet
   patterns, storage/secrets deep-dives.
 
 ## Hard rules
@@ -746,7 +769,7 @@ change.
 - **The never-advance-main git floor is ONE byte-identical deny block on every git-carrying agent source** (AD-296 C07 K(a), proven by `tests/agent-perms` A25) — never a per-agent fork; its single prose home is the canonical-floor row of the agents-sync permission matrix (`.rulesync/skills/agents-sync/references/permissions.md`).
 - **NEVER merge to `main`.** No fast-forward merges, no merge commits, no rebases onto main, no mechanism of any kind that advances `main` — not from a worktree, not from the main checkout, not via `git merge`, `git rebase`, or anything else.
 - **NEVER push to `main`.** No `git push origin main`, and no push of any refspec that updates `main` (e.g. `HEAD:main`, `<branch>:main`). This is the single most forbidden action in this repo.
-- **NEVER force-push** (`--force`, `-f`, `--force-with-lease`) to any shared branch, and never rewrite published history. **One ruled exception (owner ruling 2026-12-17, AD-296 Q5):** `agent-deploy` may force-push (`--force-with-lease`) the run's OWN ticket branch under `pipeline-push-pr` — the permission block's row order makes that grant inexpressible against any other branch, and `main`, `dev` and every other branch stay absolutely forbidden; no other agent holds any force-push row.
+- **NEVER force-push** (`--force`, `-f`, `--force-with-lease`) to any shared branch, and never rewrite published history. **One ruled exception (owner ruling 2026-12-17, AD-296 Q5):** `agent-deploy` may force-push (`--force-with-lease`) the run's OWN ticket branch under `agents-push-pr` — the permission block's row order makes that grant inexpressible against any other branch, and `main`, `dev` and every other branch stay absolutely forbidden; no other agent holds any force-push row.
 - **NEVER self-remediate an accidental push** with a revert or force-push of your own initiative — stop and tell the user immediately; remediation is the user's decision.
 - All work happens on a feature/fix branch (typically in a `.agents/worktrees/<branch>` worktree). Commit locally on that branch. To pick up changes, **rebase your branch onto `main` — often**; never merge your branch into `main`. A rebased branch that was already pushed needs an explicit user request + confirmation for the forced update of that *feature* branch (never `main`). Landing work on `main` is the user's decision alone. The one ruled exception is a board run whose checked `Lifecycle` set omits `Kickoff (rename + worktree)`: it works **uncommitted, in place**, in whatever checkout and branch it landed in — `main` included — and its coordinator (the pipeline's sole committer) **makes no commits at all**, so the never-advance-`main` law above is honoured by that absence of commits and never by refusing to work; the run hands back the uncommitted tree with its file list, and whether to move it onto a branch and commit it is the owner's decision alone — working on `main` is permitted, committing on `main` is not.
 - Changes reach `main` **only via a pull request that the user creates or merges**. The agent's work ends at the local commit plus telling the user the branch is ready. Pushing the *feature* branch to origin (e.g. to enable a PR) is allowed **only when the user explicitly asks for it in the session**. Otherwise leave commits local.

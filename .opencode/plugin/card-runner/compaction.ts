@@ -74,7 +74,7 @@ const HANDOFF_GENERIC_SUMMARY =
 // the reconciler's stable trio (its body's list) and points the coord legs
 // at their definition. event.agent is already in hand at the leg selection.
 const HANDOFF_SKILLS_BY_AGENT: Record<string, string> = {
-  "agent-card-reconcile": "/wekan-mcp /boards /opencode",
+  "agent-card-reconcile": "/wekan /boards /opencode",
 };
 const HANDOFF_SKILLS_DEFAULT = "your agent definition's MUST-load list";
 

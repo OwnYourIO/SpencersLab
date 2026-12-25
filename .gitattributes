@@ -12,19 +12,28 @@
 # checkout/CI effect. Proof: `git check-attr linguist-generated -- <path>`
 # resolves true while `git status` after the marks renormalizes nothing.
 #
-# Deliberately absent here: filter= clean/smudge transforms and
-# export-ignore. A clean filter stores the shrunk form in every consumer
-# that lacks the driver (runner checkouts, the forge bare repo, mirror
-# clones) as a silent no-op passthru — gitattributes(5) — which is a broken
-# working tree for the suites, scripts and agents that read these paths.
-# export-ignore would strip content from downloaded archives for no measured
-# gain.
+# Deliberately absent here: clean/smudge filter transforms and
+# archive-export exclusions. A clean filter stores the shrunk form in
+# every consumer that lacks the driver (runner checkouts, the forge bare
+# repo, mirror clones) as a silent no-op passthru — gitattributes(5) —
+# which is a broken working tree for the suites, scripts and agents
+# that read these paths. Excluding files from archives would strip
+# content from downloaded archives for no measured gain.
 
 # rulesync output (generated; never hand-edited). Collapses the twin-commit
-# diff noise when sources and generated files land in one change. The agent
-# and command definitions (.opencode/agents/ and .opencode/commands/) stay
-# unmarked for now: those two trees are read in expanded PR diffs.
+# diff noise when sources and generated files land in one change.
 /.opencode/skills/** linguist-generated=true
+
+# Agent and command definitions are generated too, but they are read in
+# expanded PR diffs, so they are explicitly NOT generated. An explicit
+# `false` (not an absent rule) makes `git check-attr` answer `false`.
+/.opencode/agents/** linguist-generated=false
+/.opencode/commands/** linguist-generated=false
+
+# Deliberately absent here: `skills/**` and `.rulesync/**`. Both are
+# hand-authored sources, so their diffs stay expanded and visible in
+# review; marking them generated or vendored would hide the very trees
+# the generated surfaces are derived from.
 
 # Agent pipeline surface: plans, notes, loops, agent and command
 # definitions; agent-written artifacts ride most PRs.
@@ -41,5 +50,6 @@
 # Third-party skills synced from their GitHub sources (provenance and
 # integrity hashes live in skills-lock.json), kept out of this repo's
 # language identity. Hand-written skills/ and .opencode/plugin/ stay
-# unmarked on purpose.
-/.agents/skills/** linguist-vendored
+# unmarked on purpose. Both attributes are explicit so `git check-attr`
+# answers `true` for each, not `set`/`unspecified`.
+/.agents/skills/** linguist-generated=true linguist-vendored=true

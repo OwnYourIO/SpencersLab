@@ -7,7 +7,7 @@
 # restated outside that bullet) and the C02 chain legs (the narrow dated
 # amendment "AD-416 amends AD-296 C12" on all four amended surfaces, the
 # never-close/never-rebase teeth surviving, the green-gate merge precondition
-# authored once in pipeline-role-dependency and cited, agent-deploy's explicit
+# authored once in agents-role-dependency and cited, agent-deploy's explicit
 # "never approves or merges" boundary + post-merge watch shape, the dep-coord
 # cleanup gate/order/removals, the VESTIGIAL narrowing scoped to dep-coord with
 # the board/variant Q4 posture intact). Harness shape is tests/ad-306/surface.sh's
@@ -15,7 +15,7 @@
 #
 # AC trace: t1[C01 AC3 — CHECKED_OUT in the kickoff bullet, src+mirror]
 # t2[C01 AC4 — both containment sentences name the checkout arm] t3[C01 AC3 —
-# CHECKED_OUT occurs exactly once in .rulesync/, home pipeline-kickoff: the
+# CHECKED_OUT occurs exactly once in .rulesync/, home agents-kickoff: the
 # no-restatement negative] t4[C02 AC1 — the dated amendment cite on all four
 # amended surfaces] t5[C02 AC1 — the never-close/rebase prohibition survives on
 # every amended surface] t6[C02 AC1 — the green-gate precondition (no merge
@@ -67,31 +67,31 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-KS_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
-KS_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
+KS_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
+KS_GEN=".opencode/skills/agents-kickoff/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
 DC_SRC=".rulesync/subagents/agent-dep-coord.md"
 DC_GEN=".opencode/agents/agent-dep-coord.md"
 DM_SRC=".rulesync/subagents/agent-dep-mgr.md"
 DM_GEN=".opencode/agents/agent-dep-mgr.md"
-DQ_SRC=".rulesync/skills/pipeline-role-dependency/SKILL.md"
-DQ_GEN=".opencode/skills/pipeline-role-dependency/SKILL.md"
+DQ_SRC=".rulesync/skills/agents-role-dependency/SKILL.md"
+DQ_GEN=".opencode/skills/agents-role-dependency/SKILL.md"
 OV_SRC=".rulesync/rules/overview.md"
 PM_REF=".rulesync/skills/agents-sync/references/permissions.md"
-DP_SRC=".rulesync/skills/pipeline-role-deploy/SKILL.md"
-DP_GEN=".opencode/skills/pipeline-role-deploy/SKILL.md"
+DP_SRC=".rulesync/skills/agents-role-deploy/SKILL.md"
+DP_GEN=".opencode/skills/agents-role-deploy/SKILL.md"
 DA_SRC=".rulesync/subagents/agent-deploy.md"
 DA_GEN=".opencode/agents/agent-deploy.md"
-BD_SRC=".rulesync/skills/boards/SKILL.md"
-BD_GEN=".opencode/skills/boards/SKILL.md"
+BD_SRC=".rulesync/skills/boards-pickup/SKILL.md"
+BD_GEN=".opencode/skills/boards-pickup/SKILL.md"
 
 # The four surfaces the narrow amendment lands on (C02 Tasks T3: three
 # contradicted surfaces + the permissions reference row).
 AMENDED=("$DM_SRC" "$DQ_SRC" "$OV_SRC" "$PM_REF")
 
 # The merge endpoint literal is the authored duty's single home marker: the
-# duty is authored once in pipeline-role-dependency and cited elsewhere, so a
+# duty is authored once in agents-role-dependency and cited elsewhere, so a
 # restatement anywhere else in .rulesync/ breaks the count (ad-352 t2 shape).
 MERGE_EP="pulls/{index}/merge"
 
@@ -230,8 +230,8 @@ if want t3; then
   hits=$(grep -rlF 'CHECKED_OUT' .rulesync/ 2>/dev/null | wc -l || true)
   where=$(grep -rlF 'CHECKED_OUT' .rulesync/ 2>/dev/null | tr '\n' ' ' || true)
   [ "$hits" -eq 1 ] || fail "t3[C01 AC3]: CHECKED_OUT occurs in $hits .rulesync/ files ($where) — the checkout mechanics are single-authored in the kickoff skill (exactly 1 expected; 0 = not yet landed, >1 = a restatement)"
-  echo "$where" | grep -q "pipeline-kickoff/SKILL.md" \
-    || fail "t3[C01 AC3]: the single CHECKED_OUT hit is outside pipeline-kickoff/SKILL.md — the bullet's single-authority home is wrong"
+  echo "$where" | grep -q "agents-kickoff/SKILL.md" \
+    || fail "t3[C01 AC3]: the single CHECKED_OUT hit is outside agents-kickoff/SKILL.md — the bullet's single-authority home is wrong"
   ok "t3[C01 AC3]: CHECKED_OUT single-authored in the kickoff bullet"
 fi
 
@@ -265,7 +265,7 @@ fi
 # --- t6: the green-gate precondition, authored and cited (C02 AC1) — designed red ---
 # Q2 ruled: the merge is gated on a GREEN CI read BEFORE merging, through the
 # role's OWN existing PR-CI verification duty (three-read shape over
-# readonly-forgejo). The authored duty (pipeline-role-dependency) must carry
+# readonly-forgejo). The authored duty (agents-role-dependency) must carry
 # gate + authorship in one passage; the cited surfaces (dep-mgr, overview)
 # must name the gate without restating the duty.
 if want t6; then
@@ -345,21 +345,21 @@ fi
 
 # --- t11: the merge duty is authored once (C02 AC1) — designed red -----------------
 # Single-authority proof on the merge endpoint literal (ad-352 t2 shape): the
-# authored duty in pipeline-role-dependency is the only .rulesync/ home of the
+# authored duty in agents-role-dependency is the only .rulesync/ home of the
 # merge call shape; every other surface cites the duty, never restates it.
 if want t11; then
   hits=$(grep -rlF "$MERGE_EP" .rulesync/ 2>/dev/null | wc -l || true)
   where=$(grep -rlF "$MERGE_EP" .rulesync/ 2>/dev/null | tr '\n' ' ' || true)
-  [ "$hits" -eq 1 ] || fail "t11[C02 AC1]: the merge endpoint literal occurs in $hits .rulesync/ files ($where) — the merge duty is single-authored in pipeline-role-dependency (exactly 1 expected; 0 = not yet landed, >1 = a restatement)"
-  echo "$where" | grep -q "pipeline-role-dependency/SKILL.md" \
-    || fail "t11[C02 AC1]: the single merge-endpoint hit is outside pipeline-role-dependency/SKILL.md — the duty's home is wrong"
-  ok "t11[C02 AC1]: the merge duty is single-authored in pipeline-role-dependency"
+  [ "$hits" -eq 1 ] || fail "t11[C02 AC1]: the merge endpoint literal occurs in $hits .rulesync/ files ($where) — the merge duty is single-authored in agents-role-dependency (exactly 1 expected; 0 = not yet landed, >1 = a restatement)"
+  echo "$where" | grep -q "agents-role-dependency/SKILL.md" \
+    || fail "t11[C02 AC1]: the single merge-endpoint hit is outside agents-role-dependency/SKILL.md — the duty's home is wrong"
+  ok "t11[C02 AC1]: the merge duty is single-authored in agents-role-dependency"
 fi
 
 # --- t15: LOW and SAFE verdicts are equivalent for the merge gate (C02 AC1) — designed red ---
 # Owner directive 2026-12-20: "treat low and safe as the same for merge
 # decisions" — both verdict classes qualify for approve+merge under the narrow
-# amendment; anything else does not. The authored duty (pipeline-role-
+# amendment; anything else does not. The authored duty (agents-role-
 # dependency, src+mirror) must carry the equivalence in one passage; the cited
 # surfaces (dep-mgr src+mirror, overview) must name both verdict classes at
 # the gate. Word-boundary greps: "low" inside "below" must not pass.

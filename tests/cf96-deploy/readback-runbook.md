@@ -38,7 +38,7 @@ the deployed build can lag the repo source, so **docs are claims, the live
    **Owner records the run number** — every later step substitutes that
    number for `<run>`. Read it from the docker-build run on `main` (the
    `#NNN` label on the workflow-runs page) or registry-side through the
-   anonymous recipe in `skills/wekan-api/references/wekan-mcp-ops.md`'s
+   anonymous recipe in `skills/wekan/wekan-api/references/wekan-mcp-ops.md`'s
    Deploy/verify loop — pull-scoped token, then
    `GET https://ghcr.io/v2/ownyourio/wekan-mcp/tags/list` (answered
    cleanly to a read-only anonymous call on 2026-11-01). Do NOT reach for
@@ -98,7 +98,7 @@ the deployed build can lag the repo source, so **docs are claims, the live
 4. **ArgoCD — sync; verify what is actually running.** The bump commit on
    `main` is a manifest diff, and that is the whole mechanism: pods do NOT
    restart because a new image was pushed — ArgoCD recreates only on a
-   manifest change (deploy/verify loop, `skills/wekan-api/references/wekan-mcp-ops.md`).
+   manifest change (deploy/verify loop, `skills/wekan/wekan-api/references/wekan-mcp-ops.md`).
    The hivetools MCPServer (`dev` cluster: `boards`) + the gpu entries
    (`wekan-admin`, `wekan-readonly`) reconcile, pods recreate, and the
    login-mint re-mints the bearer in-pod. Verify the items you shipped
@@ -115,7 +115,7 @@ the deployed build can lag the repo source, so **docs are claims, the live
    about the build.
 
 5. **User-owned live probes — READ-ONLY first** (recipe:
-   `skills/wekan-api/references/wekan-mcp-ops.md`; the ordering below is
+   `skills/wekan/wekan-api/references/wekan-mcp-ops.md`; the ordering below is
    the law: catalog before call, catalog over docs):
    - `tools/list` on `dev-boards` = **39 tools** (18 reads + 21 writes)
      including the seven new names: `list_board_dependencies`,
@@ -171,7 +171,7 @@ the deployed build can lag the repo source, so **docs are claims, the live
      the only sanctioned shape.
 
 6. **Owner-approved follow-up commit — stamp the evidence.** Once step 5 is
-   green: `skills/wekan-mcp/references/call-shapes.md` rows stamped
+   green: `skills/wekan/wekan-mcp/references/call-shapes.md` rows stamped
    `source-only 2026-11` (the seven cf-96 rows) upgrade to `live-probed
    <date>`; the wekan-mcp skill's evidence-posture line and the
    `dev-boards` table note ("NOT deployed until the C10 bump") re-stamp to

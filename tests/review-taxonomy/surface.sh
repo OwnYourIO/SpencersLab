@@ -25,10 +25,10 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-MODEL_SRC=".rulesync/skills/pipeline-models/SKILL.md"
-MODEL_GEN=".opencode/skills/pipeline-models/SKILL.md"
-REVIEW_SRC=".rulesync/skills/pipeline-role-review/SKILL.md"
-COORD_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
+MODEL_SRC=".rulesync/skills/agents-models/SKILL.md"
+MODEL_GEN=".opencode/skills/agents-models/SKILL.md"
+REVIEW_SRC=".rulesync/skills/agents-role-review/SKILL.md"
+COORD_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
 BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
 BOARDS_GEN=".opencode/skills/boards/SKILL.md"
 VALUES="charts/litellm/values.yaml"
@@ -114,7 +114,7 @@ if want t2; then
     [ -f "$f" ] || fail "T2[AC2]: $f missing"
   done
   python3 - "$VALUES" "$GOLDEN" "$CATALOG" "$MODEL_SRC" "${NEW_SEVEN[@]}" "${CHUNK_SEVEN[@]}" <<'PY' || \
-    fail "T2[AC2]: the seven route:review-full* cells (and the seven route:review-chunk* cells) are not present in ALL FOUR surfaces — chart values.yaml alias == golden config model_list == .opencode/opencode.jsonc catalog modelID == pipeline-models doctrine first column (Q11: one commit, four-way)"
+    fail "T2[AC2]: the seven route:review-full* cells (and the seven route:review-chunk* cells) are not present in ALL FOUR surfaces — chart values.yaml alias == golden config model_list == .opencode/opencode.jsonc catalog modelID == agents-models doctrine first column (Q11: one commit, four-way)"
 import re, sys
 values, golden, catalog, doctrine, *names = sys.argv[1:]
 new7, chunk7 = names[:7], names[7:]
@@ -215,13 +215,13 @@ if want t5; then
     [ -f "$f" ] || fail "T5[AC5]: $f missing"
   done
   grep -qiE '^#+.*review-chunk' "$REVIEW_SRC" \
-    || fail "T5[AC5]: pipeline-role-review has no 'review-chunk' duty heading — the contract splits into two NAMED duties"
+    || fail "T5[AC5]: agents-role-review has no 'review-chunk' duty heading — the contract splits into two NAMED duties"
   grep -qiE '^#+.*review-full' "$REVIEW_SRC" \
-    || fail "T5[AC5]: pipeline-role-review has no 'review-full' duty heading"
+    || fail "T5[AC5]: agents-role-review has no 'review-full' duty heading"
   # Step 5b names review-chunk, step 8 names review-full — a role-swapped plant
   # must redden, so each step is checked against its OWN word, not either word.
   python3 - "$COORD_SRC" <<'PY' || \
-    fail "T5[AC5]: pipeline-role-coord step 5b does not launch review-chunk or step 8 does not launch review-full — the per-chunk and whole-plan launches name their own role (planning-tier wording stays a citation, never a route literal)"
+    fail "T5[AC5]: agents-role-coord step 5b does not launch review-chunk or step 8 does not launch review-full — the per-chunk and whole-plan launches name their own role (planning-tier wording stays a citation, never a route literal)"
 import re, sys
 text = open(sys.argv[1]).read()
 def step_window(marker, span=1400):
@@ -248,7 +248,7 @@ def step_window(marker, span=1400):
 sys.exit(0 if "review-chunk" in step_window("5b") else 1)
 PY
   then fail "T5[AC5 falsifier]: the role-swapped copy passed the step-5b leg — the arm cannot detect the swap"; fi
-  ok "T5[AC5]: pipeline-role-review carries both named duties; coord step 5b names review-chunk and step 8 names review-full; swapped plant reddens"
+  ok "T5[AC5]: agents-role-review carries both named duties; coord step 5b names review-chunk and step 8 names review-full; swapped plant reddens"
 fi
 
 # --- T6: boards parity, source AND mirror (AC6) ---------------------------------------

@@ -12,7 +12,7 @@
 #
 # AC trace: t1[C01 AC1/AC6 — the pass paragraph: per-tick duty +
 # preload-membership read + existing-gates-only eligibility + pickup-able
-# under S6 + lowprio= counter + the pipeline-role-dependency / AD-298
+# under S6 + lowprio= counter + the agents-role-dependency / AD-298
 # cites, one Reconcile passage, once per copy] t2[C01 AC2 — the L14 gloss
 # amended: Low Priority considered/pickable per the pass, deprioritised
 # identity kept, the "picked up last" perpetually-deferred gloss gone]
@@ -25,7 +25,7 @@
 #
 # Red posture: t1/t2 are DESIGNED RED until dev lands the paragraph and
 # the amended gloss (at base the Reconcile section names no consideration
-# pass — 'lowprio=' and 'pipeline-role-dependency' are absent from it —
+# pass — 'lowprio=' and 'agents-role-dependency' are absent from it —
 # and the L14 gloss still reads "picked up last"). t3/t4 are green at
 # base and HOLD — they fail only on breach. cf194/c09 is NOT run as a
 # subprocess: its p8 leg is stale red on main itself (AD-296 #419 landed
@@ -41,8 +41,14 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BD_SRC=".rulesync/skills/boards/SKILL.md"
-BD_GEN=".opencode/skills/boards/SKILL.md"
+BD_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+BD_GEN=".opencode/skills/boards-reconcile/SKILL.md"
+PARENT_SRC=".rulesync/skills/boards-pickup/SKILL.md"
+PARENT_GEN=".opencode/skills/boards-pickup/SKILL.md"
+PICK_SRC=".rulesync/skills/boards-pickup/SKILL.md"
+PICK_GEN=".opencode/skills/boards-pickup/SKILL.md"
+KICK_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/boards-kickoff/SKILL.md"
 
 checks=0
 FAILED=0
@@ -163,12 +169,12 @@ count_fixed() { # count_fixed <literal> <file> — occurrence count, not line co
 # consideration token, the preload membership read (no extra read for
 # membership), existing-gates-only eligibility, the pickup-able-under-S6
 # statement, the lowprio= counter, and the dep-lane reconciliation BY
-# CITATION (pipeline-role-dependency + AD-298). 'lowprio=' is the fixed
+# CITATION (agents-role-dependency + AD-298). 'lowprio=' is the fixed
 # counter vocabulary, so its exactly-once count is the once-per-copy
 # proxy for the passage.
 if want t1; then
   check_both "t1[C01 AC1/AC6]" "reconcile loop" 2600 \
-    'consideration' 'preload_board' 'existing gate|no new' 'S6' 'pickup' 'lowprio=' 'pipeline-role-dependency' 'AD-298' \
+    'consideration' 'preload' 'existing gate|no new' 'S6' 'pickup' 'lowprio=' 'agents-role-dependency' 'AD-298' \
     || fail "t1[C01 AC1/AC6]: the Reconcile section carries no consideration-pass passage naming the preload read + existing-gates eligibility + pickup-able/S6 + lowprio= counter + the dep-lane cites in one passage — designed red until C01 dev"
   for f in "$BD_SRC" "$BD_GEN"; do
     n=$(count_fixed 'lowprio=' "$f")
@@ -183,10 +189,11 @@ fi
 # deprioritised identity (walk order untouched), and the perpetually-
 # deferred "picked up last" gloss must be gone from both copies.
 if want t2; then
-  check_both "t2[C01 AC2]" "Board facts" 2600 \
+  for f in "$PARENT_SRC" "$PARENT_GEN"; do check_pair "$f" "t2[C01 AC2]" "Board facts" 2600 \
     'Low Priority' 'consider|pick' 'deprioritised' 'Reconcile' \
     || fail "t2[C01 AC2]: the Board facts Lists bullet does not state Low Priority cards are considered/pickable per the pass with the deprioritised identity kept — designed red until C01 dev"
-  for f in "$BD_SRC" "$BD_GEN"; do
+  done
+  for f in "$PARENT_SRC" "$PARENT_GEN"; do
     grep -qF 'picked up last' "$f" \
       && fail "t2[C01 AC2]: $f still carries the 'picked up last' perpetually-deferred gloss — the amendment removes it" || true
   done
@@ -202,11 +209,11 @@ fi
 # reported via the hand-back; the S7 contract it would guard is pinned
 # here directly by the count above.
 if want t3; then
-  for f in "$BD_SRC" "$BD_GEN"; do
+  for f in "$PICK_SRC" "$PICK_GEN"; do
     n=$(count_fixed "$S7_PATTERN" "$f")
     [ "$n" -eq 1 ] || fail "t3[C01 AC3]: $f carries the S7 pattern $n times, want exactly once (cf194/c09's single-authority law — the pass must not quote S7)"
     cur=$(count_fixed "$WALK_LITERAL" "$f")
-    base_n=$(git show "$BASE:$f" | grep -oF "$WALK_LITERAL" | wc -l)
+    base_n=$(git show "$BASE:.rulesync/skills/boards/SKILL.md" | grep -oF "$WALK_LITERAL" | wc -l)
     [ "$cur" -le "$base_n" ] || fail "t3[C01 AC3]: $f carries $cur walk-literal copies, base had $base_n — the pass must not recreate the sequence outside its existing homes"
   done
   for s in tests/agent-board-coord/rulesync-surface.sh tests/agent-board-coord/agents-md.sh tests/ad-298/surface.sh; do
@@ -226,14 +233,14 @@ if want t4; then
   # collapse — the entries go with them (the survivors carry their own pins
   # in tests/agent-perms).
   for f in ".agents/loops/" \
-           ".rulesync/skills/pipeline-role-dependency/"; do
+           ".rulesync/skills/agents-role-dependency/"; do
     git diff --quiet "$BASE" -- "$f" \
       || fail "t4[C01 AC4]: $f changed vs base — it is on the chunk's guard-diffed out-of-scope list"
   done
   # AD-386 C04 era gate: the roster collapse rewrote the rules source's
   # coord-family prose AND swept the command operands — era-gated on the four
   # sources gone and the two survivors present; the moved content is pinned
-  # by the agents-md c2/c13, rulesync-surface and pipeline-push-pr arms.
+  # by the agents-md c2/c13, rulesync-surface and agents-push-pr arms.
   # Outside the era the directories stay byte-frozen.
   c04_era=0
   if [ ! -f .rulesync/subagents/agent-coord-local.md ] \
@@ -246,7 +253,7 @@ if want t4; then
     if ! git diff --quiet "$BASE" -- "$f"; then
       [ "$c04_era" = 1 ] \
         || fail "t4[C01 AC4]: $f changed vs base outside the AD-386 C04 roster era — it stays byte-frozen"
-      printf 'skip: %s\n' "t4[AD-386 C04]: $f moved with the roster collapse — the moved content rides the agents-md c2/c13 + rulesync-surface + pipeline-push-pr pins" >&2
+      printf 'skip: %s\n' "t4[AD-386 C04]: $f moved with the roster collapse — the moved content rides the agents-md c2/c13 + rulesync-surface + agents-push-pr pins" >&2
     fi
   done
   # AD-386 C04 era gate: the reconciler's spawn-roster NAME rows moved in the
@@ -264,14 +271,16 @@ if want t4; then
     [ -z "$rec_norm" ] \
       || fail "t4[C01 AC4; AD-386 C04]: agent-card-reconcile.md changed vs base beyond the roster name sweep — unexplained delta: $rec_norm"
   fi
-  git show "$BASE:$BD_SRC" | grep -F '**Destination**' >"$TMP/dest-base.txt"
-  grep -F '**Destination**' "$BD_SRC" >"$TMP/dest-head.txt"
+  git show "$BASE:.rulesync/skills/boards/SKILL.md" | grep -F '**Destination**' >"$TMP/dest-base.txt"
+  grep -F '**Destination**' "$KICK_SRC" >"$TMP/dest-head.txt"
   [ "$(wc -l <"$TMP/dest-base.txt")" -eq 1 ] && [ "$(wc -l <"$TMP/dest-head.txt")" -eq 1 ] \
     || fail "t4[C01 AC6]: the AD-298 Destination line is not present exactly once in base and head of $BD_SRC"
   diff "$TMP/dest-base.txt" "$TMP/dest-head.txt" >/dev/null \
     || fail "t4[C01 AC6]: the AD-298 Destination sentence moved — owner Q4 leaves it byte-identical (ad-298 t4)"
-  python3 "$TMP/parity.py" "$BD_SRC" "$BD_GEN" \
-    || fail "t4[C01 AC5]: the generated boards body diverges from the source — regenerate, never hand-edit"
+  for pair in "$PARENT_SRC|$PARENT_GEN" "$PICK_SRC|$PICK_GEN" "$KICK_SRC|$KICK_GEN" ".rulesync/skills/boards-lifecycle/SKILL.md|.opencode/skills/boards-lifecycle/SKILL.md" "$BD_SRC|$BD_GEN" ".rulesync/skills/boards-intake/SKILL.md|.opencode/skills/boards-intake/SKILL.md"; do
+    python3 "$TMP/parity.py" "${pair%%|*}" "${pair##*|}" \
+      || fail "t4[C01 AC5]: the generated boards body diverges from the source — regenerate, never hand-edit"
+  done
   RS=""
   if command -v rulesync >/dev/null 2>&1; then RS="rulesync"
   elif npx --no-install rulesync --version >/dev/null 2>&1; then RS="npx --no-install rulesync"
@@ -306,13 +315,13 @@ if want t4; then
     .opencode/skills/agents-sync/references/permissions.md
     .opencode/skills/agents-sync/references/pipeline-overview.md
     .opencode/skills/agents-sync/references/syncing-to-other-repos.md
-    .opencode/skills/boards/SKILL.md
-    .opencode/skills/pipeline-conventions/SKILL.md
-    .opencode/skills/pipeline-models/SKILL.md
-    .opencode/skills/pipeline-push-pr/SKILL.md
-    .opencode/skills/pipeline-role-coord/SKILL.md
-    .opencode/skills/pipeline-role-plan/SKILL.md
-    .opencode/skills/pipeline-role-research/SKILL.md
+    .opencode/skills/boards/SKILL.md .opencode/skills/boards-pickup/SKILL.md .opencode/skills/boards-kickoff/SKILL.md .opencode/skills/boards-lifecycle/SKILL.md .opencode/skills/boards-reconcile/SKILL.md .opencode/skills/boards-intake/SKILL.md .opencode/skills/boards/references/site-facts.schema.md .opencode/skills/agents-role-dependency/SKILL.md .opencode/agents/agent-board.md .opencode/agents/agent-card-reconcile.md .opencode/agents/agent-dep-coord.md
+    .opencode/skills/agents/SKILL.md
+    .opencode/skills/agents-models/SKILL.md
+    .opencode/skills/agents-push-pr/SKILL.md
+    .opencode/skills/agents-role-coord/SKILL.md
+    .opencode/skills/agents-role-plan/SKILL.md
+    .opencode/skills/agents-role-research/SKILL.md
     AGENTS.md
   )
   c04_era_gen=0

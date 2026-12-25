@@ -232,7 +232,7 @@ if ! python3 - <<'PY'
 import sys
 
 agents = open('AGENTS.md').read()
-skill = open('skills/container-creation/SKILL.md').read()
+skill = open('skills/cicd-container-creation/SKILL.md').read()
 
 
 def need(cond, msg):
@@ -309,7 +309,7 @@ ok "t6: every ROLE guard in every .forgejo workflow is a contains() membership t
 if ! python3 - <<'PY'
 import sys
 
-ref = open('skills/helm-chart-creation/references/chart-templates.md').read()
+ref = open('skills/cicd-helm-chart-creation/references/chart-templates.md').read()
 agents = open('AGENTS.md').read()
 
 

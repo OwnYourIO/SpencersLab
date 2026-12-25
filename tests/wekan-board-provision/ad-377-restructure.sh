@@ -16,7 +16,7 @@
 #          trees; a hit inside a swept tree is history-prose that the sweep
 #          must rewrite, never a carry).
 #   R2[AC3] the boards roster names SIXTEEN fields (source + mirror).
-#   R3[AC3] pipeline-models carries the Fast collapse row + the renamed
+#   R3[AC3] agents-models carries the Fast collapse row + the renamed
 #          Model: cells (source + mirror); no Effort-cell table survives.
 #   R4[AC1] the engine spec itself is the restructured roster (16 entries,
 #          the Q2 ten-option lists, Coord's live option names, Variant text).
@@ -34,8 +34,8 @@ cd "$(git rev-parse --show-toplevel)"
 ENGINE="scripts/provision-board.py"
 BOARDS=".rulesync/skills/boards/SKILL.md"
 BOARDS_GEN=".opencode/skills/boards/SKILL.md"
-PROMODELS=".rulesync/skills/pipeline-models/SKILL.md"
-PROMODELS_GEN=".opencode/skills/pipeline-models/SKILL.md"
+PROMODELS=".rulesync/skills/agents-models/SKILL.md"
+PROMODELS_GEN=".opencode/skills/agents-models/SKILL.md"
 
 checks=0
 FAILED=0
@@ -92,11 +92,11 @@ PY
   ok "R2[AC3]: the boards roster names all sixteen restructured fields (source + mirror)"
 fi
 
-# --- R3: pipeline-models Fast row + renamed cells (AC3) ------------------------------
+# --- R3: agents-models Fast row + renamed cells (AC3) ------------------------------
 if want r3; then
   for f in "$PROMODELS" "$PROMODELS_GEN"; do
     [ -f "$f" ] || fail "R3[AC3]: $f missing"
-    python3 - "$f" <<'PY' || fail "R3[AC3]: $f lacks the Fast collapse row or the renamed Model: cells — pipeline-models stays the resolution/alias authority with the C02 vocabulary (Fast = Easy for coord/explore/research/test/code/review-chunk/deploy, Default for plan/review-full) — designed red until the C02 sweep lands"
+    python3 - "$f" <<'PY' || fail "R3[AC3]: $f lacks the Fast collapse row or the renamed Model: cells — agents-models stays the resolution/alias authority with the C02 vocabulary (Fast = Easy for coord/explore/research/test/code/review-chunk/deploy, Default for plan/review-full) — designed red until the C02 sweep lands"
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 if not re.search(r"(?i)\bFast\b[^.]{0,200}\b(Easy|Default)\b", text):
@@ -107,7 +107,7 @@ if re.search(r"Effort: (coord|plan|review-full)", text):
     print("the Effort-cell table survives under its retired name"); sys.exit(1)
 PY
   done
-  ok "R3[AC3]: pipeline-models carries the Fast collapse row + Model: cells (source + mirror); no Effort-cell table"
+  ok "R3[AC3]: agents-models carries the Fast collapse row + Model: cells (source + mirror); no Effort-cell table"
 fi
 
 # --- R4: the engine spec is the restructured roster (AC1) -----------------------------

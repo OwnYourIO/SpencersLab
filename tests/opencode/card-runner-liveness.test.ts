@@ -527,7 +527,7 @@ describe("C10: the doctrine and the verbs keep their contract", () => {
   });
 
   it("the boards verdict paragraph describes the implemented derivation, not the retired field-presence disjunction (docs-parity: the failure class this ticket is about)", async () => {
-    const text = await fs.readFile(".rulesync/skills/boards/SKILL.md", "utf8");
+    const text = await fs.readFile(".rulesync/skills/boards-reconcile/SKILL.md", "utf8");
     const m = /\*\*The verdict rule, stated whole\.\*\*.*?\n\n/s.exec(text);
     assert.ok(m, "the verdict-rule paragraph is gone from the boards skill (C10 edits it in place, it does not move it)");
     const para = m[0];

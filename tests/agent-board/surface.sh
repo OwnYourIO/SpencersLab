@@ -50,6 +50,12 @@ AB=".rulesync/subagents/agent-board.md"
 AB_GEN=".opencode/agents/agent-board.md"
 BOARDS=".rulesync/skills/boards/SKILL.md"
 BOARDS_GEN=".opencode/skills/boards/SKILL.md"
+INT_SRC=".rulesync/skills/boards-intake/SKILL.md"
+INT_GEN=".opencode/skills/boards-intake/SKILL.md"
+KICK_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/boards-kickoff/SKILL.md"
+LIFE_SRC=".rulesync/skills/boards-lifecycle/SKILL.md"
+LIFE_GEN=".opencode/skills/boards-lifecycle/SKILL.md"
 RULES_SRC=".rulesync/rules/overview.md"
 
 checks=0
@@ -118,6 +124,9 @@ PY
   ok "B1[AC1]: two delegation rows, dev-boards* only MCP, edit contained, question allowed, AD-351 spawn + pipeline_status rows in / claim+release out — source and mirror"
 fi
 
+# AD-478 C08 re-pin: the four gates moved verbatim from the agent-board body
+# into boards-intake; B2 now reads that home (source; mirror is rulesync-generated).
+AB_BAK="$AB"; AB=".rulesync/skills/boards-intake/SKILL.md"
 # --- B2: the four gates, ordered (AC1) ---------------------------------------------------------------
 if want b2; then
   python3 - "$AB" <<'PY' || \
@@ -157,9 +166,10 @@ PY
   ok "B2[AC1]: four gates present and ordered; gate-stripped falsifier reddens"
 fi
 
+AB="$AB_BAK"
 # --- B3: the pack table's member sets (AC2) -----------------------------------------------------------
 if want b3; then
-  python3 - "$BOARDS" <<'PY' || \
+  python3 - "$INT_SRC" <<'PY' || \
     fail "B3[AC2]: the boards skill's pack table does not carry the five packs with their exact member lists — HA User pruned to ha-mcp-tools + labeled-features (owner ruling), Infra keeps prometheus/loki/k8s-troubleshooter (owner ruling: complementary, checked and kept), Agent Dev includes the Planning pack"
 import re, sys
 text = open(sys.argv[1]).read()
@@ -169,7 +179,7 @@ want = {
              "ha-mcp-efficiency", "ha-integration-dev", "labeled-features"},
   "Infra": {"seaweedfs-debug", "grafana", "helm-bjw-s-chart", "k8s-troubleshooter",
             "prometheus", "loki", "traefik", "argocd-advanced",
-            "container-creation", "helm-chart-creation"},
+            "cicd-container-creation", "cicd-helm-chart-creation"},
   "Planning": {"brainstorming", "storm", "writing-skills"},
 }
 # AD-296 C11 repair: the search is anchored at the pack table's OWN section —
@@ -204,12 +214,13 @@ fi
 if want b4; then
   homes=$(git ls-files .rulesync .opencode/skills skills AGENTS.md tests 2>/dev/null \
     | xargs grep -ln 'ha-mcp-tools' 2>/dev/null \
-    | grep -vE '^(\.rulesync/skills/boards/SKILL\.md|\.opencode/skills/boards/SKILL\.md|tests/agent-board/surface\.sh)$' \
+    | grep -vE '^(\.rulesync/skills/boards/SKILL\.md|\.opencode/skills/boards/SKILL\.md|\.rulesync/skills/boards-intake/SKILL\.md|\.opencode/skills/boards-intake/SKILL\.md|tests/agent-board/surface\.sh)$' \
     | xargs grep -lE 'ha-mcp-tools[^.]{0,200}(labeled-features|grafana)' 2>/dev/null || true)
   [ -z "$homes" ] || fail "B4[AC3]: a surface outside the boards skill restates pack member lists ($homes) — the table has ONE home, the rest cite it"
   ok "B4[AC3]: pack lists single-homed in the boards skill"
 fi
 
+AB_BAK="$AB"; AB=".rulesync/skills/boards-intake/SKILL.md"  # AD-478 C08: moved verbatim to boards-intake
 # --- B5: external-handoff mode (AC4) ----------------------------------------------------------------------
 if want b5; then
   python3 - "$AB" <<'PY' || \
@@ -227,9 +238,10 @@ PY
   ok "B5[AC4]: external handoff = text block, no card, direction-distinguishing sentence present"
 fi
 
+AB="$AB_BAK"
 # --- B6: pack-availability law (AC2) ----------------------------------------------------------------------
 if want b6; then
-  python3 - "$BOARDS" <<'PY' || \
+  python3 - "$INT_SRC" <<'PY' || \
     fail "B6[AC2]: the availability law does not name the three skill roots, mark labeled-features as foreign to this repo, and state the skip-and-continue posture (never a stall, never an invented substitute)"
 import re, sys
 text = open(sys.argv[1]).read()
@@ -273,8 +285,8 @@ fi
 # label id — the name-keyed law (DECISIONS Conventions) leaves RESEARCH_LABEL
 # the only Research reference a repo file may carry.
 if want b8; then
-  python3 - "$BOARDS" "$BOARDS_GEN" <<'PY' || \
-    fail "B8[AD-314 C01 AC1]: the Board facts label bullet lacks the ONE creation-time carve-out (research-directed/investigative work, creation time, owner directive 2026-12-18) in source AND mirror, or a posture sentence it must not displace moved (never-creates-or-mutates, ask-on-unlabeled D17/D19, never-creates-mutates-or-deletes) — designed red until C01 dev lands"
+  python3 - ".rulesync/skills/boards-pickup/SKILL.md" ".opencode/skills/boards-pickup/SKILL.md" <<'PY' || \
+    fail "B8[AD-314 C01 AC1]: the boards-pickup label-doctrine bullet lacks the ONE creation-time carve-out (research-directed/investigative work, creation time, owner directive 2026-12-18) in source AND mirror, or a posture sentence it must not displace moved (never-creates-or-mutates, ask-on-unlabeled D17/D19, never-creates-mutates-or-deletes) — designed red until C01 dev lands"
 import re, sys
 ok = True
 for path in sys.argv[1:]:
@@ -289,17 +301,23 @@ for path in sys.argv[1:]:
         print(f"{path}: the label bullet carries no creation-time Research carve-out citing the 2026-12-18 owner directive"); ok = False
     if "never creates or mutates labels (human-owned)" not in bullet:
         print(f"{path}: the bullet lost its 'never creates or mutates labels (human-owned)' posture sentence (AC1 HOLD)"); ok = False
-for pat in (r"Labels stay human-owned \(D17/D19\)", r"never creates, mutates or deletes one"):
-    hits = sum(1 for path in sys.argv[1:] if re.search(pat, open(path, encoding="utf8").read()))
-    if hits != len(sys.argv[1:]):
-        print(f"posture sentence {pat!r} missing from {hits}/{len(sys.argv[1:])} homes (AC1 HOLD — the carve-out cites, it does not erase)"); ok = False
 sys.exit(0 if ok else 1)
 PY
-  for f in "$BOARDS" "$BOARDS_GEN"; do
+  for f in "$BOARDS" "$BOARDS_GEN" "$KICK_SRC" "$KICK_GEN" "$LIFE_SRC" "$LIFE_GEN"; do
     grep -qF 'ysSmS5' "$f" \
       && fail "B8[AD-314 C01 AC2]: $f names the Research label id — the law is name-keyed (RESEARCH_LABEL, runtime resolution); label ids stay fixture-only" || true
+  done
+  for f in "$LIFE_SRC" "$LIFE_GEN"; do
     grep -qF 'RESEARCH_LABEL' "$f" \
       || fail "B8[AD-314 C01 AC2]: $f lost the RESEARCH_LABEL constant — the carve-out must ride it"
+  done
+  for f in "$KICK_SRC" "$KICK_GEN"; do
+    grep -qF 'never creates, mutates or deletes one' "$f" \
+      || fail "B8[AD-314 C01 AC1]: $f lost the 'never creates, mutates or deletes one' posture sentence (AC1 HOLD)"
+  done
+  for f in ".rulesync/skills/boards-pickup/SKILL.md" ".opencode/skills/boards-pickup/SKILL.md"; do
+    grep -qF 'Labels stay human-owned (D17/D19)' "$f" \
+      || fail "B8[AD-314 C01 AC1]: $f lost the 'Labels stay human-owned (D17/D19)' posture sentence (AC1 HOLD)"
   done
   python3 - <<'PY' || \
     fail "B8[AD-314 C01 T5]: the AGENTS.md agent-board bullet lacks the creation-time Research-flag clause — overview.md carries the parity sentence in the SAME commit (C01 T5)"
@@ -315,6 +333,7 @@ PY
   ok "B8[AD-314 C01 AC1/AC2+T5]: creation-time carve-out pinned in both homes, posture sentences HOLD, name-keyed (no id), AGENTS.md parity clause"
 fi
 
+AB_BAK="$AB"; AB_GEN_BAK="$AB_GEN"; AB=".rulesync/skills/boards-intake/SKILL.md"; AB_GEN=".opencode/skills/boards-intake/SKILL.md"  # AD-478 C08: spawn/title/mutation sections moved verbatim to boards-intake
 # --- B9 (AD-351 C03, Q4/Q6; AD-386 C02 strike): the spawn shape, NO count cap ----
 # AD-386 C02 (owner batched-round answers #7/#8/#9, 2026-12-19): the CLASS A
 # "one coord per session" ceiling is struck — the count-cap regex is now a
@@ -390,7 +409,7 @@ fi
 # the five standard checklists, never an item recording a human decision.
 # DESIGNED RED until C03 dev lands; the HOLD needles are green at base.
 if want b11; then
-  for f in "$BOARDS" "$BOARDS_GEN"; do
+  for f in "$INT_SRC" "$INT_GEN"; do
     python3 - "$f" <<'PY' || \
       fail "B11[AD-351 C03 AC3/Q8]: $f lacks the request-gated label/tick authority (Intake section: on explicit user request, any card, Type tickable) or the Tick-state subsection lost a protection for agent-board's reach"
 import re, sys
@@ -409,6 +428,16 @@ else:
         errs.append("no label-mutation authority")
     if not re.search(r"(?i)Type[^.]{0,160}tick|tick[^.]{0,160}Type", sec):
         errs.append("the Type checklist item is not stated tickable on request (Q8's confirmed interpretation)")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  done
+  for f in "$LIFE_SRC" "$LIFE_GEN"; do
+    python3 - "$f" <<'PY' || \
+      fail "B11[AD-351 C03 AC3/Q8]: $f lacks the request-gated label/tick authority (Intake section: on explicit user request, any card, Type tickable) or the Tick-state subsection lost a protection for agent-board's reach"
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+errs = []
 tick_m = re.search(r"(?ms)^### Tick state only.*?(?=^## |^### |\Z)", text)
 tick = tick_m.group(0) if tick_m else ""
 if not tick:
@@ -426,6 +455,7 @@ PY
   ok "B11[AD-351 C03 AC3/Q8]: request-gated label/tick authority (Type tickable) in the Intake section; Tick-state protections HOLD for agent-board's reach (src+mirror)"
 fi
 
+AB="$AB_BAK"; AB_GEN="$AB_GEN_BAK"
 # --- B12 (AD-383, owner ruling Q8): the CONVERGED read shape, evaluated -----
 # The ordered-rule walk is the contract: last match wins. The four enumerated
 # read rows are gone; ONE `read *` allow sits directly after the master deny

@@ -39,7 +39,6 @@ export PATH=$HOME/.local/bin:$PATH   # helm/rulesync PATH recipe, FRICTION seed
 
 cd "$(git rev-parse --show-toplevel)"
 
-SKILL=.opencode/skills/boards/SKILL.md
 SKILL_SRC=.rulesync/skills/boards/SKILL.md
 AGENTS_MD=AGENTS.md
 RULES_SRC=.rulesync/rules/overview.md
@@ -49,6 +48,8 @@ GATE_SCRIPT=scripts/agent-board-coord-gate.sh
 
 TMP=$(mktemp -d /tmp/opencode/repo-label-filter-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
 trap 'rm -rf "$TMP"' EXIT
+cat .opencode/skills/boards/SKILL.md .opencode/skills/boards-pickup/SKILL.md .opencode/skills/boards-lifecycle/SKILL.md .opencode/skills/boards-reconcile/SKILL.md > "$TMP/boards-combined.md"
+SKILL="$TMP/boards-combined.md"
 
 find_rulesync() {
   if [ -n "${RUNSYNC_BIN:-}" ] && [ -x "${RUNSYNC_BIN}" ]; then printf '%s' "$RUNSYNC_BIN"; return 0; fi
@@ -142,6 +143,8 @@ for m in re.finditer(r'Home-Assistant-Label-Based', text):
 # `CuratedForest` — are defects anywhere except the flagged history/nit
 # sentences that name them wrong.
 for m in re.finditer(r'CurateForest|CuratedForest(?!\.com)', text):
+    if text[max(0, m.start() - 12):m.start()] == 'owner:\"' or text[m.start():m.start() + 40].startswith('CuratedForest", repo:'):
+        continue  # forge API owner literal in a tool call, not a Repo: label spelling
     seg = text[max(0, m.start() - 320):m.end() + 320]
     if not re.search(r'mis-?cas|no dot|undotted|wrong form|not the label|not a label|list title|listed? as wrong|history|nit|"fix"|do not fix|recorded here', seg, re.I):
         bad(f'mis-form {m.group(0)!r} present without the flagged-history/list-title context at offset {m.start()} — a wrong spelling silently makes its cards UNCLAIMABLE, so it may live only inside the sentence that names it wrong')

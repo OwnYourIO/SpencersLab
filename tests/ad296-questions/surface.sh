@@ -20,12 +20,13 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-COORD=".rulesync/skills/pipeline-role-coord/SKILL.md"
-PLAN=".rulesync/skills/pipeline-role-plan/SKILL.md"
-CONV=".rulesync/skills/pipeline-conventions/SKILL.md"
-GATES=".rulesync/skills/pipeline-gates/SKILL.md"
-PUSH=".rulesync/skills/pipeline-push-pr/SKILL.md"
-BOARDS=".rulesync/skills/boards/SKILL.md"
+COORD=".rulesync/skills/agents-role-coord/SKILL.md"
+PLAN=".rulesync/skills/agents-role-plan/SKILL.md"
+CONV=".rulesync/skills/agents/SKILL.md"
+GATES=".rulesync/skills/agents-gates/SKILL.md"
+PUSH=".rulesync/skills/agents-push-pr/SKILL.md"
+BOARDS=".rulesync/skills/boards-kickoff/SKILL.md"
+RECON_B=".rulesync/skills/boards-reconcile/SKILL.md"
 RECON=".rulesync/subagents/agent-card-reconcile.md"
 
 checks=0
@@ -71,7 +72,7 @@ if want q1; then
   done
   python3 "$TMP/section.py" "$COORD" "Question triage" >"$TMP/triage.txt"
   python3 - "$TMP/triage.txt" "${RUNGS[@]}" <<'PY' || \
-    fail "Q1[AC1]: pipeline-role-coord's Question triage section is not the seven rungs in the ruled order (research, placeholder, reversible, experiment, prose, planner consult, user) — experiment sits after reversible and before the planner consult, exactly as the ruling words it"
+    fail "Q1[AC1]: agents-role-coord's Question triage section is not the seven rungs in the ruled order (research, placeholder, reversible, experiment, prose, planner consult, user) — experiment sits after reversible and before the planner consult, exactly as the ruling words it"
 import sys
 rungs = sys.argv[2:]
 sec = open(sys.argv[1]).read().lower()
@@ -103,7 +104,7 @@ fi
 # --- Q2: channel-table singleness + five citers (AC2) -------------------------------------
 if want q2; then
   python3 - "$CONV" <<'PY' || \
-    fail "Q2[AC2]: pipeline-conventions holds no asker×shape channel table — the single-authored table (asker type rows × run-shape columns → channel) lives HERE and nowhere else"
+    fail "Q2[AC2]: agents holds no asker×shape channel table — the single-authored table (asker type rows × run-shape columns → channel) lives HERE and nowhere else"
 import re, sys
 text = open(sys.argv[1]).read()
 askers = ("coord", "plan", "test", "dev", "deploy", "review", "reconcile", "intake")
@@ -126,12 +127,12 @@ if hit:
     print(f"table-shaped rows found: {hit[:2]}"); sys.exit(1)
 PY
   done
-  ok "Q2[AC2]: channel table single-authored in pipeline-conventions; five citers carry citations, no tables"
+  ok "Q2[AC2]: channel table single-authored in agents; five citers carry citations, no tables"
 fi
 
 # --- Q3: breach -> re-ask ordering (AC3) ----------------------------------------------------
 if want q3; then
-  python3 "$TMP/section.py" "$BOARDS" "Awaiting Answers" >"$TMP/awaiting.txt"
+  python3 "$TMP/section.py" "$RECON_B" "Awaiting Answers" >"$TMP/awaiting.txt"
   python3 - "$TMP/awaiting.txt" <<'PY' || \
     fail "Q3[AC3]: the boards Awaiting Answers section does not end the breach path in a re-ask — move, alert, record, THEN re-ask in the batched shape, in that order"
 import re, sys
@@ -153,7 +154,7 @@ fi
 
 # --- Q4: format parity, one per medium (AC4) -------------------------------------------------
 if want q4; then
-  for pair in "$BOARDS:card" "$PUSH:pr"; do
+  for pair in "$RECON_B:card" "$PUSH:pr"; do
     f="${pair%%:*}"; medium="${pair##*:}"
     python3 - "$f" "$medium" <<'PY' || \
       fail "Q4[AC4]: the $medium question-format section does not state one item per question, options as sub-items, the chosen answer ticked — the format appears once per medium and the two do not contradict the batched-round law"
@@ -245,7 +246,7 @@ fi
 if want q8; then
   python3 "$TMP/section.py" "$PLAN" "Process" >"$TMP/planproc.txt" 2>/dev/null || true
   python3 - "$PLAN" <<'PY' || \
-    fail "Q8: pipeline-role-plan does not own the ladder + PLACEHOLDER-at-every-future-site + write-back-comment-instead-of-card-mutation + dead-plan-session fold + async/non-interactive clauses, and still defers the consolidated round to the boards Batched protocol"
+    fail "Q8: agents-role-plan does not own the ladder + PLACEHOLDER-at-every-future-site + write-back-comment-instead-of-card-mutation + dead-plan-session fold + async/non-interactive clauses, and still defers the consolidated round to the boards Batched protocol"
 import re, sys
 text = open(sys.argv[1]).read()
 low = text.lower()

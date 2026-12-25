@@ -2,7 +2,7 @@
 
 Static + offline-exec checks over `containers/wekan-mcp/wekan_mcp/server.py`
 (the tool registry and payload shapes), the MCP catalog docs
-(`skills/wekan-mcp/SKILL.md`, `references/call-shapes.md`), and the
+(`skills/wekan/wekan-mcp/SKILL.md`, `references/call-shapes.md`), and the
 the card runner prompt-hook + the wekan board context collector surfaces that
 consume them. No suite here starts
 a server or touches the network: the live `tools/list` readbacks stay
@@ -44,7 +44,7 @@ Three consequences worth knowing before editing a suite:
   vocabulary ban over the same file. `create-card-position.sh` t12 used to
   require the string `moveCard` in the `create_card` row while
   `skill-surface.sh` t7 forbids every camelCase rules-engine token under
-  `skills/wekan-mcp/` — no wording satisfied both (cf-168 C02 found it). Pin the
+  `skills/wekan/wekan-mcp/` — no wording satisfied both (cf-168 C02 found it). Pin the
   **property** ("the row denies any move-card activity") and let the spelling
   follow the ban; a token pin is a coupling neither suite can see alone.
 
@@ -121,4 +121,4 @@ legs), `preload-folds.sh` 7, `create-list.sh` 6, `skill-surface.sh` 8,
 | `agent-perms/surface.sh` A15 | green (re-verified 2026-12-03) | the board context suite t6 (filename retained) still runs A15 as its own arm and prints a fold-back note when it is green |
 | `agent-board-coord/gate.sh` t17 | green (re-verified 2026-12-03) | the row this table used to carry — "red, warm-location permissions drift, tracked outside cf-106" — is stale: the arm passes at this tree state (twelve coord-family files carry the family contract, committed files line-twinned at the pinned position, all four wrong-form mutants reject) |
 | `agent-board-coord/rulesync-surface.sh` c19 | red — **unmasked, pre-existing, cf-85-owned**; nothing in this folder reddens it | c19 is cf-85's designed red for the single combined `slug` field, and `.rulesync/skills/boards/SKILL.md` still declares "exactly TWO board-level fields (`slug`, `Priority`)". It was neither fixed nor new here: the battery aborted at c8 until this ticket's admit row landed in that same list, so c19 had been **masked**, not absent — HEAD's own copy of the suite fails the identical arm against this tree. The flip is cf-85's own (boards source + mirrors + this arm in one commit, its DECISIONS D5). General lesson for this folder: a first-red abort hides every later designed red, so an arm that reddens the first time a battery reaches it is usually old, not caused |
-| `agent-board-coord/rulesync-surface.sh` c24 | red — **unmasked, pre-existing, cf-106-owned**; nothing in this folder reddens it | c24's `pipeline-role-coord` window arm needs the sole-committer rule and the bounded `code-pr` push (`sole committer` + `ticket branch` + `never main`) inside a 900-character window of that skill's Git section, and cf-140's Git-section rewrite scattered those needles: measured with the suite's own `window.py`, the smallest span that satisfies the arm is **1554** (1500 fails, 1554 passes), so no wording is missing — the window is too tight for the reflowed prose. Pre-existing on two independent proofs: HEAD's copy of the suite fails the same arm against this tree, and C03's reviewer reproduced it at the `fab8d374a` blob. The re-pin belongs to cf-106's window (or to cf-140's rewrite, whichever the owner rules owns the span), never to a cf-168 edit |
+| `agent-board-coord/rulesync-surface.sh` c24 | red — **unmasked, pre-existing, cf-106-owned**; nothing in this folder reddens it | c24's `agents-role-coord` window arm needs the sole-committer rule and the bounded `code-pr` push (`sole committer` + `ticket branch` + `never main`) inside a 900-character window of that skill's Git section, and cf-140's Git-section rewrite scattered those needles: measured with the suite's own `window.py`, the smallest span that satisfies the arm is **1554** (1500 fails, 1554 passes), so no wording is missing — the window is too tight for the reflowed prose. Pre-existing on two independent proofs: HEAD's copy of the suite fails the same arm against this tree, and C03's reviewer reproduced it at the `fab8d374a` blob. The re-pin belongs to cf-106's window (or to cf-140's rewrite, whichever the owner rules owns the span), never to a cf-168 edit |

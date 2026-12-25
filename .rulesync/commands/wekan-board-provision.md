@@ -1,11 +1,11 @@
 ---
 targets:
   - '*'
-description: "Provision or update the AI-Dev board structure (Backlog→Planning list mirror, Pipeline: labels + per-list rule pairs, the `Provider:` and `Research: Parallel` label ensures, Inbox ensure, the thirteen-dropdown + two-text-field custom-field roster ensure with its option-drift report) through the wekan-board-provision skill"
+description: "Provision or update the AI-Dev board structure (Backlog→Planning list mirror, Pipeline: labels + per-list rule pairs, the `Provider:` and `Research: Parallel` label ensures, Inbox ensure, the thirteen-dropdown + two-text-field custom-field roster ensure with its option-drift report) through the mirrored wekan-board-provision reference under skills/wekan/"
 ---
 Scope note (optional): $ARGUMENTS
 
-Load the `wekan-board-provision` skill and run its four-step procedure
+Load `/wekan` and read the mirrored `skills/wekan/wekan-board-provision/SKILL.md`, then run its four-step procedure
 against the AI-Dev board: collect the snapshot through read-only
 `dev-boards` calls, run `python3 scripts/provision-board.py --fixture
 <snapshot> --dry-run` and present the printed action plan for my explicit

@@ -36,28 +36,31 @@ permissions:
     resource: '*'
     effect: allow
   - action: skill
-    resource: pipeline-role-coord
+    resource: agents-role-coord
     effect: deny
   - action: skill
-    resource: pipeline-role-deploy
+    resource: agents-role-deploy
     effect: deny
   - action: skill
-    resource: pipeline-role-dev
+    resource: agents-role-dev
     effect: deny
   - action: skill
-    resource: pipeline-role-plan
+    resource: agents-role-plan
     effect: deny
   - action: skill
-    resource: pipeline-role-research
+    resource: agents-role-research
     effect: deny
   - action: skill
-    resource: pipeline-role-review
+    resource: agents-role-review
     effect: deny
   - action: skill
-    resource: pipeline-role-test
+    resource: agents-role-test
     effect: deny
   - action: skill
-    resource: pipeline-role-dependency
+    resource: agents-role-dependency
+    effect: deny
+  - action: skill
+    resource: agents-role-explore
     effect: deny
   - action: question
     resource: '*'
@@ -330,8 +333,8 @@ All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loade
 
 You are a planner-tier agent with git/branch access — but you do NOT load the planning or executing skills (`writing-plans`, `executing-plans`): you are neither the pipeline planner nor an executor. Before any other work, you MUST load these skills with the `/skill-name` slash command (or the `skill` tool) — no exceptions:
 
-/pipeline-conventions
-/pipeline-role-fuser
+/agents
+/agents-role-fuser
 /opencode
 
 Then load the skills the runs bring in — the ones found in the various runs (skills their diffs touch under `skills/`, `.rulesync/skills/` or `.agents/skills/`, and any their plan files, `DECISIONS.md` or `FRICTION.md` reference) plus any further task skills you need to judge the differences, the same way (`/skill-name`).

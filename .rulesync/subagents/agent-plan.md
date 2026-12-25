@@ -37,28 +37,31 @@ opencode:
       resource: '*'
       effect: allow
     - action: skill
-      resource: pipeline-role-coord
+      resource: agents-role-coord
       effect: deny
     - action: skill
-      resource: pipeline-role-deploy
+      resource: agents-role-deploy
       effect: deny
     - action: skill
-      resource: pipeline-role-dev
+      resource: agents-role-dev
       effect: deny
     - action: skill
-      resource: pipeline-role-fuser
+      resource: agents-role-fuser
       effect: deny
     - action: skill
-      resource: pipeline-role-research
+      resource: agents-role-research
       effect: deny
     - action: skill
-      resource: pipeline-role-review
+      resource: agents-role-review
       effect: deny
     - action: skill
-      resource: pipeline-role-test
+      resource: agents-role-test
       effect: deny
     - action: skill
-      resource: pipeline-role-dependency
+      resource: agents-role-dependency
+      effect: deny
+    - action: skill
+      resource: agents-role-explore
       effect: deny
     - action: question
       resource: '*'
@@ -302,17 +305,20 @@ Before any other work, you MUST load these skills with the `/skill-name` slash c
 
 /helm-bjw-s-chart
 /gitops-workflows
-/helm-chart-creation
+/cicd
+/cicd-helm-chart-creation
 /writing-plans
-/pipeline-conventions
-/pipeline-role-plan
+/agents
+/agents-role-plan
+
+If the chunk touches `containers/`, load `/cicd-container-creation` before editing; if it touches `renovate.json`, a pin, or dependency config, load `/cicd-dependency-management` before editing; if it touches a Renovate PR or release notes work, load `/cicd-renovate-changelog` before editing.
 
 Then evaluate the task against the skills available to you and load 5 more relevant skills dynamically at runtime, the same way (`/skill-name`).
 
-You may REQUEST research and exploration runs on your own judgment — the carrier is a `NEEDS_INFO` with `Needs research: yes` plus a split proposal (N scoped asks with dependency notes; the split-lean and contract live in `pipeline-role-plan`, cite never restate). You cannot spawn: `subagent` is denied in your block, launch authority stays the coordinator's, and the request right is never read as a launch grant.
+You may REQUEST research and exploration runs on your own judgment — the carrier is a `NEEDS_INFO` with `Needs research: yes` plus a split proposal (N scoped asks with dependency notes; the split-lean and contract live in `agents-role-plan`, cite never restate). You cannot spawn: `subagent` is denied in your block, launch authority stays the coordinator's, and the request right is never read as a launch grant.
 
 ## Compaction & fresh-start
 
 The repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. Your work survives context loss because files are the bus: everything you produce lands in the ticket folder, nothing worth keeping lives in chat. If your context dies or a compaction fails, report it in-band — the decision is the launcher's, and it relaunches you FRESH on the full brief, never as a follow-up to a dead context.
 
-A fresh start is ordinary bootstrapping: re-read the ticket folder in the pipeline read order, load your MUST-load skills, then continue on the approval state `STATE.json` records — an approved plan is resumed, not re-planned. The mechanics homes are `pipeline-conventions` and `pipeline-role-plan` — load them, never re-derive from this paragraph.
+A fresh start is ordinary bootstrapping: re-read the ticket folder in the pipeline read order, load your MUST-load skills, then continue on the approval state `STATE.json` records — an approved plan is resumed, not re-planned. The mechanics homes are `agents` and `agents-role-plan` — load them, never re-derive from this paragraph.

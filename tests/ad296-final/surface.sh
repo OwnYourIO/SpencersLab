@@ -196,7 +196,7 @@ if len(defaults) != 9:
 PY
   bases=$(python3 - <<'PY'
 import re
-text = open(".rulesync/skills/pipeline-models/SKILL.md").read()
+text = open(".rulesync/skills/agents-models/SKILL.md").read()
 sec = re.search(r"(?ms)^## Alias table.*?(?=^## |\Z)", text)
 print(len(re.findall(r"^\|\s*`(route:[a-z0-9-]+)`\s*\|", sec.group(0), re.M)) if sec else 0)
 PY

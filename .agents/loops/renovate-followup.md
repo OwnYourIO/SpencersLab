@@ -37,4 +37,4 @@ loopFingerprint; a fingerprint-mismatched task sits loopApproval:
 Scheduler decisions stay human-owned.
 -->
 
-Load the `pipeline-role-dependency` skill and run exactly one nightly walk: list the open renovate PRs through `readonly-forgejo`, read each diff, assess the deployment risk per the skill's walk, and POST the findings on each PR per its comment duty (the changelog ladder included — findings posted on the PR are the deliverable). This is a scheduled run with no coordinator: research/exploration asks ride the RESULT and the card comment, never a spawn. End with the RESULT block per `pipeline-conventions`.
+Load the `agents-role-dependency` skill and run exactly one nightly walk: list the open renovate PRs through `readonly-forgejo`, read each diff, assess the deployment risk per the skill's walk, and POST the findings on each PR per its comment duty (the changelog ladder included — findings posted on the PR are the deliverable). This is a scheduled run with no coordinator: research/exploration asks ride the RESULT and the card comment, never a spawn. End with the RESULT block per `agents`.

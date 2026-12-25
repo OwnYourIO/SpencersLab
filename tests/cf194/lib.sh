@@ -37,10 +37,10 @@ COORD_LOCAL_SRC=".rulesync/subagents/agent-board-coord.md"
 COORD_PR_SRC=".rulesync/subagents/agent-variant-coord.md"
 DEV_PR_SRC=".rulesync/subagents/agent-dev.md"  # AD-296 C03: the single implementer
 DEV_PR_GEN=".opencode/agents/agent-dev.md"
-MODELS_SRC=".rulesync/skills/pipeline-models/SKILL.md"
-MODELS_GEN=".opencode/skills/pipeline-models/SKILL.md"
-KICK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
-KICK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
+MODELS_SRC=".rulesync/skills/agents-models/SKILL.md"
+MODELS_GEN=".opencode/skills/agents-models/SKILL.md"
+KICK_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/agents-kickoff/SKILL.md"
 LOOP_FILE=".agents/loops/card-reconcile.md"
 CONFIGC=".opencode/opencode.jsonc"
 PERMS_SH="tests/agent-perms/surface.sh"
@@ -130,7 +130,7 @@ TMP=$(mktemp -d /tmp/opencode/cf194-XXXXXX) || { echo "harness: mktemp failed" >
 # Hoist rule, applied 2026-12-09: a helper is shared here only where the source
 # relationship ALREADY exists — the ten tests/cf194/*.sh suites source this file,
 # so they get one implementation. The permanent suites that also read the boards
-# skill (tests/boards-deps, dispatcher, cf90-ledger, cf140-forge, pipeline-models,
+# skill (tests/boards-deps, dispatcher, cf90-ledger, cf140-forge, agents-models,
 # agent-board-coord/rulesync-surface, session-origin, wekan-mcp/{board-context,
 # create-card-position,slug-stack}) source nothing and run standalone by design;
 # making them source a per-ticket harness (which also defines ticket-scoped paths

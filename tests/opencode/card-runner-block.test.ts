@@ -747,8 +747,8 @@ describe("ad381: reconciler every-message, board-coord first-prompt-only, degrad
   });
 
   it("the on-demand reference doc exists and the block carries summary rows only (the deepest shapes live in the doc, never the block)", async () => {
-    assert.ok(existsSync("skills/wekan-mcp/references/reconcile-context.md"),
-      "skills/wekan-mcp/references/reconcile-context.md is missing — the on-demand reference doc (C06 task 3) has not landed");
+    assert.ok(existsSync("skills/wekan/wekan-mcp/references/reconcile-context.md"),
+      "skills/wekan/wekan-mcp/references/reconcile-context.md is missing — the on-demand reference doc (C06 task 3) has not landed");
     const o = await makeOnceEnv();
     const { deps } = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
     const h = seam("createPromptHandler")(deps, { enabled: true });
@@ -1103,7 +1103,7 @@ describe("M1: formatBlock migrated arms — stamp-from-input purity, YAML type s
     check(seam("formatBlock")(noKey as any), "formatter degrade");
   });
   it("cross-checks the schema owner (the wekan-mcp skill) carries the same fence tokens and the degrade note bytes", () => {
-    const skill = readFileSync("skills/wekan-mcp/SKILL.md", "utf8");
+    const skill = readFileSync("skills/wekan/wekan-mcp/SKILL.md", "utf8");
     assert.ok(skill.includes("Board context (collected"), "SKILL.md lost the canonical schema header");
     for (const label of ["board_id", "swimlane_id", "custom_fields", "labels"]) {
       assert.ok(skill.includes(label), `SKILL.md schema no longer names the ${label} field`);
@@ -1225,18 +1225,16 @@ describe("M5: resolveMcpUrl migrated arms — named-server match, config fallbac
     // What the guard protects: BEHAVIOUR files must resolve their endpoints at
     // runtime — a behaviour module that learned a host by literal stops
     // degrading when the site moves, and credentials never live in the plugin
-    // (wekan-mcp-ops.md: OIDC disabled on the wekan-mcp deployments). Narrowed
-    // per AD-164 review m5: exactly one site, the board-origin config default
-    // in core.ts (where the forge baseUrl default already lives), may carry the
-    // WeKan URL literal — a config default is configuration, not behaviour.
-    // Every other banned token binds every file, core.ts included.
+    // (wekan-mcp-ops.md: OIDC disabled on the wekan-mcp deployments). AD-478
+    // C09 removed the last sanctioned site literal (the board-origin config
+    // default in core.ts): every banned token now binds every file,
+    // core.ts included — the host comes only from config.
     const dir = ".opencode/plugin/card-runner";
     const banned = ["mcp.dev.scifi.farm", "wekan.spencerslab.com", "WEKAN_TOKEN", "WEKAN_PASSWORD", "Authorization"];
     for (const f of readdirSync(dir).filter((n: string) => n.endsWith(".ts")).sort()) {
       const src = readFileSync(path.join(dir, f), "utf8");
       for (const token of banned) {
-        if (f === "core.ts" && token === "wekan.spencerslab.com") continue;
-        assert.ok(!src.includes(token), `${f} contains ${token} — discovery must resolve at runtime and credentials never live in the plugin; the single sanctioned site literal is the board-origin default in core.ts`);
+        assert.ok(!src.includes(token), `${f} contains ${token} — discovery must resolve at runtime and credentials never live in the plugin; no host literal is sanctioned anywhere in the plugin (AD-478 C09)`);
       }
     }
   });

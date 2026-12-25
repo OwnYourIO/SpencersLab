@@ -77,10 +77,14 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 SERVER="${WEKAN_SERVER:-containers/wekan-mcp/wekan_mcp/server.py}"
-BD_SRC=".rulesync/skills/boards/SKILL.md"
-BD_GEN=".opencode/skills/boards/SKILL.md"
-CALLS="skills/wekan-mcp/references/call-shapes.md"
-SKILL="skills/wekan-mcp/SKILL.md"
+BD_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+BD_GEN=".opencode/skills/boards-kickoff/SKILL.md"
+PICK_SRC=".rulesync/skills/boards-pickup/SKILL.md"
+PICK_GEN=".opencode/skills/boards-pickup/SKILL.md"
+PARENT_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+PARENT_GEN=".opencode/skills/boards-kickoff/SKILL.md"
+CALLS="skills/wekan/wekan-mcp/references/call-shapes.md"
+SKILL="skills/wekan/wekan-mcp/SKILL.md"
 
 checks=0
 FAILED=0
@@ -392,6 +396,9 @@ if want s2; then
     # 3. never drop / never reorder an existing line.
     python3 "$TMP/win.py" --ci "$f" 500 'never drop' 'reorder' \
       || fail "S2[AC1]: $f lost the never-drop / never-reorder sentence — the stack is append-only (AC1, red before C01)"
+  done
+  for f in "$PICK_SRC" "$PICK_GEN"; do
+    [ -f "$f" ] || fail "S2[AC2]: $f missing (harness fault)"
     # 4. the D11 parse rule: newest = the LAST non-empty line.
     grep -qEi 'last non-empty line' "$f" \
       || fail "S2[AC2]: $f's Resume-vs-new-run rule does not name the LAST NON-EMPTY LINE as this run's slug — the multi-line stack parse (D11 as amended by C01; red before C01)"
@@ -594,7 +601,7 @@ print("ok: S5 roster")
 PY
 
 if want s5; then
-  for f in "$BD_SRC" "$BD_GEN"; do
+  for f in "$PARENT_SRC" "$PARENT_GEN"; do
     [ -f "$f" ] || fail "S5[AC6]: $f missing (harness fault)"
     python3 "$TMP/roster.py" "$f" \
       || fail "S5[AC6]: $f violates the D12 carve-out roster contract (reason above; lockstep with the A15 C16 re-pin of the same fence)"
@@ -605,7 +612,7 @@ if want s5; then
   # control means the intended violation, not an unrelated wording gap. The
   # pre-D12 restoration is A15's control fixture verbatim (the same fence
   # proves the same drift shape on both surfaces).
-  python3 - "$BD_SRC" "$TMP/roster-compliant.md" <<'PY'
+  python3 - "$PARENT_SRC" "$TMP/roster-compliant.md" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
 m = re.search(r"(?m)^[-*][ \t]+Custom fields:[^\n]*", text)

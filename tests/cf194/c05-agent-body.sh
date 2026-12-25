@@ -222,7 +222,7 @@ ok "a7: the agent still carries exactly C03's two pipeline rows (no grant rode i
 python3 - "$RECON_SRC" <<'PY' || fail "a8: the MUST-load skill trio or the compaction paragraph moved (C05 leaves both alone)"
 import sys
 text = open(sys.argv[1], encoding="utf-8").read()
-for tok in ("/wekan-mcp", "/boards", "/opencode", "## Compaction & fresh-start", "metadata.pipelineDispatcher"):
+for tok in ("/wekan", "/boards", "/opencode", "## Compaction & fresh-start", "metadata.pipelineDispatcher"):
     assert tok in text, f"{tok} is gone from the agent body"
 PY
 ok "a8: the MUST-load trio, the compaction paragraph and the dispatcher marker bullet all survived"

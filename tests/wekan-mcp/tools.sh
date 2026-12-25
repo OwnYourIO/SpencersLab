@@ -111,8 +111,8 @@ cd "$(git rev-parse --show-toplevel)"
 SERVER="${WEKAN_SERVER:-containers/wekan-mcp/wekan_mcp/server.py}"
 WEKAN_PY="containers/wekan-mcp/wekan_mcp/wekan.py"
 README="containers/wekan-mcp/README.md"
-SKILL_API="skills/wekan-api/SKILL.md"
-CALLS="skills/wekan-mcp/references/call-shapes.md"
+SKILL_API="skills/wekan/wekan-api/SKILL.md"
+CALLS="skills/wekan/wekan-mcp/references/call-shapes.md"
 LOGIN_TESTS="tests/containers/wekan-mcp-login.sh"
 PIN_BASE="${C01_BASE:-5e35ba6da}"
 # One parity implementation for every wekan-mcp suite (claims = doc counts,
@@ -738,14 +738,14 @@ PY
 fi
 
 # --- t11 [AD-296 C14 Q12]: the tier table — each row lists what the gate gives -------
-# The three-tier table in skills/wekan-mcp/SKILL.md: the write tiers carry the
+# The three-tier table in skills/wekan/wekan-mcp/SKILL.md: the write tiers carry the
 # attachment trio (their count claim moves to the derived registry count); the
 # READ-ONLY row answers the two READS and NOT the write verb — a table claiming
 # upload_card_attachment on the read-only row is the FAIL this arm exists to
 # catch. Q12: all tiers carry the tools; the WEKAN_MCP_READ_ONLY gate decides
 # which of them a read-only catalog lists. Designed red until C14 dev lands.
 if want t11; then
-  python3 - skills/wekan-mcp/SKILL.md "$REG_TOTAL" "$REG_READS" "$REG_WRITES" <<'PY' || \
+  python3 - skills/wekan/wekan-mcp/SKILL.md "$REG_TOTAL" "$REG_READS" "$REG_WRITES" <<'PY' || \
     fail "t11[AD-296 C14 Q12]: the SKILL's three-tier table does not carry the attachment fold (regression: the write tiers' count claims follow the derived registry count and name the attachment trio's home; the read-only row answers the two READS and NOT upload_card_attachment — the gate's catalog difference stated, never a table that claims the write verb on the read-only row)"
 import re, sys
 text = open(sys.argv[1], encoding="utf8").read()

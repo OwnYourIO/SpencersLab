@@ -204,7 +204,7 @@ if want s4; then
   for f in "$RDEV" "$RDEV_GEN"; do
     [ -f "$f" ] || fail "S4[AC4]: $f missing"
     python3 - "$f" <<'PY' || \
-      fail "S4[AC4]: role-dev does not carry the folded contract — debug-as-a-mode method section, the folded code git-write census, the never-advance-main habit, push at ask, and NO affirmative load of any pipeline-role-* (cf-106 round-2 law: contract reading, not token grepping)"
+      fail "S4[AC4]: role-dev does not carry the folded contract — debug-as-a-mode method section, the folded code git-write census, the never-advance-main habit, push at ask, and NO affirmative load of any agents-role-* (cf-106 round-2 law: contract reading, not token grepping)"
 import re, sys
 text = open(sys.argv[1]).read()
 low = text.lower()
@@ -218,7 +218,7 @@ if not re.search(r"(?i)push[^.\n]{0,60}ask|ask[^.\n]{0,60}push", low):
     print("push-at-ask posture missing"); sys.exit(1)
 # Affirmative load-line probe (cf-106): a mention is a prohibition when its
 # clause carries a negation; only an affirmative directive breaches.
-for m in re.finditer(r"`?(?:pipeline-conventions|pipeline-role-[a-z-]*)`?", text):
+for m in re.finditer(r"`?(?:agents|agents-role-[a-z-]*)`?", text):
     clause = text[max(0, m.start() - 300):m.start()]
     if not any(n in clause.lower() for n in ("never", "not ", "no ", "avoid", "without", "forbid", "denied", "deny")):
         # A MUST-load list line is affirmative by shape.

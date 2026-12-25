@@ -47,7 +47,7 @@ export async function rewriteCardYaml(env: any, cardId: string, planDir: string,
     const writer = "card-runner (the C12 detection leg)";
     const lines: string[] = [
       "# CARD.yaml — the board card this run holds, rendered from get_card_details",
-      "# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).",
+      "# Schema home: skills/wekan/wekan-mcp/SKILL.md (CARD.yaml schema section).",
       "# Snapshot, never a freeze: the card can change while the run continues, and no",
       "# mid-session refresh can close that gap. Read this for the request text; re-read",
       "# the live card before any board write.",

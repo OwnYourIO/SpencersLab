@@ -41,8 +41,8 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-SRC=".rulesync/skills/pipeline-models/SKILL.md"
-MIRROR=".opencode/skills/pipeline-models/SKILL.md"
+SRC=".rulesync/skills/agents-models/SKILL.md"
+MIRROR=".opencode/skills/agents-models/SKILL.md"
 LOOPR=".agents/loops/card-reconcile.md"
 LOOPW=".agents/loops/pipeline-worker.md"
 # Full-file sha256 captured by the agent-test session on 2026-12-09 (the

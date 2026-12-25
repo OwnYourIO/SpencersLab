@@ -7,13 +7,13 @@
 # deltas), its roster allow-row on ALL SIX coord twins (sources AND
 # generated mirrors, same relative position), alias-pair parsed parity,
 # the permissions.md matrix/drift updates, the AGENTS.md roster currentness,
-# and the EXPLORE.md artifact contract inside pipeline-conventions (file
+# and the EXPLORE.md artifact contract inside agents (file
 # semantics AND the numbered read order, after RESEARCH.md).
 #
 # The agent-perms re-pin (roster-set enumeration arms) and the rulesync
 # regeneration land in C02's DEV commit — doc/parity pins are never red
 # between commits (DECISIONS convention); this file is the designed-red
-# contract for the new surfaces. No new pipeline-role-explore skill exists
+# contract for the new surfaces. No new agents-role-explore skill exists
 # by design (inline role contract until the role grows, plan decision
 # 2026-11-01) — t6 negative-pins its absence so a premature skill dir does
 # not sneak in unapproved.
@@ -23,14 +23,14 @@
 # rows at the pinned relative position] t3[AC2 — alias-pair parsed parity,
 # the same invariant agent-perms A10/A12 guard] t4[AC3 — permissions.md
 # explore row + coord cells + No-git-write sentence + drift history]
-# t5[AC3/AC4 — AGENTS.md roster + rules source + pipeline-conventions
+# t5[AC3/AC4 — AGENTS.md roster + rules source + agents
 # EXPLORE.md in BOTH sections, sources and mirrors] t6[harness honesty —
-# no pipeline-role-explore skill dir; source↔mirror existence pairing].
+# no agents-role-explore skill dir; source↔mirror existence pairing].
 #
 # Red posture: DESIGNED RED until C02 dev lands — verified at authoring
 # 2026-11-01: .rulesync/subagents/agent-explore.md does not exist, no coord
 # twin carries an agent-explore row, AGENTS.md does not name agent-explore,
-# pipeline-conventions carries no EXPLORE.md. Every red names the missing
+# agents carries no EXPLORE.md. Every red names the missing
 # surface. Frontmatter is parsed as YAML and compared as parsed dicts —
 # rulesync re-serializes mirrors, so byte equality is the wrong invariant
 # (agent-perms law).
@@ -39,7 +39,7 @@
 # for the scouts — on main (detection: `git branch --show-current` == main in
 # the scout's own working directory) agent-explore writes NOTHING, even with a
 # feature folder handed, and hands findings back in the RESULT-bearing message;
-# the single home is pipeline-conventions' EXPLORE.md/RESEARCH.md bullets.
+# the single home is agents' EXPLORE.md/RESEARCH.md bullets.
 # DESIGNED RED until C01 dev lands. t1 stays untouched — the permission rows
 # (edit `*` deny + `.agents/plans/**` allow) do NOT move (C01 AC2).
 #
@@ -59,8 +59,8 @@ TWINS_GEN=.opencode/agents
 PERMS=".rulesync/skills/agents-sync/references/permissions.md"
 PERMS_GEN=".opencode/skills/agents-sync/references/permissions.md"
 RULES=".rulesync/rules/overview.md"
-CONV_SRC=".rulesync/skills/pipeline-conventions/SKILL.md"
-CONV_GEN=".opencode/skills/pipeline-conventions/SKILL.md"
+CONV_SRC=".rulesync/skills/agents/SKILL.md"
+CONV_GEN=".opencode/skills/agents/SKILL.md"
 
 checks=0
 FAILED=0
@@ -104,7 +104,7 @@ PY
 if want t1; then
   [ -f "$EXPLORE_SRC" ] \
     || fail "t1[C02 T1]: $EXPLORE_SRC does not exist yet — the agent-explore source is C02's first task (designed red before C02 dev, not a harness fault)"
-  if ! python3 - "$TMP/perms.py" "$EXPLORE_SRC" <<'PY'
+  if ! python3 - "$TMP/perms.py" "$EXPLORE_SRC" .rulesync/skills/agents-role-explore/SKILL.md <<'PY'
 import ast, sys
 sys.path.insert(0, ".")
 ns = {}
@@ -146,16 +146,18 @@ for g in ("git status *", "git log *", "git diff *", "ls *"):
     i = idx("shell", g)
     if i is None or p[i].get("effect") != "allow":
         bad(f"missing read-only shell allow row 'shell {g} allow'")
-# body contract: inline role contract, no separate skill
+# body contract: role contract now lives in agents-role-explore (AD-478 C04)
 b = body(path)
-if "/pipeline-conventions" not in b:
-    bad("body must MUST-load /pipeline-conventions (C02 T1)")
-if "EXPLORE.md" not in b:
-    bad("body must name its deliverable EXPLORE.md next to the plan file")
+if "/agents" not in b or "/agents-role-explore" not in b:
+    bad("body must MUST-load /agents and /agents-role-explore (AD-478 C03/C04)")
+if "EXPLORE.md" not in b and "EXPLORE.md" not in open(sys.argv[3]).read():
+    bad("the scout surface must name its deliverable EXPLORE.md next to the plan file")
 import re as _re
-if not _re.search(r"never load.*pipeline-role-|NEVER load.*pipeline-role-", b, _re.I | _re.S):
-    bad("body must forbid loading other roles' pipeline-role-* contracts (the coordination-law carry-over)")
-print("ok: t1 — agent-explore permission block parsed: plans-only edit, subagent deny, websearch deny, tier grants, question allow, inline contract")
+skill_text = open(sys.argv[3]).read()
+if not (_re.search(r"never load.*agents-role-|NEVER load.*agents-role-", b, _re.I | _re.S)
+        or _re.search(r"never load.*agents-role-|NEVER load.*agents-role-", skill_text, _re.I | _re.S)):
+    bad("the agents-role-explore contract must forbid loading other roles' agents-role-* contracts (the coordination-law carry-over)")
+print("ok: t1 — agent-explore permission block parsed: plans-only edit, subagent deny, websearch deny, tier grants, question allow, agents-role-explore contract")
 PY
   then fail "t1[C02 AC5]: the agent-explore permission-block shape pins failed (reason above)"; fi
   ok "t1[C02 T1]: agent-explore permission block matches the research-minus-websearch contract"
@@ -258,7 +260,7 @@ if want t5; then
   for f in "$CONV_SRC" "$CONV_GEN"; do
     [ -f "$f" ] || fail "t5[harness]: $f missing"
     grep -qF "EXPLORE.md" "$f" \
-      || fail "t5[C02 T6/AC4]: $f never names EXPLORE.md — pipeline-conventions must carry the artifact contract (file semantics AND the numbered read order)"
+      || fail "t5[C02 T6/AC4]: $f never names EXPLORE.md — agents must carry the artifact contract (file semantics AND the numbered read order)"
     python3 - "$f" <<'PY'
 import re, sys
 t = open(sys.argv[1]).read()
@@ -275,40 +277,46 @@ print("ok")
 PY
   done \
     || fail "t5[C02 AC4]: the conventions EXPLORE.md pins failed (reason above)"
-  ok "t5[C02 T5/T6]: AGENTS.md + rules name agent-explore; pipeline-conventions carries EXPLORE.md in both sections (source + mirror)"
+  ok "t5[C02 T5/T6]: AGENTS.md + rules name agent-explore; agents carries EXPLORE.md in both sections (source + mirror)"
 fi
 
-# --- t6: negative — no premature contract skill; regenerate check posture ----------
+# --- t6 [AD-478 C04]: role-explore now exists as flat agents-role-explore
+# The cf-96 inline-contract design is superseded (Q12): the scout contract
+# moves out of the body into the flat agents-role-explore skill, whose
+# only loader is agent-explore. The old absence pin flips to presence.
 if want t6; then
+  [ -d ".rulesync/skills/agents-role-explore" ] \
+    && [ -d ".opencode/skills/agents-role-explore" ] \
+    || fail "t6[AD-478 C04]: agents-role-explore missing (source or mirror) — C04 creates it from the body's ## Role: read-only scout contract (Q12)"
   [ ! -d ".rulesync/skills/pipeline-role-explore" ] \
-    && [ ! -d ".opencode/skills/pipeline-role-explore" ] \
-    || fail "t6[C02 design]: a pipeline-role-explore skill dir exists — the plan ruled the role ships with an INLINE contract (smallest sensible delta); revisit only via a new ticket, not by sneaking a skill in"
-  ok "t6[C02 design]: no pipeline-role-explore skill dir (inline-contract decision intact)"
+    || fail "t6[AD-478 C04]: a pipeline-role-explore skill dir exists — the flat agents-role-explore home is the only one"
+  grep -qE '^\s*/agents-role-explore\s*$' .rulesync/subagents/agent-explore.md \
+    || fail "t6[AD-478 C04]: agent-explore does not MUST-load /agents-role-explore"
+  ok "t6[AD-478 C04]: agents-role-explore exists (source+mirror), agent-explore loads it, no pipeline-role-explore"
 fi
 
 # --- t7 [AD-296 C09]: the EXPLORE.md multi-scout section shape — one home, cited ----
 # C09 lets the coord commission several scouts; the multi-run shape (one file,
-# one section per scout) is stated ONCE in pipeline-conventions' EXPLORE.md
+# one section per scout) is stated ONCE in agents' EXPLORE.md
 # contract (the artifact home t5 pins) and cited by the agent body — parallel
 # writers never collide in a shared file.
 if want t7; then
-  python3 - .rulesync/skills/pipeline-conventions/SKILL.md <<'PY' || fail "t7[AD-296 C09]: pipeline-conventions' EXPLORE.md contract does not carry the multi-scout section shape (one file, one section per scout — the parallel-writer collision law stated once in the artifact's home)"
+  python3 - .rulesync/skills/agents/SKILL.md <<'PY' || fail "t7[AD-296 C09]: agents' EXPLORE.md contract does not carry the multi-scout section shape (one file, one section per scout — the parallel-writer collision law stated once in the artifact's home)"
 import re, sys
 text = open(sys.argv[1]).read()
 m = re.search(r"(?m)^- `EXPLORE\.md`[^\n]*(?:\n(?<!^- )[^\n]+)*", text)
 ok = bool(m) and re.search(r"(?i)one section per scout|section per scout|per-scout section", m.group(0))
 sys.exit(0 if ok else 1)
 PY
-  python3 - "$EXPLORE_SRC" <<'PY' || fail "t7[AD-296 C09]: the agent-explore body does not cite the multi-scout section shape (its launch-message contract must say each run writes ONE named section — cite the conventions home, never restate the shape)"
-import re, sys
-text = open(sys.argv[1]).read()
-ok = re.search(r"(?i)one section|named section|its section", text)
-sys.exit(0 if ok else 1)
-PY
+  # AD-478 C08: the citation may live in the thinned body or in its
+  # agents-role-explore home — either is the scout's contract surface now.
+  grep -qiE 'one section|named section|its section' "$EXPLORE_SRC" \
+    || grep -qiE 'one section|named section|its section' .rulesync/skills/agents-role-explore/SKILL.md \
+    || fail "t7[AD-296 C09]: neither the agent-explore body nor agents-role-explore cites the multi-scout section shape (cite the agents home, never restate the shape)"
   # Control: strip the shape sentence from a conventions copy — the arm must
   # redden on the single-scout-only text.
   rc=0
-  python3 - .rulesync/skills/pipeline-conventions/SKILL.md "$TMP/t7-single.md" <<'PY' || rc=$?
+  python3 - .rulesync/skills/agents/SKILL.md "$TMP/t7-single.md" <<'PY' || rc=$?
 import re, sys
 text = open(sys.argv[1]).read()
 t2 = re.sub(r"(?i)[^\n]*one section per scout[^\n]*", "", text)
@@ -326,14 +334,14 @@ ok = bool(m) and re.search(r"(?i)one section per scout|section per scout|per-sco
 sys.exit(0 if ok else 1)
 PY
   fi
-  ok "t7[AD-296 C09]: the multi-scout section shape lives once in pipeline-conventions' EXPLORE.md contract and the agent body cites it (strip control bites)"
+  ok "t7[AD-296 C09]: the multi-scout section shape lives once in agents' EXPLORE.md contract and the agent body cites it (strip control bites)"
 fi
 
 # --- t8 [AD-386 C01]: the main-checkout write restriction -----------------------
 # The scout's carve-out: when the checkout is the main branch / main worktree
 # (one signal covers both readings — a linked worktree never holds `main`),
 # the scout writes NOTHING and the launching coord persists the findings. The
-# law is single-authored in pipeline-conventions' EXPLORE.md/RESEARCH.md
+# law is single-authored in agents' EXPLORE.md/RESEARCH.md
 # bullets (including the detection sentence, stated once THERE); the agent
 # body carries its own conditional in the deliverable law. DESIGNED RED until
 # C01 dev lands; the strip control proves the arms non-vacuous.
@@ -353,12 +361,17 @@ def ok(b):
 sys.exit(0 if any(ok(b) for b in bullets) else 1)
 PY
   python3 "$TMP/t8conv.py" "$CONV_SRC" \
-    || fail "t8[AD-386 C01 AC1]: pipeline-conventions' EXPLORE.md/RESEARCH.md bullet does not carry the main-checkout carve-out (main + writes-nothing + launcher-persists + the git branch --show-current detection law, stated once in the artifact's home)"
-  python3 - "$EXPLORE_SRC" <<'PY' \
-    || fail "t8[AD-386 C01 AC1]: the agent-explore deliverable law does not carry the conditional (checkout is main => no EXPLORE.md even when a feature folder was handed; findings ride the RESULT-bearing message; self-verify with git branch --show-current)"
+    || fail "t8[AD-386 C01 AC1]: agents' EXPLORE.md/RESEARCH.md bullet does not carry the main-checkout carve-out (main + writes-nothing + launcher-persists + the git branch --show-current detection law, stated once in the artifact's home)"
+  # AD-478 C08: the conditional may live in the thinned body or in its
+  # agents-role-explore home.
+  python3 - "$EXPLORE_SRC" .rulesync/skills/agents-role-explore/SKILL.md <<'PY' \
+    || fail "t8[AD-386 C01 AC1]: neither the agent-explore body nor agents-role-explore carries the conditional (checkout is main => no EXPLORE.md even when a feature folder was handed; findings ride the RESULT-bearing message; self-verify with git branch --show-current)"
 import re, sys
-text = open(sys.argv[1], encoding="utf8").read()
-ok = (re.search(r"(?i)main (branch|worktree|checkout)", text)
+ok = False
+for path in sys.argv[1:]:
+    try: text = open(path, encoding="utf8").read()
+    except OSError: continue
+    ok = ok or (re.search(r"(?i)main (branch|worktree|checkout)", text)
       and "git branch --show-current" in text
       and re.search(r"(?i)in-message|in the (result|message)|result-bearing message|hand.?back|returns? the (section|content)", text)
       and re.search(r"(?i)writes? nothing|does not write|no (EXPLORE|file)|never writ|no write", text))
@@ -380,7 +393,7 @@ PY
     python3 "$TMP/t8conv.py" "$TMP/t8-stripped.md" >/dev/null 2>&1 \
       && fail "t8 control: the detection-law-stripped copy still passes — the single-home arm is vacuous" || true
   fi
-  ok "t8[AD-386 C01]: the main-checkout write restriction lives once in pipeline-conventions (carve-out + detection law) and the agent body carries the conditional (strip control bites)"
+  ok "t8[AD-386 C01]: the main-checkout write restriction lives once in agents (carve-out + detection law) and the agent body carries the conditional (strip control bites)"
 fi
 
 printf 'PASS: agent-explore subagent/wiring checks (%d ok)\n' "$checks"

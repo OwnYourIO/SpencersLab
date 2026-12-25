@@ -18,9 +18,9 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-COORD=".rulesync/skills/pipeline-role-coord/SKILL.md"
-PLAN=".rulesync/skills/pipeline-role-plan/SKILL.md"
-BOARDS=".rulesync/skills/boards/SKILL.md"
+COORD=".rulesync/skills/agents-role-coord/SKILL.md"
+PLAN=".rulesync/skills/agents-role-plan/SKILL.md"
+BOARDS=".rulesync/skills/boards-kickoff/SKILL.md"
 RULES_SRC=".rulesync/rules/overview.md"
 APLAN=".rulesync/subagents/agent-plan.md"
 APLAN_GEN=".opencode/agents/agent-plan.md"
@@ -100,7 +100,7 @@ fi
 # --- F4: writer-overlap prohibition, one home, verbatim (AC4) --------------------------------------
 if want f4; then
   python3 - "$COORD" <<'PY' || \
-    fail "F4[AC4]: pipeline-role-coord no longer carries the writer-overlap prohibition verbatim — the fan-out change must not silently loosen it (one run cannot get two agents writing the tracked files at any budget)"
+    fail "F4[AC4]: agents-role-coord no longer carries the writer-overlap prohibition verbatim — the fan-out change must not silently loosen it (one run cannot get two agents writing the tracked files at any budget)"
 import re, sys
 text = open(sys.argv[1]).read().lower()
 if not re.search(r"writer[- ]overlap|sole committer|one (agent|writer)", text):

@@ -11,7 +11,7 @@
 # moves, because the shipped floor already permits the fallback.
 #
 # AC trace:
-#   w1[C01 AC1] pipeline-kickoff names the absence + carries the copy-runnable
+#   w1[C01 AC1] agents-kickoff names the absence + carries the copy-runnable
 #              fallback recipe inside the Worktree bullet
 #   w2[C01 AC2] all six coord sources AND mirrors keep the five opencode_* rows
 #     [ADDENDUM-REPIN2 era: FOUR variants keep the FOUR surviving naming rows —
@@ -20,7 +20,7 @@
 #              annotation (the generator strips comments from mirrors — see w2)
 #   w3[C01 AC3] the boards Stage map Kickoff row cites the kickoff route (single
 #              cite-site) without restating the command
-#   w4[C01 AC3] pipeline-role-coord step 0 names the route by citation only
+#   w4[C01 AC3] agents-role-coord step 0 names the route by citation only
 #   w5[C01 AC4] permissions.md coord/board-coord cells moved + dated AD-194 drift
 #              entry; generated mirrors honest (rulesync --check where resolvable)
 #
@@ -42,10 +42,10 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-KICK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
-KICK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
+KICK_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/agents-kickoff/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
 BOARD_SRC=".rulesync/skills/boards/SKILL.md"
 BOARD_GEN=".opencode/skills/boards/SKILL.md"
 PERMS=".rulesync/skills/agents-sync/references/permissions.md"
@@ -87,7 +87,7 @@ else
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
-# --- w1: pipeline-kickoff carries the fallback recipe inside the Worktree bullet --
+# --- w1: agents-kickoff carries the fallback recipe inside the Worktree bullet --
 # Span-scoped (not file-wide): the recipe must sit in the bullet that owns the mint,
 # where a kickoff run reads it, and the existing "if worktree_create ever gains
 # native branch minting" degradation sentence must survive next to it.
@@ -147,7 +147,7 @@ if want w1; then
       && grep -qF 'were a host ever again to expose' "$TMP/bullet.txt" \
       || fail "w1[C01 AC1, era re-pin 4be8222de]: $f's Worktree bullet lost the PRIMARY-path degradation pair — it must name worktree_create gone from current hosts AND keep the ever-again-exposed forward-compat clause (the ruling's replacement for the old native-branch-minting sentence); a rewrite that silently drops either turns the git-fallback route back into folklore"
   done
-  ok "w1[C01 AC1, era re-pin]: pipeline-kickoff (source + mirror) names the absent native tool via the PRIMARY degradation pair (gone from current hosts + ever-again-exposed) and carries the copy-runnable detach+mint fallback inside the Worktree bullet"
+  ok "w1[C01 AC1, era re-pin]: agents-kickoff (source + mirror) names the absent native tool via the PRIMARY degradation pair (gone from current hosts + ever-again-exposed) and carries the copy-runnable detach+mint fallback inside the Worktree bullet"
 
   # The command shape is what the floor watches: --detach from HEAD, with no main
   # token in the recipe itself (the deny floor pins `git worktree add * main*`, and
@@ -307,34 +307,34 @@ if want w3; then
     # the kickoff route (single-authority citation), names the mint script
     # and the worktree_create situation (now: retired by ruling), so a board
     # reader learns WHAT the leg runs without the mechanics being restated.
-    python3 "$TMP/needles.py" "$TMP/row.txt" 'pipeline-kickoff' 'kickoff-mint-branch.sh' 'worktree_create' 'retired' \
-      || fail "w3[C01 AC3, Q-D era]: the Kickoff row does not cite the kickoff route with the tool retirement named (want in the one row: pipeline-kickoff, kickoff-mint-branch.sh, worktree_create, and the git fallback) — the mint cell must say the route runs where the build exposes it and the fallback where it does not; red before C01"
+    python3 "$TMP/needles.py" "$TMP/row.txt" 'agents-kickoff' 'kickoff-mint-branch.sh' 'worktree_create' 'retired' \
+      || fail "w3[C01 AC3, Q-D era]: the Kickoff row does not cite the kickoff route with the tool retirement named (want in the one row: agents-kickoff, kickoff-mint-branch.sh, worktree_create, and the git fallback) — the mint cell must say the route runs where the build exposes it and the fallback where it does not; red before C01"
     # The command NAME is now part of the row's sanctioned cite (4be8222de);
     # the mechanics it must NOT carry are the RECIPE SHAPE — detach arguments,
     # path/placeholder operands, the main-avoidance rule — which stay at
-    # pipeline-kickoff alone. Restating the recipe is the drift this arm eats.
+    # agents-kickoff alone. Restating the recipe is the drift this arm eats.
     if grep -qE '<worktree-path>|<base-sha>|--detach +[^,) ]+ +[^,) ]+' "$TMP/row.txt"; then
-      fail "w3[C01 AC3, Q-D era]: the Kickoff row restates the detach RECIPE (operands/placeholders) instead of citing it — the mechanics live in pipeline-kickoff (single-authority law the row itself recites)"
+      fail "w3[C01 AC3, Q-D era]: the Kickoff row restates the detach RECIPE (operands/placeholders) instead of citing it — the mechanics live in agents-kickoff (single-authority law the row itself recites)"
     fi
   done
   ok "w3[C01 AC3, Q-D era]: boards Stage map Kickoff row (source + mirror) cites the kickoff route, names the mint script and the worktree_create retirement, and carries no recipe restatement"
 fi
 
-# --- w4: pipeline-role-coord step 0 cites the route ------------------------------
+# --- w4: agents-role-coord step 0 cites the route ------------------------------
 if want w4; then
   for f in "$RC_SRC" "$RC_GEN"; do
     [ -f "$f" ] || fail "w4[C01 AC3]: $f does not exist"
     python3 "$TMP/bullet.py" "$f" '0. ' "$TMP/step0.txt" \
       || fail "w4[C01 AC3]: $f has no step 0"
-    python3 "$TMP/needles.py" "$TMP/step0.txt" 'pipeline-kickoff' 'kickoff-mint-branch.sh' \
+    python3 "$TMP/needles.py" "$TMP/step0.txt" 'agents-kickoff' 'kickoff-mint-branch.sh' \
       || fail "w4[C01 AC3]: step 0 no longer cites the kickoff mint route"
     python3 "$TMP/needles.py" "$TMP/step0.txt" 'fallback' \
-      || fail "w4[C01 AC3]: step 0 does not name the fallback route (one clause citing pipeline-kickoff is what C01 adds — red before C01)"
+      || fail "w4[C01 AC3]: step 0 does not name the fallback route (one clause citing agents-kickoff is what C01 adds — red before C01)"
     if grep -qF 'git worktree add --detach' "$TMP/step0.txt"; then
       fail "w4[C01 AC3]: step 0 restates the fallback command — kickoff owns the mechanics, the coord cites (never restate)"
     fi
   done
-  ok "w4[C01 AC3]: pipeline-role-coord step 0 (source + mirror) names the fallback route by citation"
+  ok "w4[C01 AC3]: agents-role-coord step 0 (source + mirror) names the fallback route by citation"
 fi
 
 # --- w5: the matrix moved, and the mirrors are honest ----------------------------

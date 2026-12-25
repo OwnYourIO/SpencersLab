@@ -80,7 +80,7 @@
 # read out of server.py (tests/wekan-mcp/registry-parity.py), so the leg asserts
 # doc↔registry parity instead of a third hard-coded number and cannot be reddened
 # by a sanctioned +1 that docs followed. Its red at this tree is real:
-# skills/wekan-api/SKILL.md still calls the surface "38-tool" (C07's AC6 gap).
+# skills/wekan/wekan-api/SKILL.md still calls the surface "38-tool" (C07's AC6 gap).
 #
 # cf-106 C06 test round (2026-11-04, agent-test; reviewer N1 + N2): t11's raise
 # ban was blanket (any Raise in preload_board), which over-implemented AC3 and is
@@ -128,9 +128,9 @@ cd "$(git rev-parse --show-toplevel)"
 SERVER="${WEKAN_SERVER:-containers/wekan-mcp/wekan_mcp/server.py}"
 WEKAN_PY="containers/wekan-mcp/wekan_mcp/wekan.py"
 README="containers/wekan-mcp/README.md"
-SKILL_MCP="skills/wekan-mcp/SKILL.md"
-SHAPES="skills/wekan-mcp/references/call-shapes.md"
-SKILL_API="skills/wekan-api/SKILL.md"
+SKILL_MCP="skills/wekan/wekan-mcp/SKILL.md"
+SHAPES="skills/wekan/wekan-mcp/references/call-shapes.md"
+SKILL_API="skills/wekan/wekan-api/SKILL.md"
 PIN_BASE="${CF96_BASE:-$(git merge-base main HEAD)}"
 PARITY="tests/wekan-mcp/registry-parity.py"
 # Hoisted above t2 (cf-123 R2): the t2 checker runs over fabricated copies here,

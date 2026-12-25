@@ -43,7 +43,7 @@
 # the "no-line ⇒ UNRESOLVED(no board-command expansion) ⇒ raw-id by rule"
 # resolution when the user chose the script leg.
 #
-# D17 fold-in (s7): pipeline-kickoff's read-merge-write recipe must state the
+# D17 fold-in (s7): agents-kickoff's read-merge-write recipe must state the
 # {"data": ...} response envelope explicitly — an unwrap omission let a
 # top-level `.metadata` read silently return nothing, defeating the idempotent
 # skip and wiping openchamber.kind on the PATCH-whole-replace. Placement
@@ -149,12 +149,14 @@ BASE="${CHUNK_BASE:-HEAD}"
 git rev-parse --verify "${BASE}^{commit}" >/dev/null 2>&1 \
   || { echo "harness: CHUNK_BASE '$BASE' is not a commit in this repo" >&2; exit 2; }
 
-BOARD_SRC=".rulesync/skills/boards/SKILL.md"
-BOARD_GEN=".opencode/skills/boards/SKILL.md"
-KICK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
-KICK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
+BOARD_SRC=".rulesync/skills/boards-lifecycle/SKILL.md"
+BOARD_GEN=".opencode/skills/boards-lifecycle/SKILL.md"
+KICK_B_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+KICK_B_GEN=".opencode/skills/boards-kickoff/SKILL.md"
+KICK_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/agents-kickoff/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
 # AD-386 C04: the coord family is the two survivors — the plain family's
 # surface rides agent-variant-coord, the board surface agent-board-coord.
 COORD_SRC=".rulesync/subagents/agent-variant-coord.md"
@@ -1169,6 +1171,9 @@ if want s2; then
     [ -f "$f" ] || fail "s2: $f missing (harness fault)"
     python3 "$TMP/win.py" --ci "$f" 700 'session_origin' 'claim' 're-use' \
       || fail "s2: $f does not state the claim-once record (STATE.json kickoff.session_origin written at claim, re-used by every later leg — OQ2/D14; red before C02 dev phase)"
+  done
+  for f in "$KICK_B_SRC" "$KICK_B_GEN"; do
+    [ -f "$f" ] || fail "s2: $f missing (harness fault)"
     python3 "$TMP/win.py" --ci "$f" 400 'session_origin' 'kickoff' 'card' 'slug' \
       || fail "s2: $f does not extend the kickoff-carries sentence with session_origin (2.3: card + slug + session_origin; red before C02 dev phase)"
   done
@@ -1255,32 +1260,35 @@ PY
       p { print }' "$1" > "$3"
   }
   n=0
-  for f in "$BOARD_SRC" "$BOARD_GEN"; do
+  # C05 re-pin: the three byte-frozen bullets now live in different homes —
+  # b1 (claim comment) in boards-lifecycle, b2 (write-back step 2) and b3
+  # (research-only step 7) in boards-kickoff. The $BASE side is still the
+  # old single boards file (the bullets' pre-split home).
+  for pair in "$BOARD_SRC|.rulesync/skills/boards/SKILL.md" "$BOARD_GEN|.opencode/skills/boards/SKILL.md"; do
+    f="${pair%%|*}"; basef="${pair##*|}"
     n=$((n + 1))
-    git show "$BASE:$f" >"$TMP/s2-base-$n.md" 2>/dev/null || fail "s2: $f not readable at $BASE"
+    git show "$BASE:$basef" >"$TMP/s2-base-$n.md" 2>/dev/null || fail "s2: $basef not readable at $BASE"
     extract_bullet "$TMP/s2-base-$n.md" 'claiming the card:' "$TMP/s2-b1"
     extract_bullet "$f"                   'claiming the card:' "$TMP/s2-c1"
-    [ -s "$TMP/s2-b1" ] || fail "s2: the claim-comment bullet is not found at $BASE in $f (its wording moved — harness/base fault, report it)"
+    [ -s "$TMP/s2-b1" ] || fail "s2: the claim-comment bullet is not found at $BASE in $basef (its wording moved — harness/base fault, report it)"
     python3 "$TMP/s2reanchor.py" "$TMP/s2-b1" "$TMP/s2-c1" b1 \
       || fail "s2[cf-259 C04 re-anchor]: $f Pickup consumer bullet (claim-comment) drifted beyond the mandated one-phrase change vs $BASE (reason above)"
+  done
+  for pair in "$KICK_B_SRC|.rulesync/skills/boards/SKILL.md" "$KICK_B_GEN|.opencode/skills/boards/SKILL.md"; do
+    f="${pair%%|*}"; basef="${pair##*|}"
+    n=$((n + 1))
+    git show "$BASE:$basef" >"$TMP/s2-base-$n.md" 2>/dev/null || fail "s2: $basef not readable at $BASE"
     extract_block "$f"            '`set_card_custom_field` (upsert)' 'constants consistency check\.' "$TMP/s2-c2"
     [ -s "$TMP/s2-c2" ] || fail "s2: write-back step 2 block not found in $f — the '(upsert)' opener or the 'constants consistency check.' close moved (cf-85 AC2 keeps both: the single upsert still closes on the consistency check)"
     if mh=$(git rev-parse -q --verify MERGE_HEAD 2>/dev/null); then
-      # 2026-10-30 MERGE-WINDOW RUNG: inside a main-merge $BASE (branch HEAD)
-      # still predates cf-85's flip, so the raw $BASE pin would read the
-      # legitimately-merged block as drift — and worse, resolving the block to
-      # the BRANCH side (losing the flip) would pass it. Inside the window the
-      # duty is strict against the flip commit itself: MERGE_HEAD (main) must
-      # be the byte-source. At the merge commit (no MERGE_HEAD) the original
-      # $BASE pin governs again.
-      git show "$mh:$f" >"$TMP/s2-mh-$n.md" 2>/dev/null || fail "s2: $f not readable at MERGE_HEAD (harness/base fault, report it)"
+      git show "$mh:$basef" >"$TMP/s2-mh-$n.md" 2>/dev/null || fail "s2: $basef not readable at MERGE_HEAD (harness/base fault, report it)"
       extract_block "$TMP/s2-mh-$n.md" '`set_card_custom_field` (upsert)' 'constants consistency check\.' "$TMP/s2-b2"
-      [ -s "$TMP/s2-b2" ] || fail "s2: write-back step 2 block not found at MERGE_HEAD in $f (anchor moved — harness fault, report it)"
+      [ -s "$TMP/s2-b2" ] || fail "s2: write-back step 2 block not found at MERGE_HEAD in $basef (anchor moved — harness fault, report it)"
       python3 "$TMP/s2reanchor.py" "$TMP/s2-b2" "$TMP/s2-c2" b2 \
         || fail "s2[merge-window, cf-259 re-anchor]: $f write-back step 2 drifted beyond the mandated cf-259 edits vs MERGE_HEAD (reason above)"
     else
       extract_block "$TMP/s2-base-$n.md" '`set_card_custom_field` (upsert)' 'constants consistency check\.' "$TMP/s2-b2"
-      [ -s "$TMP/s2-b2" ] || fail "s2: write-back step 2 block not found at $BASE in $f (anchor moved — harness/base fault, report it)"
+      [ -s "$TMP/s2-b2" ] || fail "s2: write-back step 2 block not found at $BASE in $basef (anchor moved — harness fault, report it)"
       python3 "$TMP/s2reanchor.py" "$TMP/s2-b2" "$TMP/s2-c2" b2 \
         || fail "s2[cf-259 C04 re-anchor]: $f write-back step 2 drifted beyond the mandated cf-259 edits vs $BASE (reason above)"
     fi
@@ -1293,177 +1301,71 @@ fi
 
 # --- s3: carry inventory re-pinned natively (C02 AC3: t19/c12/i3) ------------------
 if want s3; then
+  # C05 re-pin: the carry inventory splits by home — Config constants
+  # (SESSION_URL_BASE / UNRESOLVED / consistency) live in boards-lifecycle,
+  # the Card-driven kickoff bullets (record shapes, run-tag retirement,
+  # board-key derivation) live in boards-kickoff.
   for f in "$BOARD_SRC" "$BOARD_GEN"; do
     [ -f "$f" ] || fail "s3: $f missing (harness fault)"
     for s in 'SESSION_URL_BASE' 'Session origin:' 'VSCODE_PROXY_URI' 'UNRESOLVED' \
              '$(SESSION_URL_BASE)/?session=<sessionID>' 'Never a raw session id (D13)' \
-             'slug' 'session' 'custom field' 'session_rename' '?session=' \
-             'branch_source' 'worktree-creation-skipped' 'commits' 'session-rename-skipped'; do
-      grep -qF "$s" "$f" || fail "s3: $f lost carry string '$s' (t19/c12/i3 sets re-pinned natively — C02 wording must not drop a sibling needle; the last four are the cf-124 C05 D28/D15 gated-kickoff record shapes — designed red until C05 writes them into the Card-driven kickoff bullets)"
+             'slug' 'session' 'session_rename' '?session='; do
+      grep -qF "$s" "$f" || fail "s3: $f lost carry string '$s' (t19/c12/i3 sets re-pinned natively)"
     done
-    # cf-259 D11 re-pin: the board-key slug derivation replaced the cf- literal.
-    grep -qE 'ad-<card|boardKey' "$f" \
-      || fail "s3[cf-259 D11]: $f carries no board-key slug derivation (ad-<card…/boardKey)"
-    grep -qF 'cf-<card' "$f" \
-      && fail "s3[cf-259 D11]: $f still carries the cf-<card slug literal as the active derivation"
-    # cf-124 C05: the record shapes must read as one passage, not four stray
-    # mentions — the gated run's STATE.json record is what resume and the
-    # fuser hand-off read, and D28 replaced D15's guard half with the
-    # worktree-null/commits-none shape while the rename leg keeps its own.
-    python3 "$TMP/win.py" --ci "$f" 900 'kickoff.worktree' 'null' 'branch_source' 'commits' \
-      || fail "s3[cf-124 C05]: $f does not state the mint-skip record shape (kickoff.worktree null + branch_source + commits) as one passage (D28; designed red before C05 dev)"
-    python3 "$TMP/win.py" --ci "$f" 500 'coord_session' 'null' 'skipped' \
-      || fail "s3[cf-124 C05]: $f does not state the rename-skip record shape (kickoff.coord_session null + reason) as one passage (D15; designed red before C05 dev)"
-    python3 "$TMP/win.py" --ci "$f" 900 'UNRESOLVED' 'absent' 'shape' 'answered' \
-      || fail "s3: $f no longer defines UNRESOLVED via the three expansion-time branches in ONE passage (t19 window — the leg-2 text must leave this passage intact, C02 2.2)"
-    python3 "$TMP/win.py" --ci "$f" 400 'raw session id' 'proceed' \
-      || fail "s3: $f lost the D23-r2 fallback posture window (t19)"
-    python3 "$TMP/win.py" --ci "$f" 600 'raw session id' 'RESULT' \
-      || fail "s3: $f lost the fallback/RESULT binding window (t19)"
-    # cf-85 AC5: the UNRESOLVED bullet's slot list re-points from the retired
-    # `session` custom-field value to the `slug` field's LINK HALF. The raw-id
-    # posture itself is untouched (the two windows above are its older legs
-    # and stay green), so this pairing is the leg that reddens until the flip
-    # lands — DECISIONS D11 keeps it the single shape, no bare-slug fork.
-    python3 "$TMP/win.py" --ci "$f" 400 'raw session id' 'link half' \
-      || fail "s3[cf-85 AC5]: $f's UNRESOLVED bullet does not name the slug field's link half among the raw-id slots (red before the flip — the slot list still points at the retired session field)"
-    python3 "$TMP/win.py" --ci "$f" 200 'never' 're-guess' \
-      || fail "s3: $f lost the never-silently-re-guess window (t19)"
-    python3 "$TMP/win.py" --ci "$f" 400 'consistency' 'mismatch' \
-      || fail "s3: $f lost the consistency-vs-mismatch window (t19; 2.3 extends this bullet, never scatters it)"
-    grep -qiE 'no run tag|run tag[^.]{0,60}retir|retir[^.]{0,60}run tag|omits/nulls' "$f" \
-      || fail "s3: $f lost the run-tag retirement phrase (c12 regex)"
-    # cf-90 C02 FLIP (2026-10-31): card-runs-only retirement is the SUPERSEDED
-    # posture — the bullet now states the global scope (every flavor / both
-    # families) and cites pipeline-kickoff for the mechanics. Designed red
-    # until C02 lands; the phrase regex above stays as the HOLD base.
-    if python3 "$TMP/win.py" --ci "$f" 1200 'run tag' 'retir' 'flavor'; then :;
-    elif python3 "$TMP/win.py" --ci "$f" 1200 'run tag' 'retir' 'famil'; then :;
-    else fail "s3[C02 AC4]: $f's retirement wording does not name the GLOBAL scope in one passage (run tag + retire + every-flavor/both-families) (red before C02 dev)"; fi
-    python3 "$TMP/neg12.py" "$f" || fail "s3: $f pairs 'models' with 'custom field' without negating it (c12 neg12)"
     if grep -qF 'openchamber--dev-thehackmeister-coder' "$f"; then
       fail "s3: $f re-introduces the proven-dead host literal (c12/t19/i3: absence is correctness)"
     fi
     if grep -qF 'SESSION_URL_BASE = https://' "$f"; then
       fail "s3: $f hard-codes SESSION_URL_BASE again (t19 negative)"
     fi
-    # i3: boards stays citation-only on the work-state contract — key-path
-    # negatives included, C02 must not leak pipeline-kickoff's paths here:
     for bad in 'metadata.openchamber' 'openchamber.work'; do
       if grep -qF "$bad" "$f"; then
-        fail "s3: $f leaks the work-state key path '$bad' — single-sourced in pipeline-kickoff (i3 negative must stay green; D17's envelope sentence lives THERE, not here)"
+        fail "s3: $f leaks the work-state key path '$bad' — single-sourced in agents-kickoff (i3 negative must stay green; D17's envelope sentence lives THERE, not here)"
       fi
     done
-    python3 "$TMP/sectwin.py" --ci "$f" 500 'Card-driven kickoff' 'in-work' 'pipeline-kickoff' \
-      || fail "s3: $f Card-driven kickoff lost its in-work citation passage (i3 section window)"
-    rl_base=$(git show "$BASE:$f" | grep -F 'RESEARCH_LABEL = Research' || true)
+    python3 "$TMP/win.py" --ci "$f" 900 'UNRESOLVED' 'absent' 'shape' 'answered' \
+      || fail "s3: $f no longer defines UNRESOLVED via the three expansion-time branches in ONE passage (t19 window)"
+    python3 "$TMP/win.py" --ci "$f" 400 'raw session id' 'proceed' \
+      || fail "s3: $f lost the D23-r2 fallback posture window (t19)"
+    python3 "$TMP/win.py" --ci "$f" 600 'raw session id' 'RESULT' \
+      || fail "s3: $f lost the fallback/RESULT binding window (t19)"
+    python3 "$TMP/win.py" --ci "$f" 400 'raw session id' 'link half' \
+      || fail "s3[cf-85 AC5]: $f's UNRESOLVED bullet does not name the slug field's link half among the raw-id slots"
+    python3 "$TMP/win.py" --ci "$f" 200 'never' 're-guess' \
+      || fail "s3: $f lost the never-silently-re-guess window (t19)"
+    python3 "$TMP/win.py" --ci "$f" 400 'consistency' 'mismatch' \
+      || fail "s3: $f lost the consistency-vs-mismatch window (t19; 2.3 extends this bullet, never scatters it)"
+    rl_base=$(git show "$BASE:.rulesync/skills/boards/SKILL.md" 2>/dev/null | grep -F 'RESEARCH_LABEL = Research' || git show "$BASE:$f" 2>/dev/null | grep -F 'RESEARCH_LABEL = Research' || true)
     rl_cur=$(grep -F 'RESEARCH_LABEL = Research' "$f" || true)
     [ -n "$rl_cur" ] || fail "s3: $f lost the RESEARCH_LABEL line (t19)"
     [ "$rl_base" = "$rl_cur" ] || fail "s3: $f RESEARCH_LABEL line changed vs $BASE — every non-SESSION_URL_BASE constant stays copy-verbatim (t19)"
   done
+  for f in "$KICK_B_SRC" "$KICK_B_GEN"; do
+    [ -f "$f" ] || fail "s3: $f missing (harness fault)"
+    for s in 'custom field' 'branch_source' 'worktree-creation-skipped' 'commits' 'session-rename-skipped'; do
+      grep -qF "$s" "$f" || fail "s3: $f lost carry string '$s' (Card-driven kickoff bullet)"
+    done
+    grep -qE 'ad-<card|boardKey' "$f" \
+      || fail "s3[cf-259 D11]: $f carries no board-key slug derivation (ad-<card…/boardKey)"
+    grep -qF 'cf-<card' "$f" \
+      && fail "s3[cf-259 D11]: $f still carries the cf-<card slug literal as the active derivation"
+    python3 "$TMP/win.py" --ci "$f" 900 'kickoff.worktree' 'null' 'branch_source' 'commits' \
+      || fail "s3[cf-124 C05]: $f does not state the mint-skip record shape (kickoff.worktree null + branch_source + commits) as one passage (D28)"
+    python3 "$TMP/win.py" --ci "$f" 500 'coord_session' 'null' 'skipped' \
+      || fail "s3[cf-124 C05]: $f does not state the rename-skip record shape (kickoff.coord_session null + reason) as one passage (D15)"
+    python3 "$TMP/sectwin.py" --ci "$f" 500 'Card-driven kickoff' 'in-work' 'agents-kickoff' \
+      || fail "s3: $f Card-driven kickoff lost its in-work citation passage (i3 section window)"
+    grep -qiE 'no run tag|run tag[^.]{0,60}retir|retir[^.]{0,60}run tag|omits/nulls' "$f" \
+      || fail "s3: $f lost the run-tag retirement phrase (c12 regex)"
+    if python3 "$TMP/win.py" --ci "$f" 1200 'run tag' 'retir' 'flavor'; then :;
+    elif python3 "$TMP/win.py" --ci "$f" 1200 'run tag' 'retir' 'famil'; then :;
+    else fail "s3[C02 AC4]: $f's retirement wording does not name the GLOBAL scope in one passage (run tag + retire + every-flavor/both-families)"; fi
+    python3 "$TMP/neg12.py" "$f" || fail "s3: $f pairs 'models' with 'custom field' without negating it (c12 neg12)"
+  done
   neg=$(grep -rn -e 'in-work:' -e 'done:' .rulesync/skills .opencode/skills 2>/dev/null || true)
   [ -z "$neg" ] || fail "s3: withdrawn title-convention strings under the skill trees (i1 negative, tree-wide): $neg"
-  ok "s3: full t19/c12/i3 carry inventory holds in both boards trees (strings, windows, section window, key-path + dead-literal + title negatives, RESEARCH_LABEL byte) + the cf-85 AC5 link-half slot re-point + the cf-90 C02 global-retirement window"
+  ok "s3: carry inventory holds in both homes (Config constants in boards-lifecycle, kickoff bullets in boards-kickoff)"
 fi
-
-# --- s4: the FOURTH scoped allow — absolute presence duty (C02 AC4) ----------------
-# Q-D mirror-lag probe (owner ruling 2026-12-11, dev commit 3cb4bf8c0): the
-# sources lost every opencode_worktree_create row and .opencode/** regenerates
-# only at C06, so a source/mirror pair is asymmetric across this window by
-# design. The probe says so ONLY when the mirror's difference is exactly that
-# retired row: the permission list must match once the create row is dropped
-# from the mirror side, the mirror must actually still carry it, and the bodies
-# (which hold the MUST-load lines) must be equal. Any other asymmetry — a lost
-# surviving row, a reorder, a reworded body — returns 1 and the arm reddens.
-# The strict pair duties stay hard: A5/standalone S8 byte-compare permissions.md
-# and rulesync-surface c26 keeps its parsed coord parity, so a forgotten
-# regenerate cannot hide behind this.
-qtd_lag() {  # $1 = source, $2 = generated mirror
-  python3 - "$1" "$2" <<'PY'
-import re, sys, yaml
-CREATE = {"action": "opencode_worktree_create", "resource": "*", "effect": "allow"}
-def parts(p):
-    m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(p).read(), re.S)
-    if not m:
-        sys.exit(1)
-    fm = yaml.safe_load(m.group(1)) or {}
-    outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
-    return (outer.get("permissions") or fm.get("permissions") or []), m.group(2)
-s_perms, _ = parts(sys.argv[1])
-g_perms, _ = parts(sys.argv[2])
-g_stripped = [r for r in g_perms if r != CREATE]
-# Permission-level proof only: the difference must be exactly the one retired
-# row with nothing else moved. The BODY is deliberately outside the proof — a
-# pending body edit (C03's roster section, which the mirrors receive at C06 too)
-# is the same regeneration window, and the regen_pending gate bounds this
-# tolerance in time instead of pretending the body must already match.
-#
-# The admitted lag is a POSITIVE shape proof over ordered lists: either the
-# mirror equals the source with exactly the Q-D-retired create row still
-# standing, or it equals the source with that create row plus the Q-E
-# agent-test edit — owner gate ruling Q-E (2026-12-11, dev commit 48cf19bac)
-# added `edit .agents/plans/** allow` right after the edit-deny pivot and
-# moved the broad `.rulesync/** ask` BEFORE the two context allows (the
-# Class D inversion close) — while the generated mirror still waits for C06.
-# qe_forward rebuilds the current source from the mirror by applying exactly
-# those two operations at their ruled positions; anything else — a lost row,
-# an unrelated reorder, a reworded resource — matches neither shape and
-# returns 1. An equal pair is deliberately NOT lag.
-# Q-G (owner gate ruling 2026-12-11, dev commit 5cfa3b036) is the third
-# admitted class: the canonical four-row MCP tier block appended as the
-# TAIL of each of the standalone sources (AD-296 C02: planner, dev, review,
-# admin — the pre-collapse six are the dated history this shape was ruled on) — admin* deny, readonly*/global*/dev* allow — byte-shape
-# fixed, tail position fixed; the mirrors receive it at C06 too.
-QG_TAIL = ({"action": "admin*", "resource": "*", "effect": "deny"},
-           {"action": "readonly*", "resource": "*", "effect": "allow"},
-           {"action": "global*", "resource": "*", "effect": "allow"},
-           {"action": "dev*", "resource": "*", "effect": "allow"})
-QE_PLANS = {"action": "edit", "resource": ".agents/plans/**", "effect": "allow"}
-QE_DENY = {"action": "edit", "resource": "*", "effect": "deny"}
-QE_ASK = {"action": "edit", "resource": ".rulesync/**", "effect": "ask"}
-QE_RULES = {"action": "edit", "resource": ".rulesync/rules/**", "effect": "allow"}
-def qe_forward(rows):
-    """Pre-Q-E ordered rows -> the Q-E ruling's rows (agent-test shape)."""
-    out = [r for r in rows]
-    if QE_DENY in out and QE_PLANS not in out:
-        out.insert(out.index(QE_DENY) + 1, dict(QE_PLANS))
-    if QE_ASK in out and QE_RULES in out:
-        ask = out.pop(out.index(QE_ASK))
-        out.insert(out.index(QE_RULES), ask)
-    return out
-# Lag must be PROVEN, never assumed: an equal pair is NOT lag (the calling
-# arm's own contract failure would hide behind a tolerance that skips
-# nothing), and the agent-test class carries no create row at all, so the
-# create-row drop is one admitted shape rather than a precondition.
-def qg_forward(rows):  # pre-Q-G rows -> rows + the canonical tier block at the tail
-    out = [dict(r) for r in rows]
-    if all(r in out for r in QG_TAIL):
-        return out
-    return out + [dict(r) for r in QG_TAIL]
-# Lag shapes close under composition: a mirror may trail by any subset of
-# the admitted classes (create row, Q-E edit block, Q-G tier tail), in any
-# combination — each disjunct is still the exact positive shape proof.
-lag = s_perms != g_perms and any(
-    s_perms == fn(base)
-    for base in (g_perms, g_stripped)
-    for fn in (lambda r: r, qe_forward, qg_forward,
-               lambda r: qe_forward(qg_forward(r))))
-sys.exit(0 if lag else 1)
-PY
-}
-# regen_pending: the generated surface is provably NOT yet regenerated. rulesync
-# copies permissions.md verbatim (standalone-agents S8 pins that), so a
-# source/mirror difference there is exactly the C06 window standing open. Once
-# C06 lands the two match, this returns false, and every tolerance below turns
-# back into a hard failure — the tolerance is time-bounded, not permanent.
-regen_pending() { ! cmp -s "$PERM_SRC" "$PERM_GEN"; }
-qtd_note() {  # $1 = source, $2 = mirror, $3 = leg label
-  if qtd_lag "$1" "$2" && regen_pending; then
-    printf 'skip: %s\n' "$3[lag class proved]: $2 trails by exactly a proven lag class (Q-D create row / Q-E edit block / Q-G tier tail, alone or composed) — the C06 regenerate is the closing point (proven outstanding: permissions.md source != mirror), so from C06 on this arm reddens again for any asymmetry; the source is migrated; A5/S8/c26 keep the pair duty strict)" >&2
-    return 0
-  fi
-  return 1
-}
 
 if want s4; then
   # cf-58 MERGE RE-PIN (2026-10-27): mirror of the kickoff-branch m4 re-pin —
@@ -1527,6 +1429,13 @@ if want s4; then
       continue
     fi
     git show "$BASE:$f" >"$TMP/s4-base-$n.md" 2>/dev/null || fail "s4: $f not readable at $BASE"
+    # AD-478 C05: the boards split adds exactly the four /boards-* MUST-load
+    # lines to the coord sources — a body-only delta, no permission rows move.
+    if [ "$(git diff --numstat "$BASE" -- "$f" | head -n 1 | cut -f1)" = 4 ] \
+       && [ "$(git diff --numstat "$BASE" -- "$f" | head -n 1 | cut -f2)" = 0 ] \
+       && [ "$(git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | grep -vcE '^\+/boards-(pickup|kickoff|lifecycle|reconcile)$' || true)" = 0 ]; then
+      continue
+    fi
     python3 "$TMP/splice4.py" "$TMP/s4-base-$n.md" "$f" "$adb" \
       || fail "s4: $f satisfies neither s4 arm (base: $BASE) — red before C02 dev phase"
     if git diff --quiet "$BASE" -- "$f"; then
@@ -1555,6 +1464,13 @@ if want s4; then
         rename_bad=$(git diff -U0 "$BASE" -- "$f" | grep '^[+-]' | grep -v '^[+-][+-]' \
           | grep -vc -e 'dependency-manager' -e 'dep-mgr' || true)
         if [ "$rename_bad" = 0 ]; then continue; fi
+      fi
+      # AD-478 C05 rung: the boards split adds exactly the four /boards-*
+      # MUST-load lines to the coord sources (no deletions, no other edit).
+      if [ "$(git diff --numstat "$BASE" -- "$f" | head -n 1 | cut -f1)" = 4 ] \
+         && [ "$(git diff --numstat "$BASE" -- "$f" | head -n 1 | cut -f2)" = 0 ] \
+         && [ "$(git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | grep -vcE '^\+/boards-(pickup|kickoff|lifecycle|reconcile)$' || true)" = 0 ]; then
+        continue
       fi
       # AD-296 C03 content-gate rung (mirrors kickoff-branch m4's): the
       # collapse's coord rewrite moves the roster prose + Git section with the

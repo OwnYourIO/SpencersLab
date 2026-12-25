@@ -32,28 +32,31 @@ permissions:
     resource: '*'
     effect: allow
   - action: skill
-    resource: pipeline-role-coord
+    resource: agents-role-coord
     effect: deny
   - action: skill
-    resource: pipeline-role-deploy
+    resource: agents-role-deploy
     effect: deny
   - action: skill
-    resource: pipeline-role-dev
+    resource: agents-role-dev
     effect: deny
   - action: skill
-    resource: pipeline-role-fuser
+    resource: agents-role-fuser
     effect: deny
   - action: skill
-    resource: pipeline-role-plan
+    resource: agents-role-plan
     effect: deny
   - action: skill
-    resource: pipeline-role-research
+    resource: agents-role-research
     effect: deny
   - action: skill
-    resource: pipeline-role-review
+    resource: agents-role-review
     effect: deny
   - action: skill
-    resource: pipeline-role-dependency
+    resource: agents-role-dependency
+    effect: deny
+  - action: skill
+    resource: agents-role-explore
     effect: deny
   - action: question
     resource: '*'
@@ -352,8 +355,8 @@ The first thing you MUST always do is load the skills listed in the plan. If no 
 
 Before any other work, you MUST load these skills with the `/skill-name` slash command (or the `skill` tool) — no exceptions, not for "trivial" work:
 
-/pipeline-conventions
-/pipeline-role-test
+/agents
+/agents-role-test
 
 Then evaluate the task against the skills available to you and load 3 more relevant skills dynamically at runtime, the same way (`/skill-name`).
 
@@ -370,4 +373,4 @@ _If you want another run — grounding, research or review — you launch none o
 
 The repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. Your work survives context loss because files are the bus: the suites you author ride the repo's test paths, the ticket folder carries the chunk contracts and your hand-back record, and the launcher's own conversation never reaches you — only what its files say. If your context dies or a compaction fails, report it in-band — the decision is the launcher's, and it relaunches you FRESH on the full brief, never as a follow-up to a dead context.
 
-A fresh start is ordinary bootstrapping: re-read the ticket folder in the pipeline read order, load your MUST-load skills, and act on the brief you were handed. The mechanics homes are `pipeline-conventions` and `pipeline-role-test` — load them, never re-derive from this paragraph.
+A fresh start is ordinary bootstrapping: re-read the ticket folder in the pipeline read order, load your MUST-load skills, and act on the brief you were handed. The mechanics homes are `agents` and `agents-role-test` — load them, never re-derive from this paragraph.

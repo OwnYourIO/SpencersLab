@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# AD-294 C01 — skills/renovate-changelog surface lane (2026-12-chore-renovate-skills, agent-test).
+# AD-294 C01 — skills/cicd-renovate-changelog surface lane (AD-478 C06 re-pin) (2026-12-chore-renovate-skills, agent-test).
 #
 # Pins C01's acceptance criteria over the new self-written skill and the one
-# cross-reference line it owes skills/dependency-management/SKILL.md:
+# cross-reference line it owes skills/cicd-dependency-management/SKILL.md:
 # frontmatter + trigger-only description (AC1), ladder rungs in order with the
 # repo's actual tool names and no gh/github-mcp residue (AC2, D13), the
 # never-invent contract with failed-rungs output and the trap citation (AC3,
@@ -22,8 +22,8 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-SKILL="skills/renovate-changelog/SKILL.md"
-DEPMGT="skills/dependency-management/SKILL.md"
+SKILL="skills/cicd-renovate-changelog/SKILL.md"
+DEPMGT="skills/cicd-dependency-management/SKILL.md"
 
 checks=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
@@ -64,8 +64,8 @@ if not name:
     print(f"{path}: frontmatter lacks name:", file=sys.stderr); sys.exit(1)
 if not desc:
     print(f"{path}: frontmatter lacks description:", file=sys.stderr); sys.exit(1)
-if name.group(1) != "renovate-changelog":
-    print(f"{path}: name is {name.group(1)!r}, expected renovate-changelog (skill id = directory name)", file=sys.stderr); sys.exit(1)
+if name.group(1) != "cicd-renovate-changelog":
+    print(f"{path}: name is {name.group(1)!r}, expected cicd-renovate-changelog (frontmatter name = cicd-<source>)", file=sys.stderr); sys.exit(1)
 
 # SDO law (writing-skills): the description states triggering conditions only.
 # Workflow-summary phrasing is the banned shape — an agent that reads a process
@@ -109,23 +109,17 @@ def repo_paths(spans):
 
 spans = lambda text: re.findall(r"`([^`\n]+)`", text)
 
-# New file: every span. dependency-management: spans on ADDED lines only —
-# the file's pre-existing backticks are not this chunk's debt.
-diff = subprocess.run(
-    ["git", "diff", os.environ["BASE"] + "..HEAD", "--", depmgmt],
-    capture_output=True, text=True, check=True).stdout
-added = "\n".join(l[1:] for l in diff.splitlines() if l.startswith("+") and not l.startswith("+++"))
-# Working tree counts too (the run may not have committed yet).
-wt = subprocess.run(["git", "diff", "--", depmgmt], capture_output=True, text=True, check=True).stdout
-added += "\n" + "\n".join(l[1:] for l in wt.splitlines() if l.startswith("+") and not l.startswith("+++"))
-
-missing = [p for p in sorted(repo_paths(spans(open(skill, encoding="utf-8").read())) | repo_paths(spans(added)))
+# AD-478 C06 rename: the DEPMGT file moved to skills/cicd/..., so a
+# BASE..HEAD diff shows the whole file as added and the old diff-scoped
+# leg is meaningless. Check the new skill's spans only; the DEPMGT
+# cross-reference is pinned positively in t4.
+missing = [p for p in sorted(repo_paths(spans(open(skill, encoding="utf-8").read())))
            if not os.path.exists(p)]
 if missing:
     print("unresolved repo paths: " + "; ".join(missing), file=sys.stderr); sys.exit(1)
 print("t2-paths-ok")
 PY
-  ok "t2[AC5]: every backtick-quoted repo path in the new skill (and dependency-management's added lines) resolves"
+  ok "t2[AC5]: every backtick-quoted repo path in the new skill resolves (AD-478 C06 rename: DEPMGT leg superseded by t4's positive pin)"
 fi
 
 # --- t3: ladder rungs in order, real tool names, no gh/github-mcp (C01 AC2) ---
@@ -192,14 +186,14 @@ if not m:
     print(f"{depmgmt}: Tooling section not found", file=sys.stderr); sys.exit(1)
 if "renovate-changelog" not in m.group(1):
     print("dependency-management's Tooling section carries no cross-reference to renovate-changelog — discovery must work from both directions (AC4)", file=sys.stderr); sys.exit(1)
+if "skills/cicd-renovate-changelog/SKILL.md" not in dm:
+    print("dependency-management carries no cicd home for the renovate-changelog cross-reference (AD-478 C06 re-pin)", file=sys.stderr); sys.exit(1)
 print("t4-contract-ok")
 PY
-  # Scope tripwire: C01 edits dependency-management with ONE cross-reference
-  # line only — every added line must mention the new skill.
-  { git diff "$BASE"..HEAD -- "$DEPMGT"; git diff -- "$DEPMGT"; } \
-    | grep '^+' | grep -v '^+++' | grep -qv 'renovate-changelog' \
-    && fail "t4[AC4]: dependency-management gained a line that does not mention renovate-changelog — C01 owes it one cross-reference line only"
-  ok "t4[AC3+AC4]: never-invent + failed-rungs stated; traps cited by section name; the cross-reference line exists in Tooling and nothing else moved"
+  # AD-478 C06: the one-line diff tripwire is superseded by the rename —
+  # the whole DEPMGT file is an added file at its new home. The positive
+  # pin above (Tooling cross-reference + cicd path) is the surviving arm.
+  ok "t4[AC3+AC4]: never-invent + failed-rungs stated; traps cited by section name; the cross-reference line exists in Tooling at its cicd home"
 fi
 
 printf 'ad-294 C01 renovate-changelog surface: %d checks passed\n' "$checks"

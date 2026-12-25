@@ -50,9 +50,9 @@ cd "$(git rev-parse --show-toplevel)"
 SCRIPT="scripts/board-checklist-backfill.py"
 PROVISION="scripts/provision-board.py"
 FIXTURE="tests/wekan-board-provision/fixtures/board-backfill-sample.json"
-RUNBOOK="skills/wekan-board-provision/references/checklist-backfill-runbook.md"
-SKILL="skills/wekan-board-provision/SKILL.md"
-BOARDS=".rulesync/skills/boards/SKILL.md"
+RUNBOOK="skills/wekan/wekan-board-provision/references/checklist-backfill-runbook.md"
+SKILL="skills/wekan/wekan-board-provision/SKILL.md"
+BOARDS=".rulesync/skills/boards-lifecycle/SKILL.md"
 
 checks=0
 FAILED=0

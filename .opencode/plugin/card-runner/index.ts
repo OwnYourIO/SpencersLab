@@ -30,7 +30,7 @@
 // Why raw MCP JSON-RPC: plugins run in the OpenCode server process, outside
 // any agent session — the session's MCP tools exist for models, not for
 // plugins. The JSON-RPC-over-streamable-HTTP recipe lives in
-// skills/wekan-api/references/wekan-mcp-ops.md (OIDC is disabled on the
+// skills/wekan/wekan-api/references/wekan-mcp-ops.md (OIDC is disabled on the
 // wekan-mcp deployments: no token here). dev-boards authenticates server-side
 // (login-mint, wekan-mcp skill), so this plugin handles no credentials and
 // hardcodes no ingress host — the URL is discovered at runtime from
@@ -63,7 +63,7 @@
 // class).
 //
 // The block format has one normative home — the "Board context block schema"
-// section of skills/wekan-mcp/SKILL.md. formatBlock below mirrors its bytes;
+// section of skills/wekan/wekan-mcp/SKILL.md. formatBlock below mirrors its bytes;
 // tests/wekan-mcp/skill-surface.sh t3 keeps the schema owned by that markdown
 // file alone (code mirrors are not doc copies).
 //
@@ -315,7 +315,7 @@ export const plugin = {
       // sections behind the board block — the every-message block's compact
       // summary rows, inside the trimming law (block-fetch's section caps +
       // per-section degrade; the deepest call shapes live only in the
-      // on-demand reference doc, skills/wekan-mcp/references/reconcile-context.md).
+      // on-demand reference doc, skills/wekan/wekan-mcp/references/reconcile-context.md).
       const resolveBlock = async (serverId: string): Promise<string> => {
         const block = await resolveBoardContext(
           { callTool: makeCallTool(await discoverUrl()) },

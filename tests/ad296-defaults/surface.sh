@@ -22,8 +22,8 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
-BOARDS_GEN=".opencode/skills/boards/SKILL.md"
+BOARDS_SRC=".rulesync/skills/boards-lifecycle/SKILL.md"
+BOARDS_GEN=".opencode/skills/boards-lifecycle/SKILL.md"
 ENGINE="scripts/provision-board.py"
 RULES_SRC=".rulesync/rules/overview.md"
 
@@ -114,7 +114,7 @@ if want d1; then
   # another live skill is the FAIL — the count/name sequence appearing in full
   # outside the boards skill (and its mirror) reddens.
   seq_re='Kickoff \(rename \+ worktree\)[^|]*Exploration[^|]*Agent Decides Research'
-  dupes=$(grep -rlE "$seq_re" .rulesync/skills 2>/dev/null | grep -v 'boards/SKILL.md' || true)
+  dupes=$(grep -rlE "$seq_re" .rulesync/skills 2>/dev/null | grep -vE 'boards(-[a-z]+)?/SKILL\.md' || true)
   [ -z "$dupes" ] || fail "D1[AC4]: a second live skill restates the full default-stage list ($dupes) — the list has ONE home in the boards skill, everyone else cites it"
   ok "D1[AC4]: nine default stage names in card order incl. Deployment, single home (boards skill + mirror)"
 fi
@@ -198,24 +198,34 @@ if "cardlink" not in low and "card link" not in low:
     print("no card-link section"); sys.exit(1)
 if "pipeline" not in low:
     print("card-link law does not name the pipeline-supplied value"); sys.exit(1)
-if "wekan.spencerslab.com" not in text:
-    print("fallback host (today's wekan host) not named"); sys.exit(1)
-# No agent instruction to read the plugin's own channel.
+if not re.search(r"plugin defaults|last-resort fallback", text, re.I):
+    print("plugin-defaults fallback (site-facts law) not named"); sys.exit(1)
+# No agent instruction to read the plugin's own channel. A negation
+# counts only inside the sentence carrying the read — a "not" in the
+# preceding tail ("not a card bit") must not mask a planted read.
+def read_sentence(text, m):
+    start = max(text.rfind("\n", 0, m.start()), text.rfind(". ", 0, m.start()) + 1)
+    end = text.find(".", m.end())
+    return text[start:end + 1 if end >= 0 else m.end() + 60]
 for m in re.finditer(r"(?i)read[^.\n]{0,60}\.pipeline/config\.json", text):
-    clause = text[max(0, m.start() - 160):m.end() + 60]
-    if not re.search(r"(?i)never|not |no agent|forbid", clause):
+    if not re.search(r"(?i)never|not |no agent|forbid", read_sentence(text, m)):
         print("an instruction tells a run to read .pipeline/config.json"); sys.exit(1)
 PY
   done
-  # Planted falsifier: an agent-read instruction reddens the leg.
+  # Planted falsifier: an agent-read instruction reddens the leg. The
+  # sentence-local negation above keeps a tail append (e.g. a new
+  # section ending "not a card bit") from masking the planted read.
   { cat "$BOARDS_SRC"; printf '\nTo build a card link, read `.pipeline/config.json` for the base URL.\n'; } >"$TMP/planted-read.md"
   if python3 - "$TMP/planted-read.md" <<'PY' >/dev/null 2>&1
 import re, sys
 text = open(sys.argv[1]).read()
+def read_sentence(text, m):
+    start = max(text.rfind("\n", 0, m.start()), text.rfind(". ", 0, m.start()) + 1)
+    end = text.find(".", m.end())
+    return text[start:end + 1 if end >= 0 else m.end() + 60]
 ok = True
 for m in re.finditer(r"(?i)read[^.\n]{0,60}\.pipeline/config\.json", text):
-    clause = text[max(0, m.start() - 160):m.end() + 60]
-    if not re.search(r"(?i)never|not |no agent|forbid", clause):
+    if not re.search(r"(?i)never|not |no agent|forbid", read_sentence(text, m)):
         ok = False
 sys.exit(0 if ok else 1)
 PY

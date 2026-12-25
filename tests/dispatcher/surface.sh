@@ -293,15 +293,15 @@ fi
 # --- D3': the variant rule (D18 — Deployment checked => -pr, default => -local) + spawn fields; re-pointed ---
 if want d3; then
   for f in "$SRC" "$GEN"; do
-    python3 "$TMP/sectwin.py" --ci "$f" 1800 'Reconcile' 'agent-board-coord-pr' 'agent-local-coord' 'pipeline-models' \
-      || fail "D3[C07 AC1/D18]: $f's spawn contract does not state the variant rule (checked Lifecycle Deployment bit selects agent-board-coord-pr, default selects -local) with the model tiers resolved through the pipeline-models citation — re-pointed to the Reconcile section (designed red until C07 dev renames it)"
+    python3 "$TMP/sectwin.py" --ci "$f" 1800 'Reconcile' 'agent-board-coord-pr' 'agent-local-coord' 'agents-models' \
+      || fail "D3[C07 AC1/D18]: $f's spawn contract does not state the variant rule (checked Lifecycle Deployment bit selects agent-board-coord-pr, default selects -local) with the model tiers resolved through the agents-models citation — re-pointed to the Reconcile section (designed red until C07 dev renames it)"
   done
   python3 "$TMP/stripcopy.py" "$SRC" "$TMP/d3-off.md" 'agent-board-coord-pr' \
     || fail "D3 control: could not fabricate the drift copy (anchor missing — the live pin is vacuous)"
   if python3 "$TMP/sectwin.py" --ci "$TMP/d3-off.md" 1800 'Reconcile' 'agent-board-coord-pr' >/dev/null 2>&1; then
     fail "D3 control: the copy with every agent-board-coord-pr mention removed still passed — the variant pin is vacuous"
   fi
-  ok "D3[C07 AC1/D18]: the variant rule + pipeline-models tier citation sit in the Reconcile spawn contract (source + mirror); stripped copy reddens"
+  ok "D3[C07 AC1/D18]: the variant rule + agents-models tier citation sit in the Reconcile spawn contract (source + mirror); stripped copy reddens"
 fi
 
 # --- D4': the deploy follow-up contract line SURVIVES the rename (C07 AC1; D18) -------
@@ -981,7 +981,7 @@ PY
   # cf-140 C10 re-pin (2026-11-26, review finding 1): the strip anchor is the
   # CANONICAL uppercase token. The arm's own messages name `re-read CARD.yaml`,
   # the chunk's Resume-procedure contract line quotes it capitalized, and the
-  # file is canonically CARD.yaml (pipeline-conventions; the coord bodies)
+  # file is canonically CARD.yaml (agents; the coord bodies)
   # — the lowercase needles had been written to the doc, and the doc had bent
   # to match (the c11 class: docs do not bend around regexes). The live window
   # pin stays --ci (a presence pin, case-blind by design — the casing law is
@@ -1180,7 +1180,7 @@ fi
 # card-details.sh t2.
 # Each arm carries a fabricated-drift control per the suite convention.
 if want y1; then
-  [ -f "skills/wekan-mcp/SKILL.md" ] || fail "y1[cf-140 C05 AC1]: skills/wekan-mcp/SKILL.md missing (harness fault)"
+  [ -f "skills/wekan/wekan-mcp/SKILL.md" ] || fail "y1[cf-140 C05 AC1]: skills/wekan/wekan-mcp/SKILL.md missing (harness fault)"
     # Pin-defect class (cf-140 C05, DECISIONS 2026-11-25): the UNSATISFIABLE pin
   # — the sixth variant, the dangerous mirror of this ticket's four inert
   # pins. The first draft checked `tok not in body.lower()` with the token
@@ -1190,7 +1190,7 @@ if want y1; then
   # arm therefore carries both proofs: it must pass on the landed tree AND
   # red on a fabricated violation (the controls below); any re-pin keeps
   # both.
-python3 "$TMP/cardyaml.py" check "skills/wekan-mcp/SKILL.md" || fail "y1[cf-140 C05 AC1]: the schema-section anchors are not present — broken — the section is landed, so a drift here is real (reason above)"
+python3 "$TMP/cardyaml.py" check "skills/wekan/wekan-mcp/SKILL.md" || fail "y1[cf-140 C05 AC1]: the schema-section anchors are not present — broken — the section is landed, so a drift here is real (reason above)"
   # Non-vacuity: a full fabrication must pass; one missing a payload field
   # (swimlane_id) must fail (the cross-parity drift control).
   k=$(python3 "$TMP/cardyaml.py" keys)
@@ -1198,7 +1198,7 @@ python3 "$TMP/cardyaml.py" check "skills/wekan-mcp/SKILL.md" || fail "y1[cf-140 
   python3 "$TMP/cardyaml.py" check "$TMP/y1-full.md" || fail "y1[cf-140 C05 AC1]: NEGATIVE CONTROL FAILED — a full fabrication failed the field check (the pin is unsatisfiable)"
   { printf '## CARD.yaml schema\n\n'; for x in $k; do [ "$x" = "swimlane_id" ] || printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/y1-drop.md"
   python3 "$TMP/cardyaml.py" check "$TMP/y1-drop.md" >/dev/null 2>&1 && fail "y1[cf-140 C05 AC1]: NEGATIVE CONTROL FAILED — a section missing one payload field (swimlane_id) passed (the pin is decoration)"
-  ok "y1[cf-140 C05 AC1]: the CARD.yaml schema section is present in skills/wekan-mcp/SKILL.md with the full payload enumeration (17 fields at the cf-254 C06 era; t2 cross-parity, read live from the suite's own KEYS literal) + the header-stamp and posture tokens; a field-dropped fabrication reddens, a full fabrication passes"
+  ok "y1[cf-140 C05 AC1]: the CARD.yaml schema section is present in skills/wekan/wekan-mcp/SKILL.md with the full payload enumeration (17 fields at the cf-254 C06 era; t2 cross-parity, read live from the suite's own KEYS literal) + the header-stamp and posture tokens; a field-dropped fabrication reddens, a full fabrication passes"
 fi
 if want y2; then
   # single-home: the full field enumeration lives in exactly one doc repo-
@@ -1226,7 +1226,7 @@ if want y2; then
   homes=$(home_scan .)
   n=$(printf '%s\n' "$homes" | grep -c . || true)
   [ "$n" -eq 1 ] || fail "y2[cf-140 C05 AC1]: the full documented-field enumeration exists in $n docs repo-wide, want exactly one (0 = the schema section has not landed — designed red until the dev's section; 2+ = a second prose schema home)"
-  [ "$(printf '%s\n' "$homes" | head -1 | sed "s|^\./||")" = "skills/wekan-mcp/SKILL.md" ] || fail "y2[cf-140 C05 AC1]: the single full-enumeration home is not skills/wekan-mcp/SKILL.md ($homes)"
+  [ "$(printf '%s\n' "$homes" | head -1 | sed "s|^\./||")" = "skills/wekan/wekan-mcp/SKILL.md" ] || fail "y2[cf-140 C05 AC1]: the single full-enumeration home is not skills/wekan/wekan-mcp/SKILL.md ($homes)"
   # Non-vacuity: a tree carrying two full-enumeration homes must count two.
   mkdir -p "$TMP/y2tree"
   k=$(python3 "$TMP/cardyaml.py" keys)
@@ -1235,11 +1235,11 @@ if want y2; then
   done
   [ "$(home_scan "$TMP/y2tree" | grep -c . || true)" -eq 2 ] \
     || fail "y2[cf-140 C05 AC1]: NEGATIVE CONTROL FAILED — the single-home scan misses a fabricated second home (the repo-wide arm is decoration)"
-  ok "y2[cf-140 C05 AC1]: the full documented-field enumeration exists in exactly one doc repo-wide, and it is skills/wekan-mcp/SKILL.md (a fabricated second home in a boards-skill-shaped doc reddens the scan)"
+  ok "y2[cf-140 C05 AC1]: the full documented-field enumeration exists in exactly one doc repo-wide, and it is skills/wekan/wekan-mcp/SKILL.md (a fabricated second home in a boards-skill-shaped doc reddens the scan)"
 fi
 if want y3; then
-  [ -f "skills/wekan-mcp/SKILL.md" ] || fail "y3[cf-140 C05 AC2]: skills/wekan-mcp/SKILL.md missing (harness fault)"
-  python3 "$TMP/cardyaml.py" shapes "skills/wekan-mcp/SKILL.md" || fail "y3[cf-140 C05 AC2]: the home-rule shape anchors are not all present in the schema section — designed red until the dev's section lands (reason above)"
+  [ -f "skills/wekan/wekan-mcp/SKILL.md" ] || fail "y3[cf-140 C05 AC2]: skills/wekan/wekan-mcp/SKILL.md missing (harness fault)"
+  python3 "$TMP/cardyaml.py" shapes "skills/wekan/wekan-mcp/SKILL.md" || fail "y3[cf-140 C05 AC2]: the home-rule shape anchors are not all present in the schema section — designed red until the dev's section lands (reason above)"
   # Non-vacuity: a full fabrication with the shape tokens must pass; one with
   # 'landed' stripped must fail (the shape check is keyed to the anchors).
   k=$(python3 "$TMP/cardyaml.py" keys)
@@ -1250,11 +1250,11 @@ if want y3; then
   ok "y3[cf-140 C05 AC2]: the schema section carries the home rule's four shape anchors (folder-by-slug, landed-checkout for Worktree-unchecked, CARD-AD-<n> siblings, re-pick/frozen-history) in ONE place; a full fabrication with the anchors passes, the 'landed'-stripped copy reddens"
 fi
 if want y4; then
-  # read-order: pipeline-conventions (source + mirror) names CARD.yaml at
+  # read-order: agents (source + mirror) names CARD.yaml at
   # board-run read-order position 2 — between the STATE.json entry and the
   # chunk-file entry, scoped to board runs (a run with no card has no such
   # file; an unconditional entry is wrong, so the scoping token is pinned).
-  for f in .rulesync/skills/pipeline-conventions/SKILL.md .opencode/skills/pipeline-conventions/SKILL.md; do
+  for f in .rulesync/skills/agents/SKILL.md .opencode/skills/agents/SKILL.md; do
     [ -f "$f" ] || fail "y4[cf-140 C05 AC4]: $f missing (harness fault)"
     if ! python3 - "$f" <<'PY'
 import re, sys
@@ -1305,7 +1305,7 @@ for tok, why in [("CARD.yaml", "the dump file name"),
 print("ok")
 PY
   then fail "y4[cf-140 C05 AC4]: the templates/PLAN.md map line pin is not satisfied (reason above)"; fi
-  ok "y4[cf-140 C05 AC4]: pipeline-conventions (source + mirror) names CARD.yaml at board-run read-order position 2 (between STATE.json and the chunk file, board-run scoped — the non-board-run exclusion is the pin) and templates/PLAN.md carries the one board-run-scoped card map line (landed)"
+  ok "y4[cf-140 C05 AC4]: agents (source + mirror) names CARD.yaml at board-run read-order position 2 (between STATE.json and the chunk file, board-run scoped — the non-board-run exclusion is the pin) and templates/PLAN.md carries the one board-run-scoped card map line (landed)"
 fi
 # AD-380 RETIRED (2026-12-19, agent-test, chunks/C05.md task 5): the twin
 # body-comparison arm's subject is gone — agent-board-coord-local converts to

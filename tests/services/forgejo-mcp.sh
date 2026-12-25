@@ -63,7 +63,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 HIVETOOLS_CHART="charts/hivetools"
 INGRESS_TEMPLATE="charts/hivetools/templates/generic-mcp-ingress.yaml"
-MCP_RECIPE="skills/helm-chart-creation/references/mcp-servers.md"
+MCP_RECIPE="skills/cicd-helm-chart-creation/references/mcp-servers.md"
 INFRA_VALUES="services/infra/prod/values.yaml"
 INFRA_UMB="services/infra/prod"
 DEV_VALUES="services/dev/prod/values.yaml"

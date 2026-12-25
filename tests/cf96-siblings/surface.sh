@@ -3,12 +3,12 @@
 # (2026/2026-10-cf-96-feat-dep-tracking-card-pickup, C03).
 #
 # Pins chunks/C03.md "## Tests": t1 the v12.65 BOARD_COLORS section window in
-# skills/wekan-api/references/rest-api-overview.md (AD-77b), t2 the
+# skills/wekan/wekan-api/references/rest-api-overview.md (AD-77b), t2 the
 # .agents/plans/templates/FRICTION.md typo fix (AD-70b), t3 the -pr
-# draft/ready two-tier contract across pipeline-push-pr + the four -pr agent
+# draft/ready two-tier contract across agents-push-pr + the four -pr agent
 # sources (AD-81 verification — formalizes shipped cf-90 fact, GREEN at base),
-# t4 the cf-75 silent-test-fix routing rule in pipeline-role-coord step 5d +
-# its pipeline-gates citation (AD-78a verification — GREEN at base).
+# t4 the cf-75 silent-test-fix routing rule in agents-role-coord step 5d +
+# its agents-gates citation (AD-78a verification — GREEN at base).
 #
 # The rest-overview-v102.sh re-pin (BOARD_COLORS joining its window pins)
 # lands in C03's dev commit — same-commit doc-parity law; this file keeps
@@ -36,11 +36,11 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-OVERVIEW="skills/wekan-api/references/rest-api-overview.md"
+OVERVIEW="skills/wekan/wekan-api/references/rest-api-overview.md"
 TEMPLATE=".agents/plans/templates/FRICTION.md"
-PUSHPR=".rulesync/skills/pipeline-push-pr/SKILL.md"
-COORD=".rulesync/skills/pipeline-role-coord/SKILL.md"
-GATES=".rulesync/skills/pipeline-gates/SKILL.md"
+PUSHPR=".rulesync/skills/agents-push-pr/SKILL.md"
+COORD=".rulesync/skills/agents-role-coord/SKILL.md"
+GATES=".rulesync/skills/agents-gates/SKILL.md"
 
 checks=0
 FAILED=0
@@ -109,16 +109,16 @@ if want t3; then
   grep -qF 'pull_request.draft == false' "$PUSHPR" \
     || fail "t3[C03 AD-81]: the draft guard (github.event.pull_request.draft == false) vanished — the two-tier contract needs it to keep the integration tier off draft"
   for f in agent-deploy agent-variant-coord agent-board-coord; do  # AD-386 C04: the survivors
-    grep -qF 'pipeline-push-pr' ".rulesync/subagents/$f.md" \
-      || fail "t3[C03 AD-81 + AD-296 C03]: .rulesync/subagents/$f.md no longer cites pipeline-push-pr — the two-tier contract must be loaded/cited on every push-capable surface (AD-386 C04: the two coord survivors + the single agent-deploy)"
+    grep -qF 'agents-push-pr' ".rulesync/subagents/$f.md" \
+      || fail "t3[C03 AD-81 + AD-296 C03]: .rulesync/subagents/$f.md no longer cites agents-push-pr — the two-tier contract must be loaded/cited on every push-capable surface (AD-386 C04: the two coord survivors + the single agent-deploy)"
   done
-  ok "t3[C03 AD-81]: two-tier contract pinned on pipeline-push-pr + cited on all three -pr agent sources (AD-296 C03 collapsed set)"
+  ok "t3[C03 AD-81]: two-tier contract pinned on agents-push-pr + cited on all three -pr agent sources (AD-296 C03 collapsed set)"
 fi
 
 # --- t4: AD-78a — silent test-fix routing rule (verification) -----------------------
 if want t4; then
   grep -qF 'validation_at_fault' "$COORD" \
-    || fail "t4[C03 AD-78a]: pipeline-role-coord step 5d lost the validation_at_fault trigger — cf-75's silent-route rule (a gap found here is C03's patch duty)"
+    || fail "t4[C03 AD-78a]: agents-role-coord step 5d lost the validation_at_fault trigger — cf-75's silent-route rule (a gap found here is C03's patch duty)"
   grep -qF 'test_session' "$COORD" \
     || fail "t4[C03 AD-78a]: step 5d no longer routes back to the authoring test session via test_session"
   grep -qiF 'silently' "$COORD" \
@@ -126,8 +126,8 @@ if want t4; then
   grep -qF 'NEEDS_INFO' "$COORD" \
     || fail "t4[C03 AD-78a]: the functionality carve-out (test session returns NEEDS_INFO instead of writing) vanished from coord step 5"
   grep -qiF 'silently' "$GATES" && grep -qF 'test_session' "$GATES" && grep -qF 'NEEDS_INFO' "$GATES" \
-    || fail "t4[C03 AD-78a]: the pipeline-gates rule that step 5d cites lost its silent-route / test_session / NEEDS_INFO trio — the two surfaces must agree"
-  ok "t4[C03 AD-78a]: silent-route + functionality carve-out pinned across pipeline-role-coord and pipeline-gates (verification of shipped cf-75 fact)"
+    || fail "t4[C03 AD-78a]: the agents-gates rule that step 5d cites lost its silent-route / test_session / NEEDS_INFO trio — the two surfaces must agree"
+  ok "t4[C03 AD-78a]: silent-route + functionality carve-out pinned across agents-role-coord and agents-gates (verification of shipped cf-75 fact)"
 fi
 
 printf 'PASS: cf-96 C03 sibling-asks checks (%d ok)\n' "$checks"

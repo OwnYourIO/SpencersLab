@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # AD-437 C12 model-map redo contract (agent-test, 2026-12-22).
 #
-# Grades the route-centric restatement of `.rulesync/skills/pipeline-models/
+# Grades the route-centric restatement of `.rulesync/skills/agents-models/
 # SKILL.md` (owner REWORK ruling line 44, chunk C12 ACs 1–4) with structural
 # needles only — phrasing survives, shapes do not. Companion to the bash
 # surface in this directory (surface.sh): M1's backend-read arm keeps its two
@@ -18,7 +18,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-SKILL=".rulesync/skills/pipeline-models/SKILL.md"
+SKILL=".rulesync/skills/agents-models/SKILL.md"
 VALUES="charts/litellm/values.yaml"
 checks=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }

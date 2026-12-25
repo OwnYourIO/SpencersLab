@@ -97,8 +97,12 @@ cd "$(git rev-parse --show-toplevel)"
 
 ENGINE="scripts/provision-board.py"
 SERVER="containers/wekan-mcp/wekan_mcp/server.py"
-SKILL="skills/wekan-board-provision/SKILL.md"
-SRC_BOARDS=".rulesync/skills/boards/SKILL.md"
+SKILL="skills/wekan/wekan-board-provision/SKILL.md"
+# AD-478 D02 RE-PIN: the pipe-delimited Lifecycle enumeration moved verbatim
+# from the boards parent into boards-lifecycle (the checklists owner);
+# the landed-text authority is now boards-lifecycle, source + mirror.
+SRC_BOARDS=".rulesync/skills/boards-lifecycle/SKILL.md"
+GEN_BOARDS=".opencode/skills/boards-lifecycle/SKILL.md"
 FXDIR="tests/wekan-board-provision/fixtures"
 FX_LIVE="$FXDIR/ai-dev-live-2026-10-31.json"
 FX_FULL="$FXDIR/ai-dev-full-provisioned.json"
@@ -150,9 +154,10 @@ run_engine() { # run_engine <out-name> <fixture> — stdout captured, exit toler
   python3 "$ENGINE" --fixture "$fx" --format json >"$TMP/$name.out" 2>"$TMP/$name.err"
 }
 
-# The 11 stage names as C07 LANDED them in the boards skill (authority text).
+# The 12 stage names as C07 LANDED them, re-homed to boards-lifecycle by
+# AD-478 D02 (authority text; the extractor takes the file to read).
 extract_skill_stages() {
-  python3 - "$SRC_BOARDS" <<'PY'
+  python3 - "$1" <<'PY'
 import json, re, sys
 text = open(sys.argv[1]).read()
 m = re.search(r"(?ms)^\s*- \*\*Lifecycle\*\*(.*?)(?=^\s*- \*\*|^#|\Z)", text)
@@ -365,11 +370,21 @@ PY
   ok "t4[C08 AC2]: Research: Parallel ensured only when absent, matched case-insensitively like the Provider labels"
 fi
 
-# --- t5: engine spec constants == C07's landed skill text (AC4) ------------------------
+# --- t5: engine spec constants == boards-lifecycle's landed text (AC4) -----------
+# AD-478 D02 RE-PIN: the authority is boards-lifecycle (source + generated
+# mirror), not the boards parent — the pipe-delimited list must exist in
+# boards-lifecycle itself, and the mirror must carry the same list.
 if want t5; then
-  stages_json=$(extract_skill_stages) || true
+  stages_json=$(extract_skill_stages "$SRC_BOARDS") || true
   if [ "${stages_json:-MISSING}" = "MISSING" ]; then
-    fail "t5[C08 AC4]: the boards skill (C07's landed text — the authority the engine copies) carries no pipe-delimited Lifecycle item list — C07 must land before C08's copy is checkable (wave order guards this; a red HERE at review time means the order was violated)"
+    fail "t5[C08 AC4]: boards-lifecycle (the D02 re-homed authority the engine copies) carries no pipe-delimited Lifecycle item list — the enumeration must exist in boards-lifecycle, not merely anywhere"
+  fi
+  gen_stages_json=$(extract_skill_stages "$GEN_BOARDS") || true
+  if [ "${gen_stages_json:-MISSING}" = "MISSING" ]; then
+    fail "t5[C08 AC4]: the generated boards-lifecycle mirror carries no pipe-delimited Lifecycle item list — regenerate after the re-home"
+  fi
+  if [ "$gen_stages_json" != "$stages_json" ]; then
+    fail "t5[C08 AC4]: the generated boards-lifecycle mirror's Lifecycle list differs from the source — regenerate, never hand-edit .opencode/"
   fi
   if ! python3 - "$ENGINE" "$stages_json" <<'PY'
 import ast, json, sys

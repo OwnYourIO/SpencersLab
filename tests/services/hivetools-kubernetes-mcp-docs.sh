@@ -26,7 +26,7 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-DOC="skills/helm-chart-creation/references/mcp-servers.md"
+DOC="skills/cicd-helm-chart-creation/references/mcp-servers.md"
 GENERATED_SURFACES=(AGENTS.md .opencode/ .rulesync/)
 
 checks=0

@@ -2,7 +2,7 @@
 # AD-309 dep-mgr fine-tune surface suite (agent-test, 2026-12-18).
 #
 # Pins C04's "## Tests": the dep-mgr-lane posture contract text — a posture
-# section in pipeline-role-test (no test authoring on the lane; create-or-check
+# section in agents-role-test (no test authoring on the lane; create-or-check
 # PR; CI read via the cited three-read shape), the coord step-3 lane exception,
 # the boards Stage-map Test Writing row cite and the dependency skill's
 # PR-CI verification duty — plus the two negatives the research round ruled
@@ -11,7 +11,7 @@
 # filters client-side).
 #
 # AC trace: t1[C04 AC1 — posture section: anchor + no-test-authoring +
-# create-or-update + filter-by-head-ref + the pipeline-push-pr cite, source
+# create-or-update + filter-by-head-ref + the agents-push-pr cite, source
 # AND generated mirror] t2[C04 AC2 negative — no 'list by head' phrasing in
 # the C04 file set] t3[C04 AC2 negative — no head parameter beside
 # list_repo_pull_requests] t4[C04 AC3 — the coord/boards/dependency cites:
@@ -37,14 +37,14 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-RT_SRC=".rulesync/skills/pipeline-role-test/SKILL.md"
-RT_GEN=".opencode/skills/pipeline-role-test/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-DP_SRC=".rulesync/skills/pipeline-role-dependency/SKILL.md"
-DP_GEN=".opencode/skills/pipeline-role-dependency/SKILL.md"
-BD_SRC=".rulesync/skills/boards/SKILL.md"
-BD_GEN=".opencode/skills/boards/SKILL.md"
+RT_SRC=".rulesync/skills/agents-role-test/SKILL.md"
+RT_GEN=".opencode/skills/agents-role-test/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
+DP_SRC=".rulesync/skills/agents-role-dependency/SKILL.md"
+DP_GEN=".opencode/skills/agents-role-dependency/SKILL.md"
+BD_SRC=".rulesync/skills/boards-lifecycle/SKILL.md"
+BD_GEN=".opencode/skills/boards-lifecycle/SKILL.md"
 
 # The C04 file set (source + mirror) the negatives scan.
 C04_FILES=("$RT_SRC" "$RT_GEN" "$RC_SRC" "$RC_GEN" "$DP_SRC" "$DP_GEN" "$BD_SRC" "$BD_GEN")
@@ -70,7 +70,7 @@ else
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
-# --- t1: the posture section exists in pipeline-role-test (C04 AC1) -----------
+# --- t1: the posture section exists in agents-role-test (C04 AC1) -----------
 if want t1; then
   for f in "$RT_SRC" "$RT_GEN"; do
     [ -f "$f" ] || fail "harness: $f missing"
@@ -83,14 +83,14 @@ need = {
     "no test authoring": r"write no tests|no test authoring|never writes tests|writes no tests|authors no tests",
     "create-or-check PR": r"create-or-check|create the pr if none|create-or-update",
     "filter by head ref": r"filter by head ref",
-    "three-read cite": r"pipeline-push-pr",
+    "three-read cite": r"agents-push-pr",
 }
 missing = [name for name, pat in need.items() if not re.search(pat, low)]
 if missing:
     print("missing: " + "; ".join(missing)); sys.exit(1)
 PY
   done
-  ok "t1[C04 AC1]: the dep-mgr-lane posture is contract text in pipeline-role-test (source + mirror): no test authoring, create-or-check PR, filter-by-head-ref read, the pipeline-push-pr cite"
+  ok "t1[C04 AC1]: the dep-mgr-lane posture is contract text in agents-role-test (source + mirror): no test authoring, create-or-check PR, filter-by-head-ref read, the agents-push-pr cite"
 fi
 
 # --- t2: negative — no "list by head" phrasing in the C04 file set ------------
@@ -115,15 +115,15 @@ fi
 
 # --- t4: the three cites — coord, boards Stage map, dependency skill ----------
 if want t4; then
-  python3 - "$RC_SRC" "$RC_GEN" <<'PY' || fail "t4[C04 AC3]: pipeline-role-coord's Test Writing hand-off carries no dep-mgr-lane exception (designed red until C04 dev lands it)"
+  python3 - "$RC_SRC" "$RC_GEN" <<'PY' || fail "t4[C04 AC3]: agents-role-coord's Test Writing hand-off carries no dep-mgr-lane exception (designed red until C04 dev lands it)"
 import re, sys
 for path in sys.argv[1:]:
     text = open(path, encoding="utf-8").read()
     low = text.lower()
     if not re.search(r"dep-mgr", low):
         print(f"{path}: no dep-mgr lane exception"); sys.exit(1)
-    if not re.search(r"pipeline-role-test", low):
-        print(f"{path}: the exception cites no posture home (pipeline-role-test)"); sys.exit(1)
+    if not re.search(r"agents-role-test", low):
+        print(f"{path}: the exception cites no posture home (agents-role-test)"); sys.exit(1)
 PY
   python3 - "$BD_SRC" "$BD_GEN" <<'PY' || fail "t4[C04 AC3]: the boards Stage map's Test Writing row names no dep-mgr-lane exception (designed red until C04 dev lands it)"
 import re, sys
@@ -141,7 +141,7 @@ for path in sys.argv[1:]:
     if "dep-mgr" not in row:
         print(f"{path}: the Test Writing row does not name the dep-mgr lane"); sys.exit(1)
 PY
-  python3 - "$DP_SRC" "$DP_GEN" <<'PY' || fail "t4[C04 AC3]: pipeline-role-dependency carries no PR-CI verification duty (designed red until C04 dev lands it)"
+  python3 - "$DP_SRC" "$DP_GEN" <<'PY' || fail "t4[C04 AC3]: agents-role-dependency carries no PR-CI verification duty (designed red until C04 dev lands it)"
 import re, sys
 for path in sys.argv[1:]:
     text = open(path, encoding="utf-8").read()

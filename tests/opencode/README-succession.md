@@ -466,14 +466,14 @@ era-drift verdict with re-home.
 ### C18 close-out round two (2026-11-30, same lane, tip `68dc3e6a4` — dev MAJOR-1 text round landed under this round)
 
 - **H7 re-pin (MAJOR-2, the in-window movement):** `d7ff009c6` rewrote
-  pipeline-role-coord step-8b's noun (dispatcher → reconciler — correct under
+  agents-role-coord step-8b's noun (dispatcher → reconciler — correct under
   the boards Stage map + Q-B); H7's first needle still demanded the old noun,
   so the arm reddened INSIDE the C18 window and BOTH ledgers omitted it while
   claiming "every designed red byte-identical". The needle follows the ruling:
   `dispatcher` → `reconciler` with the message naming the retired-noun
   rejection; the '8b'+'Stage map' second leg unchanged. Both directions proven
   at the final tree: old-noun re-injection → RED naming the stale doctrine;
-  shipped sentence → green. The dev round (68dc3e6a4) touched pipeline-role-coord
+  shipped sentence → green. The dev round (68dc3e6a4) touched agents-role-coord
   in ZERO lines (verified `git show --stat`), so this pin rides the final text.
   LEDGER LESSON: batch runs stop at the first red — H7 hid there and m3 hid
   behind m1 the same way; the per-arm loop is the detector, not an optimization.

@@ -132,6 +132,16 @@ cd "$(git rev-parse --show-toplevel)"
 
 SRC=".rulesync/skills/boards/SKILL.md"
 GEN=".opencode/skills/boards/SKILL.md"
+PICK_SRC=".rulesync/skills/boards-pickup/SKILL.md"
+PICK_GEN=".opencode/skills/boards-pickup/SKILL.md"
+KICK_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/boards-kickoff/SKILL.md"
+LIFE_SRC=".rulesync/skills/boards-lifecycle/SKILL.md"
+LIFE_GEN=".opencode/skills/boards-lifecycle/SKILL.md"
+RECON_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+RECON_GEN=".opencode/skills/boards-reconcile/SKILL.md"
+INT_SRC=".rulesync/skills/boards-intake/SKILL.md"
+INT_GEN=".opencode/skills/boards-intake/SKILL.md"
 
 checks=0
 FAILED=0
@@ -205,8 +215,16 @@ PY
 # Every leg runs over BOTH source and mirror; t5 is the strict equality pin.
 check_pair() { # check_pair <tlabel> <heading-pat|FULL> <span> <group|~sep>...
   local label="$1" heading="$2" span="$3"; shift 3
+  local files
+  case "$heading" in
+    "Card pickup"|"Board context") files="$PICK_SRC $PICK_GEN" ;;
+    "sibling"|"Follow-?up cards") files="$KICK_SRC $KICK_GEN" ;;
+    "reconcile loop") files="$RECON_SRC $RECON_GEN" ;;
+    "Intake assistant") files="$INT_SRC $INT_GEN" ;;
+    *) files="$SRC $GEN" ;;
+  esac
   local file
-  for file in "$SRC" "$GEN"; do
+  for file in $files; do
     [ -f "$file" ] || fail "harness: $file missing"
     python3 - "$TMP/sec.py" "$file" "$heading" "$span" "${@//§/|}" <<'PY' || fail "$label[$file]: text pin failed (reason above)"
 import sys
@@ -268,7 +286,7 @@ if want t1; then
   # INVERTED sole-type enumeration (was: ONLY blocks/is-blocked-by gate): the
   # section must name related-to as the sole gating type AND enumerate
   # blocks/is-blocked-by as display-only AND fixes/duplicates as never gating.
-  python3 - "$SRC" "$GEN" <<'PY' || fail "t1[C06 AC1]: the sole-gating-type + non-gating enumeration is not stated (reason above; designed red before C06 dev)"
+  python3 - "$PICK_SRC" "$PICK_GEN" <<'PY' || fail "t1[C06 AC1]: the sole-gating-type + non-gating enumeration is not stated (reason above; designed red before C06 dev)"
 import re, sys
 for path in sys.argv[1:]:
     sec = re.search(r"(?ms)^#{2,4}[^\n]*Card pickup.*?(?=^#{1,2} |\Z)", open(path).read())
@@ -287,7 +305,7 @@ print("ok")
 PY
   # NEGATIVE bar: reject any sentence that lets `blocks` GATE pickup (the
   # superseded cf-96 OQ2 law). blocks may appear only as display-only here.
-  python3 - "$SRC" "$GEN" <<'PY' >/dev/null || fail "t1[C06 AC1 negative]: a sentence still lets \`blocks\`/\`is-blocked-by\` gate pickup — the display-only supersession is incomplete (the old EXACTLY-blocks law survives)"
+  python3 - "$PICK_SRC" "$PICK_GEN" <<'PY' >/dev/null || fail "t1[C06 AC1 negative]: a sentence still lets \`blocks\`/\`is-blocked-by\` gate pickup — the display-only supersession is incomplete (the old EXACTLY-blocks law survives)"
 import re, sys
 for path in sys.argv[1:]:
     sec = re.search(r"(?ms)^#{2,4}[^\n]*Card pickup.*?(?=^#{1,2} |\Z)", open(path).read())
@@ -299,8 +317,8 @@ for path in sys.argv[1:]:
             sys.exit(1)
 print("ok")
 PY
-  grep -qF 'jNYNdCPPkX8Bs95s4' "$SRC" && fail "t1[C05 AC1 negative]: the boards SOURCE hardcodes the live Test list id — ids resolve from the board context block/preload map BY TITLE; plan-time ids ride STATE.json kickoff.board_context for traceability" || true
-  grep -qF 'DHw56fMKy3qyfudz4' "$SRC" && fail "t1[C05 AC1 negative]: the boards SOURCE hardcodes the live Finished list id — same rule" || true
+  grep -qF 'jNYNdCPPkX8Bs95s4' "$PICK_SRC" && fail "t1[C05 AC1 negative]: the boards SOURCE hardcodes the live Test list id — ids resolve from the board context block/preload map BY TITLE; plan-time ids ride STATE.json kickoff.board_context for traceability" || true
+  grep -qF 'DHw56fMKy3qyfudz4' "$PICK_SRC" && fail "t1[C05 AC1 negative]: the boards SOURCE hardcodes the live Finished list id — same rule" || true
   ok "t1[C06 AC1-AC3]: gate inverted at equal strictness — related-to sole gating type (direction stated as a lab convention), blocks/is-blocked-by/fixes/duplicates enumerated non-gating with a negative bar against a blocks-gates sentence, satisfaction set + _id keying + reporting unchanged, pickup-only scope, and mutual/cycle pairs never-gate-and-report; no hardcoded ids file-wide"
 fi
 
@@ -312,7 +330,7 @@ if want t2; then
   check_pair "t2[C05 AC2]" "Board context" 1800 \
     'preload_board' 'not the hook|never the hook' \
     || fail "t2[C05 AC2]: the consumer text must state the hook is NOT the call site (the 8 s board context hook budget stays untouched — one of these phrasings, co-located with preload_board, is the pin)"
-  python3 - "$SRC" "$GEN" <<'PY' || fail "t2[C05 AC2]: the preload/hook co-location pin failed (reason above)"
+  python3 - "$PICK_SRC" "$PICK_GEN" <<'PY' || fail "t2[C05 AC2]: the preload/hook co-location pin failed (reason above)"
 import re, sys
 for path in sys.argv[1:]:
     t = open(path).read()
@@ -353,7 +371,7 @@ fi
 
 # --- t3: the grouped-sibling flow section (C06 T2 / AC4; was C05 T3 / AC3) -------
 if want t3; then
-  [ -n "$(python3 - "$TMP/sec.py" "$SRC" "sibling" <<'PY'
+  [ -n "$(python3 - "$TMP/sec.py" "$KICK_SRC" "sibling" <<'PY'
 import sys
 sys.path.insert(0, ".")
 ns = {}
@@ -382,7 +400,7 @@ PY
   check_pair "t3[C05 AC3]" "sibling" 2400 \
     'plan-enumerated' 'degrade' \
     || fail "t3[C05 AC3]: the degrade path is missing — until edges exist, a run may operate from a plan-enumerated id list (this ticket's first instance does exactly that)"
-  python3 - "$SRC" <<'PY' || fail "t3[cf-124 C06 AC4 negative]: the sibling section lets parent/fixes lineage read as a grouping trigger (neither ever groups — C06/C08)"
+  python3 - "$KICK_SRC" <<'PY' || fail "t3[cf-124 C06 AC4 negative]: the sibling section lets parent/fixes lineage read as a grouping trigger (neither ever groups — C06/C08)"
 import re, sys
 sec = re.search(r"(?ms)^#{2,3}[^\n]*sibling[^\n]*\n(.*?)(?=^#{1,4} |\Z)", open(sys.argv[1]).read(), re.I).group(0)
 for line in sec.splitlines():
@@ -422,7 +440,7 @@ import re, sys
 sys.exit(1 if re.search(r"(only|sole)[^.\n]{0,40}follow[- ]up lineage|follow[- ]up lineage[^.\n]{0,40}(only|sole)",
                          open(sys.argv[1]).read(), re.I) else 0)
 PY
-  python3 - "$SRC" "$TMP/t4-single.md" <<'PY'
+  python3 - "$KICK_SRC" "$TMP/t4-single.md" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
 sec = re.search(r"(?ms)^#{2,3}[^\n]*Follow[- ]?up cards.*?(?=^#{1,2} |\Z)", text).group(0)
@@ -436,7 +454,7 @@ open(sys.argv[1], "w").write("lineage is `parent_id` + a `fixes` edge from the c
 PY
   python3 "$TMP/only-lineage.py" "$TMP/t4-pair.md" >/dev/null 2>&1 \
     || fail "t4 control: the fabricated two-representation copy was rejected — the bar is overscoped (it names the ONLY-lineage assertion, not the word only)"
-  for f in "$SRC" "$GEN"; do
+  for f in "$KICK_SRC" "$KICK_GEN"; do
     python3 "$TMP/only-lineage.py" "$f" \
       || fail "t4[cf-124 C08 AC1 negative]: $f still asserts parentId-only lineage (the superseded cf-96 OQ1 ruling) — D25 replaced it where the sentence lived (red until C08)"
   done
@@ -448,7 +466,8 @@ fi
 
 # --- t5: source↔mirror regeneration parity (C05 AC5) ---------------------------------
 if want t5; then
-  python3 - "$SRC" "$GEN" <<'PY' || fail "t5[C05 AC5]: source↔mirror body equality failed (reason above)"
+  for pair in "$SRC|$GEN" "$PICK_SRC|$PICK_GEN" "$KICK_SRC|$KICK_GEN" "$LIFE_SRC|$LIFE_GEN" "$RECON_SRC|$RECON_GEN" "$INT_SRC|$INT_GEN"; do
+  python3 - "${pair%%|*}" "${pair##*|}" <<'PY' || fail "t5[C05 AC5]: source↔mirror body equality failed (reason above)"
 import re, sys
 def body(path):
     m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(path).read(), re.S)
@@ -459,7 +478,8 @@ if body(sys.argv[1]) != body(sys.argv[2]):
     sys.exit(1)
 print("ok")
 PY
-  ok "t5[C05 AC5]: boards source and generated mirror carry the same body (whitespace-normalized)"
+  done
+  ok "t5[C05 AC5]: every boards* source and generated mirror carry the same body (whitespace-normalized)"
 fi
 
 # --- t6: the call-failure degrade branch (C11 OQ-P2) --------------------------------
@@ -578,7 +598,7 @@ def scan(path):
     return False
 sys.exit(1 if any(scan(p) for p in sys.argv[1:]) else 0)
 PY
-  python3 "$TMP/cand-preload.py" "$SRC" "$GEN" \
+  python3 "$TMP/cand-preload.py" "$PICK_SRC" "$PICK_GEN" \
     || fail "t12[C01 AC3 negative]: a sentence still teaches that a candidate's kickoff checklist consumption reads off the preload — the retired cf-106 posture survives (fires on the shipped sentence at base; designed red until C01)"
   cat >"$TMP/t12-violating.md" <<'MD'
 the kickoff checklist consumption and the legacy-vs-Lifecycle checklist detection read off the preload for a CANDIDATE - with no list_checklists fan-out
@@ -607,7 +627,7 @@ if want t13; then
   check_pair "t13[C01 AC5]" "Card pickup" 2600 \
     'far end' 'get_card' 'non-gating' \
     || fail "t13[C01 AC5]: the gate never states the far-end settle rule in one passage — one targeted get_card resolves a prerequisite outside the scoped swimlanes before the non-gating deleted/moved-away branch may fire (designed red until C01's prose + regen land)"
-  for f in "$SRC" "$GEN"; do
+  for f in "$PICK_SRC" "$PICK_GEN"; do
     grep -qF 'carry no titles' "$f" && fail "t13[C01 AC5 negative]: $f still says the preload's list entries carry no titles — falsified by cf-106 C06 (server.py emits swimlane/list titles; the membership tests read the scoped payload), and the scoped-read doctrine depends on that truth (designed red at base)" || true
   done
   ok "t13[C01 AC5]: far-end settle rule + titles-truth negative pinned"
@@ -655,7 +675,7 @@ MD
   check_pair "t14[cf-123 R2 C03 never-empty]" "Board context" 1800 \
     'with_checklists' 'never empt|not empti|omitted, not' \
     || fail "t14[cf-123 R2 C03]: the lean-answer law lacks its never-empty pairing beside the arg name — a lean answer DROPS the key (an absent key is not a negative answer about checklist state, D11) (designed red until C03)"
-  python3 "$TMP/lean-cond.py" "$SRC" "$GEN" \
+  python3 "$TMP/lean-cond.py" "$PICK_SRC" "$PICK_GEN" \
     || fail "t14[cf-123 R2 C03 negative]: the doctrine teaches an UNCONDITIONAL lean ask — the deployed build answers the unknown argument with a deterministic ToolError (D14, measured), so each claim would fire the present-but-failed degrade branch instead of the read. The ask is probe-gated, never blanket"
   # Teeth AND scope, in the suite's fabricated-copy shape: the unconditional
   # teaching must redden (c); the probe-gated phrasing must pass it — the
@@ -664,7 +684,7 @@ MD
     && fail "t14 control: the fabricated unconditional-lean copy PASSED the conditioning negative — the arm is inert"
   python3 "$TMP/lean-cond.py" "$TMP/t14-compliant.md" >/dev/null 2>&1 \
     || fail "t14 control: the fabricated probe-gated copy was REJECTED — the negative is overscoped (dev could not write the ruled sentence)"
-  for f in "$SRC" "$GEN"; do
+  for f in "$PICK_SRC" "$PICK_GEN"; do
     grep -q 'with_checklists' "$f" \
       || fail "t14[cf-123 R2 C03]: $f never names with_checklists — the amendment has not landed in this home (source edited AND mirror regenerated in the same wave; designed red until C03)"
   done
@@ -695,7 +715,7 @@ if want t15; then
     || fail "t15[cf-254 C04 AC2]: the paragraph lacks the consumed-vs-never-consumed field statement with its anchor tokens — the CARD.yaml addendum's dead-weight list overcounts (label_ids/archived/sort/parent_id ARE consumed by walk/gate) and the record must say so in one clause"
   # HOLD: the LEAN stamp sentence and the degrade law ride C04 untouched
   # (chunk AC3/AC4 — no new keys, no widened failure path).
-  for f in "$SRC" "$GEN"; do
+  for f in "$PICK_SRC" "$PICK_GEN"; do
     grep -qF '{preload: {at, tool, cards, degraded}}' "$f" \
       || fail "t15[cf-254 C04 AC4]: $f lost the byte-pinned LEAN stamp sentence (no new keys join it; the stamp shape is D16 law)"
     grep -qF 'never a hard failure, never a stall' "$f" \
@@ -714,7 +734,7 @@ fi
 # cf140 families / cf254 s5). Absence arms are file-wide over source+mirror:
 # a surviving old-scope clause is the drift they catch. DESIGNED RED until C03.
 if want t16; then
-  for f in "$SRC" "$GEN"; do
+  for f in "$RECON_SRC" "$RECON_GEN"; do
     [ -f "$f" ] || fail "t16[cf-254 C03]: $f missing"
     grep -qF 'whose card checked `Deployment` AND' "$f" \
       && fail "t16[cf-254 C03 AC1]: $f's breach branch still gates the second spelling on the checked Deployment AND the prUrl leg — D12: the prUrl leg becomes the whole test (a universal -pr lane makes the stage leg redundant); the stop TEXT stays byte-identical"
@@ -726,12 +746,12 @@ if want t16; then
   check_pair "t16[cf-254 C03 AC1 always-link]" "reconcile loop" 2400 \
     'every `-pr` run' 'owner ruling of 2026-12-12' \
     || fail "t16[cf-254 C03 AC1]: the Reconcile always-link clause does not carry the widened release with both ruling dates — designed red until C03"
-  for f in "$SRC" "$GEN"; do
+  for f in "$LIFE_SRC" "$LIFE_GEN"; do
     row=$(awk '/^\| `Deployment` \|/' "$f")
     [ -n "$row" ] || fail "t16[cf-254 C03]: $f has no Deployment Stage-map row"
     printf '%s\n' "$row" >"$TMP/t16-dep-row.txt"
     grep -qF '(the explicit-user-request rule still governs)' "$TMP/t16-dep-row.txt" \
-      && fail "t16[cf-254 C03 AC1]: the Deployment row still owns push+PR under the explicit-user-request framing — the row cites pipeline-push-pr's PR end state (now every -pr run's end state) instead of owning it"
+      && fail "t16[cf-254 C03 AC1]: the Deployment row still owns push+PR under the explicit-user-request framing — the row cites agents-push-pr's PR end state (now every -pr run's end state) instead of owning it"
     grep -qiF 'every `-pr` run' "$TMP/t16-dep-row.txt" \
       || fail "t16[cf-254 C03 AC1]: the Deployment row never states the PR now exists on EVERY -pr run — designed red until C03"
     # HOLD: the row's still-gated meanings survive the reword.
@@ -751,7 +771,7 @@ fi
 # a run to PASTE an oversized prompt into a comment is the FAIL. Designed red
 # until C14 dev lands.
 if want t17; then
-  for f in "$SRC" "$GEN"; do
+  for f in "$RECON_SRC" "$RECON_GEN"; do
     python3 - "$f" <<'PY' || \
       fail "t17[AD-296 C14 AC5]: $f's Long-form handoff section lacks the overflow/read law (regression: the size-overflow rule — upload the oversized prompt and leave a one-line comment naming the file; the read-on-arrival rule — coord agents list and open the attachments a card carries; the paste-into-a-comment law is the FAIL)"
 import re, sys
@@ -791,7 +811,7 @@ if want t18; then
   check_pair "t18[AD-314 C01 T2]" "Intake assistant" 2200 \
     'set_card_labels' 'RESEARCH_LABEL' 'degrade|labels to apply' \
     || fail "t18[AD-314 C01 T2]: the Intake assistant section does not name the creation-time leg with its degrade template — the intake gates 2/4 offers (research round / follow-up card) are creation surfaces and must cite the shared shape (designed red until C01 dev)"
-  for f in "$SRC" "$GEN"; do
+  for f in "$KICK_SRC" "$KICK_GEN"; do
     grep -qF 'ysSmS5' "$f" \
       && fail "t18[AD-314 C01 AC2 negative]: $f names the Research label id — the creation-time write resolves the id at runtime (preload block / get_board); no repo file ever names it" || true
     grep -qF 'carries EVERY label of its parent EXCEPT `Research`' "$f" \

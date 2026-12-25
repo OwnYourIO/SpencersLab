@@ -86,7 +86,7 @@ BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
 REC_SRC=".rulesync/subagents/agent-card-reconcile.md"
 REC_GEN=".opencode/agents/agent-card-reconcile.md"
-CALL_SHAPES="skills/wekan-mcp/references/call-shapes.md"
+CALL_SHAPES="skills/wekan/wekan-mcp/references/call-shapes.md"
 LOOPR=".agents/loops/card-reconcile.md"
 LOOPW=".agents/loops/pipeline-worker.md"
 SERVED="gpu-ai/qwen3.8-flash-next-radiance-long-context"
@@ -438,7 +438,7 @@ def rows(path):
 rc = 0
 for path in sys.argv[1:]:
     got = [r for r in rows(path)
-           if not (r[0] == "skill" and "pipeline-role" in r[1])]  # AD-296 C07 firewall rows ride outside the baseline
+           if not (r[0] == "skill" and "agents-role" in r[1])]  # AD-296 C07 firewall rows ride outside the baseline
     if len(got) != len(BASE):
         print(f"{path}: {len(got)} permission rows, baseline {len(BASE)}"); rc = 1; continue
     if got != BASE:

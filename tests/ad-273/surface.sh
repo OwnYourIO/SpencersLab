@@ -3,10 +3,10 @@
 # (2026/2026-12-ad-273-feat-coord-question-triage, agent-test).
 #
 # Pins the QUESTIONS.md ledger surface (C01) and the question-triage ladder
-# (C02): template entry shape, the pipeline-conventions plan-folder bullet +
+# (C02): template entry shape, the agents plan-folder bullet +
 # read-order slot, the role-coord write-scope widening, the four coord
 # agents' description + edit-row widening with pair parity, the ladder's
-# single authority home in pipeline-role-coord, the checked-stop-set
+# single authority home in agents-role-coord, the checked-stop-set
 # deferral, the triage/Interactive precedence sentence, the push-pr
 # QUESTIONS.md-sourced Open-questions block, and the frozen stop-text belt.
 #
@@ -43,16 +43,20 @@ cd "$(git rev-parse --show-toplevel)"
 
 TPL=".agents/plans/templates/QUESTIONS.md"
 PLAN_TPL=".agents/plans/templates/PLAN.md"
-PC_SRC=".rulesync/skills/pipeline-conventions/SKILL.md"
-PC_GEN=".opencode/skills/pipeline-conventions/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-GATES_SRC=".rulesync/skills/pipeline-gates/SKILL.md"
-GATES_GEN=".opencode/skills/pipeline-gates/SKILL.md"
-BD_SRC=".rulesync/skills/boards/SKILL.md"
-BD_GEN=".opencode/skills/boards/SKILL.md"
-PPR_SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
-PPR_GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
+PC_SRC=".rulesync/skills/agents/SKILL.md"
+PC_GEN=".opencode/skills/agents/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
+GATES_SRC=".rulesync/skills/agents-gates/SKILL.md"
+GATES_GEN=".opencode/skills/agents-gates/SKILL.md"
+BD_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+BD_GEN=".opencode/skills/boards-reconcile/SKILL.md"
+LIFE_SRC=".rulesync/skills/boards-lifecycle/SKILL.md"
+LIFE_GEN=".opencode/skills/boards-lifecycle/SKILL.md"
+KICK_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/boards-kickoff/SKILL.md"
+PPR_SRC=".rulesync/skills/agents-push-pr/SKILL.md"
+PPR_GEN=".opencode/skills/agents-push-pr/SKILL.md"
 # AD-386 C04: the coord family is the two survivors.
 A_COORD_L=".rulesync/subagents/agent-board-coord.md"
 A_COORD_P=".rulesync/subagents/agent-variant-coord.md"
@@ -162,7 +166,7 @@ if want t1; then
   ok "t1[C01 AC1/AC6]: template carries the dated rung/options/taken/status entry shape; PLAN.md Open-questions shape HOLD-green"
 fi
 
-# --- t2: pipeline-conventions names QUESTIONS.md (C01 AC2) ----------------------
+# --- t2: agents names QUESTIONS.md (C01 AC2) ----------------------
 if want t2; then
   for f in "$PC_SRC" "$PC_GEN"; do
     [ -f "$f" ] || fail "t2[C01 AC2]: $f missing"
@@ -171,7 +175,7 @@ if want t2; then
     python3 "$TMP/win.py" --ci "$f" 400 'FRICTION.md' 'QUESTIONS.md' \
       || fail "t2[C01 AC2]: $f has no QUESTIONS.md slot adjacent to FRICTION.md (the read-order position-8 slot the chunk names)"
   done
-  ok "t2[C01 AC2]: pipeline-conventions source AND mirror carry the plan-folder bullet + the read-order slot beside FRICTION.md"
+  ok "t2[C01 AC2]: agents source AND mirror carry the plan-folder bullet + the read-order slot beside FRICTION.md"
 fi
 
 # --- t3: role-coord write-scope sentence names all four files (C01 AC3) --------
@@ -285,7 +289,7 @@ fi
 
 # --- t8: checked-stop-set deferral, non-board pause intact (C02 AC3) ------------
 if want t8; then
-  for f in "$BD_SRC" "$BD_GEN"; do
+  for f in "$LIFE_SRC" "$LIFE_GEN"; do
     [ -f "$f" ] || fail "t8[C02 AC3]: $f missing"
     # The two unconditional pause phrasings are exactly what the ruled
     # deferral (R2) retires on board runs — their survival is drift.
@@ -309,7 +313,7 @@ fi
 
 # --- t9: triage/Interactive precedence sentence (C02 AC4) ------------------------
 if want t9; then
-  for f in "$BD_SRC" "$BD_GEN"; do
+  for f in "$KICK_SRC" "$KICK_GEN"; do
     [ -f "$f" ] || fail "t9[C02 AC4]: $f missing"
     # One passage must state the split: the ladder governs WHETHER an ask is
     # made, the mode governs CHANNEL — 'triage'/'ladder' + 'whether' +

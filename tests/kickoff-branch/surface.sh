@@ -29,7 +29,7 @@
 #   m5  the regeneration contract (generate --check + second-run no-op, the
 #       PATH/npx skip-with-warning ladder — c7/t14/A6 precedent)
 #   m6  the no-touch set vs $BASE — commands dirs, the gate SCRIPT and the
-#       pipeline-models/gates pairs byte-unchanged (C02 AC6, i5/c17
+#       agents-models/gates pairs byte-unchanged (C02 AC6, i5/c17
 #       dependency). AGENTS.md + .rulesync/rules carry the cf-76 D7
 #       REGENERATION-EQUIV CARVE (validation_at_fault re-pin, same class as
 #       the accepted S3 delta-aware arm): the kickoff-era blanket freeze
@@ -58,7 +58,7 @@
 # red on a hand-edit or a stale mirror via the regeneration-equivalence check. Both arms (BASE=HEAD and
 # CHUNK_BASE=081b57889) keep passing until session-origin C02 lands, after
 # which both arms (HEAD and the new landed posture) must go fully green again
-# on one commit. The pipeline-models pair carries a conditional carve for the
+# on one commit. The agents-models pair carries a conditional carve for the
 # cf-124 C03 class-table clause (see below): the sanctioned delta must not
 # redden m6 in-window; an unsanctioned edit — to those files or any other
 # frozen member — still reddens it.
@@ -155,10 +155,10 @@ git rev-parse --verify "${BASE}^{commit}" >/dev/null 2>&1 \
 ARM_A=081b57889
 
 SCRIPT_SUITE="tests/kickoff-branch/script.sh"
-KICK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
-KICK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
+KICK_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/agents-kickoff/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
 BOARD_SRC=".rulesync/skills/boards/SKILL.md"
 BOARD_GEN=".opencode/skills/boards/SKILL.md"
 # AD-386 C04: the coord family is the two survivors — the plain family's
@@ -1072,8 +1072,8 @@ if want m3; then
   for f in "$BOARD_SRC" "$BOARD_GEN"; do
     grep -qF 'kickoff-mint-branch.sh' "$f" \
       || fail "m3: $f never cites the mint step in the slug surface list — red before C02 dev phase"
-    python3 "$TMP/win.py" --ci "$f" 500 'kickoff-mint-branch.sh' 'pipeline-kickoff' \
-      || fail "m3: $f does not pair the mint citation with pipeline-kickoff as the mechanism holder in one passage — red before C02 dev phase"
+    python3 "$TMP/win.py" --ci "$f" 500 'kickoff-mint-branch.sh' 'agents-kickoff' \
+      || fail "m3: $f does not pair the mint citation with agents-kickoff as the mechanism holder in one passage — red before C02 dev phase"
     if grep -qF 'bash scripts/kickoff-mint-branch.sh' "$f"; then
       fail "m3: $f restates the mint COMMAND — boards cites, never restates mechanics (C02 task: D12 posture)"
     fi
@@ -1734,7 +1734,7 @@ fi
 # rulesync cannot be resolved: a carve that silently degrades to
 # anything-goes would be weaker than the freeze it replaces.
 if want m6; then
-  # Section-scope gate for the pipeline-models carve (written here, run below).
+  # Section-scope gate for the agents-models carve (written here, run below).
   # cf-178 C04 re-pin (D47): the match is CONTENT-ANCHORED, not heading-text.
   # The old arm keyed on `^## Priority class table \(board runs\)`; C04 AC2
   # renamed that heading to `## Class-lane model table (board runs — Priority ->
@@ -1839,10 +1839,10 @@ sys.exit(1)
 PY
   NOTOUCH=(.rulesync/commands .opencode/commands
            scripts/agent-board-coord-gate.sh
-           .rulesync/skills/pipeline-models .opencode/skills/pipeline-models
-           .rulesync/skills/pipeline-gates .opencode/skills/pipeline-gates)
+           .rulesync/skills/agents-models .opencode/skills/agents-models
+           .rulesync/skills/agents-gates .opencode/skills/agents-gates)
   # 2026-10-30 merge-window rung (same discipline as session-origin s6): while
-  # a main merge is in flight, cf-85's commands and cf-83's pipeline-models
+  # a main merge is in flight, cf-85's commands and cf-83's agents-models
   # legitimately move these paths vs $BASE (branch HEAD) — the freeze duty is
   # that THIS TICKET never touches them, so the in-window reference is
   # MERGE_HEAD (measured clean: every no-touch path equals main; a ticket-side
@@ -1856,7 +1856,7 @@ PY
                        -e '^\.opencode/commands/(pipeline|pipeline-pr|wekan-board-provision)\.md$' \
                        -e '^\.rulesync/commands/pipeline-(boards|boards-hourly|boards-pr|resume)\.md$' \
                        -e '^\.opencode/commands/pipeline-(boards|boards-hourly|boards-pr|resume)\.md$' \
-                       -e '^\.(rulesync|opencode)/skills/pipeline-gates/SKILL\.md$' \
+                       -e '^\.(rulesync|opencode)/skills/agents-gates/SKILL\.md$' \
                        -e '^\.(rulesync|opencode)/commands/pipeline-resume-pr\.md$' \
            || true )
   # AD-386 C04 admit: pipeline-resume-pr.md (source + mirror) moved in the
@@ -1913,18 +1913,18 @@ PY
     fi
   fi
   # cf-197 C05 (owner ruling Q-A, 2026-12-11) admits the three boards/resume
-  # command sources, their mirrors (regenerated at C06) and the pipeline-gates
+  # command sources, their mirrors (regenerated at C06) and the agents-gates
   # pair: Q-A retired the coord alias operands, so those commands' agent:
   # operand and the gates description ("MUST-loaded by the coord variants") had
   # to move — a freeze that forbade the migration the owner ordered is exactly
-  # the D47 trap this leg already records for pipeline-models. Bounded to the
+  # the D47 trap this leg already records for agents-models. Bounded to the
   # once more by the PR-FLIP owner directive of 2026-12-12 (commit e613594e6):
   # the board family's default launch became the PR class, moving pipeline-boards-pr.md
   # (source + mirror) too — its description now names the shared flipped default.
   # Bounded to the named files (no catch-all): the gate SCRIPT and every other
   # path stay frozen.
   # cf-124 C03 (DECISIONS D20) mandated the field.ownership boundary clause in
-  # pipeline-models' class-lane table; cf-178 C04 (AC2, D35, D39) mandates a
+  # agents-models' class-lane table; cf-178 C04 (AC2, D35, D39) mandates a
   # wider re-cut of the same file — the route authority table, the discovery-
   # first procedure, the launch rules and the heading rename to "Class-lane
   # model table" — on source and generated mirror together. A byte freeze or a
@@ -1936,17 +1936,17 @@ PY
   # needs no twin here: the generate --check below fails on a one-sided edit,
   # so the pair moves together or m6 reddens.
   if [ -n "$moved" ]; then
-    pm_outside=$(printf '%s\n' "$moved" | grep -vE -e '^\.rulesync/skills/pipeline-models/SKILL\.md$' -e '^\.opencode/skills/pipeline-models/SKILL\.md$' || true)
+    pm_outside=$(printf '%s\n' "$moved" | grep -vE -e '^\.rulesync/skills/agents-models/SKILL\.md$' -e '^\.opencode/skills/agents-models/SKILL\.md$' || true)
     if [ -z "$pm_outside" ] && python3 "$TMP/m6-pm-carve.py" "$notb" \
-         .rulesync/skills/pipeline-models/SKILL.md .opencode/skills/pipeline-models/SKILL.md \
+         .rulesync/skills/agents-models/SKILL.md .opencode/skills/agents-models/SKILL.md \
          >"$TMP/m6-pm-carve.out" 2>&1; then
       moved=""
     elif [ -z "$pm_outside" ]; then
       tail -n 8 "$TMP/m6-pm-carve.out" >&2
-      fail "m6: the pipeline-models delta is not a sanctioned re-cut — the file must keep all three load-bearing tables (route authority, class-lane Priority, favorited models) and its source/mirror headings must not diverge; revert the damage or route any other structural change through the test-owner channel (D21)"
+      fail "m6: the agents-models delta is not a sanctioned re-cut — the file must keep all three load-bearing tables (route authority, class-lane Priority, favorited models) and its source/mirror headings must not diverge; revert the damage or route any other structural change through the test-owner channel (D21)"
     fi
   fi
-  [ -z "$moved" ] || { printf '%s\n' "$moved" >&2; fail "m6: a no-touch path moved vs $notb — commands dirs/the gate script/pipeline-models (outside its D20 section carve)/pipeline-gates stay untouched (C02 AC6, i5/c17 dependency). Admitted sets: the cf-90 command trio (pipeline.md/pipeline-pr.md run-tag sentence + the new wekan-board-provision.md) and the cf-197 Q-A set (pipeline-boards/-boards-hourly/-resume sources and mirrors + the pipeline-gates pair — the alias-operand migration the owner ordered) plus the PR-flip set (pipeline-boards-pr source + mirror — board-family default to the PR class, owner directive of 2026-12-12, e613594e6)."; }
+  [ -z "$moved" ] || { printf '%s\n' "$moved" >&2; fail "m6: a no-touch path moved vs $notb — commands dirs/the gate script/agents-models (outside its D20 section carve)/agents-gates stay untouched (C02 AC6, i5/c17 dependency). Admitted sets: the cf-90 command trio (pipeline.md/pipeline-pr.md run-tag sentence + the new wekan-board-provision.md) and the cf-197 Q-A set (pipeline-boards/-boards-hourly/-resume sources and mirrors + the agents-gates pair — the alias-operand migration the owner ordered) plus the PR-flip set (pipeline-boards-pr source + mirror — board-family default to the PR class, owner directive of 2026-12-12, e613594e6)."; }
   RS6=""
   if command -v rulesync >/dev/null 2>&1; then
     RS6="rulesync"
@@ -1957,7 +1957,7 @@ PY
     || fail "m6: AGENTS.md/.rulesync/rules may only change as a rulesync regeneration, but rulesync is not resolvable here (PATH or npx cache) — the carve cannot be verified, and the arm stays fail-closed (unlike m5's warning-skip, which guards a different duty)"
   timeout 180 $RS6 generate --check >"$TMP/m6-check.log" 2>&1 \
     || { tail -n 15 "$TMP/m6-check.log" >&2; fail "m6: the AGENTS.md/.rulesync/rules delta is NOT regeneration-explained — generate --check is not clean (hand-edit of a generated surface, or a rules edit with no mirror — cf-76 D7 carve)"; }
-  ok "m6[hold]: commands dirs and the gates pair byte-unchanged vs $notb; the gate script admitted on CODE-equality (R2-2 comment/usage scope, ccac17c9f — GATE_ADMITTED=$GATE_ADMITTED), pipeline-models on the content-anchor carve; anything else in those paths reddens (merge-window reference when MERGE_HEAD is live), pipeline-models' SKILL.md pair admitted as a re-cut and pinned by CONTENT (route-authority + class-lane + favorited tables present, source/mirror headings equal — content-anchored since cf-178 C04 proved heading text moves); AGENTS.md + .rulesync/rules carry the cf-76 regeneration carve and generate --check proves every delta is the current sources' output (via $RS6)"
+  ok "m6[hold]: commands dirs and the gates pair byte-unchanged vs $notb; the gate script admitted on CODE-equality (R2-2 comment/usage scope, ccac17c9f — GATE_ADMITTED=$GATE_ADMITTED), agents-models on the content-anchor carve; anything else in those paths reddens (merge-window reference when MERGE_HEAD is live), agents-models' SKILL.md pair admitted as a re-cut and pinned by CONTENT (route-authority + class-lane + favorited tables present, source/mirror headings equal — content-anchored since cf-178 C04 proved heading text moves); AGENTS.md + .rulesync/rules carry the cf-76 regeneration carve and generate --check proves every delta is the current sources' output (via $RS6)"
 fi
 
 # --- m7: cf-124 C05 — the gated mint leg carries the D28 posture, not the

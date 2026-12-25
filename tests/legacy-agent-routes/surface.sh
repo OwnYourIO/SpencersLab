@@ -12,7 +12,7 @@
 # .opencode/agents/ mirrors commit WITH the sources (rulesync output — never
 # hand-edited), so each leg reads source and mirror together.
 #
-# The openrouter rows in pipeline-models/pipeline-kickoff SKILL.md are the
+# The openrouter rows in agents-models/agents-kickoff SKILL.md are the
 # PINNED explicit-choice/fallback posture (tests/pipeline-models/surface.sh
 # owns the deep bars) — this suite proves the flip leaves that posture
 # standing, it does not re-bar it.
@@ -242,8 +242,8 @@ fi
 # flip sweeps posture files).
 arm t5
 if want t5; then
-  PM=".rulesync/skills/pipeline-models/SKILL.md"
-  PK=".rulesync/skills/pipeline-kickoff/SKILL.md"
+  PM=".rulesync/skills/agents-models/SKILL.md"
+  PK=".rulesync/skills/agents-kickoff/SKILL.md"
   # Literal carries the SKILL.md source's markdown backticks (cf-161 repair:
   # the backtick-less literal matched zero times at the leg's birth — t1's
   # fail-fast hid t5 — a posture sentence is grepped as the file spells it).
@@ -258,18 +258,18 @@ if want t5; then
   grep -qF "$FLASH" "$PM" || fail "t5[AC3 re-pinned cf-178 C07]: $PM no longer carries the served runner id $FLASH — the alias table's first candidate is where a reader resolves what the runner runs"
   grep -qF "$PUBLIC" "$PM" || fail "t5[AC3]: $PM no longer carries $PUBLIC at all (the retired public id must survive there as a dated alias row — the posture pair is what this leg holds)"
   # cf-178 C04 re-pin: kickoff no longer carries a model id at all (AC1 locality
-  # puts ids in pipeline-models alone), so the old $FLASH-in-kickoff demand pinned
+  # puts ids in agents-models alone), so the old $FLASH-in-kickoff demand pinned
   # the retired shape. What must survive is the alias-route derivation plus the
   # inherit case — that IS the posture, spelled the current way.
   # cf-267 C02 re-pin (2026-12-14): the alias spelling itself retired
   # 2026-12-13 (D-P34) and left this file by ruling — the derivation now cites
-  # pipeline-models' Kickoff picker mapping; that citation IS the posture,
+  # agents-models' Kickoff picker mapping; that citation IS the posture,
   # spelled the current way.
   grep -qF 'Kickoff picker mapping' "$PK" \
-    || fail "t5[AC3 re-pinned cf-267 C02]: $PK lost the picker-mapping derivation citation — the kickoff posture moved to the Kickoff picker mapping citation (aliases retired 2026-12-13, D-P34); ids and rules belong to pipeline-models"
+    || fail "t5[AC3 re-pinned cf-267 C02]: $PK lost the picker-mapping derivation citation — the kickoff posture moved to the Kickoff picker mapping citation (aliases retired 2026-12-13, D-P34); ids and rules belong to agents-models"
   grep -qiF 'inherit' "$PK" \
     || fail "t5[AC3 re-pinned cf-178 C04]: $PK lost the inherit case for a blank Model(s) answer (ruling 8 + D35c)"
-  ok "t5[AC3]: posture intact on both files — pipeline-models keeps the explicit-choice openrouter sentence, the hosted dense row and the radiance ids; pipeline-kickoff keeps the Kickoff-picker-mapping derivation citation and the inherit case (no id literal there: AC1 locality)"
+  ok "t5[AC3]: posture intact on both files — agents-models keeps the explicit-choice openrouter sentence, the hosted dense row and the radiance ids; agents-kickoff keeps the Kickoff-picker-mapping derivation citation and the inherit case (no id literal there: AC1 locality)"
 fi
 
 # --- t6 [scope fence]: the agent-* family carries no model row at all —

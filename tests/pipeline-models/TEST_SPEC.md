@@ -127,10 +127,10 @@ STAYS `gpu-ai/qwen3.8-27b-q4`, which is why M7's background row leg and M4's
 
 The Strata lane is DEMOTED, not deleted, and M8-F flipped to match:
 
-* pipeline-models keeps the `qwen3.8-flash-next-strata-q4` id (one documented
+* agents-models keeps the `qwen3.8-flash-next-strata-q4` id (one documented
   alternate sentence + the favorited inventory row) and must NOT carry it as the
   routed form — M1 and M8-F both bar the routed string;
-* pipeline-kickoff and boards must not name it at all — the single-authority bar
+* agents-kickoff and boards must not name it at all — the single-authority bar
   the q3 alternate has always had;
 * the catalog rows stay live (M3 HOLD) and served (M4), so the lane still answers
   when a human routes to it.
@@ -279,7 +279,7 @@ regeneration is intended.
 
 ## 7. The 2026-12-11 cf-205 class-lane re-rule (M8-E re-pin, M8-E205, M8-NOTE)
 
-Owner ruling D-P14 (cf-205 batched round, Q5) RE-RULES the `pipeline-models`
+Owner ruling D-P14 (cf-205 batched round, Q5) RE-RULES the `agents-models`
 Class-lane model table rather than annotating it: six body rows — the five tier
 names (`1 Interactive`, `2 Urgent`, `3 High`, `4 Normal (default class)`,
 `5 Low`) plus the kept `10+`/background leg — a live-lane column carrying the
@@ -328,7 +328,7 @@ the predicate still fires.
 
 ## 8. The cf-205 C11 doctrine-rewrite era (2026-12-13, owner ruling D-P34): M1 re-pins, E205 verified, E205B new
 
-C11 rewrites the pipeline-models doctrine to the 70-row grammar. The test act here
+C11 rewrites the agents-models doctrine to the 70-row grammar. The test act here
 touches NO doctrine byte (source or mirror) — it re-pins the two M1 legs that read
 the alias table, VERIFIES M8-E205 survives the rewrite, and adds one M8-only leg
 for the composed addressing. Everything was proven against the simulated end state

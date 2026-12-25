@@ -20,7 +20,7 @@
 #   s5 [C05 AC4]  stop-text belt: the legacy literal byte-equal across its
 #                 homes (boards src+gen, both board-coord sources, the
 #                 card-runner constant) and exactly ONE second (-pr-with-PR)
-#                 spelling, byte-equal in boards src+gen + pipeline-push-pr
+#                 spelling, byte-equal in boards src+gen + agents-push-pr
 #                 src+gen. GREEN at HEAD — HOLD pin; C02/C03 touch the
 #                 neighbourhoods, never these spellings.
 #   s6 [C05 AC1]  branch-scope census: every changed path vs the fork point
@@ -52,10 +52,10 @@ cd "$(git rev-parse --show-toplevel)"
 
 BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
-PPR_SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
-PPR_GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
+PPR_SRC=".rulesync/skills/agents-push-pr/SKILL.md"
+PPR_GEN=".opencode/skills/agents-push-pr/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
 RULES=".rulesync/rules/overview.md"
 AGENTS="AGENTS.md"
 HOURLY_SRC=".rulesync/commands/pipeline-boards-hourly.md"
@@ -264,7 +264,7 @@ if want s6; then
       # AD-386 C04 admit (once-per-ticket plan folder + the two scripts the
       # roster collapse legitimately moved): the scope union is this ticket's
       # census, but the branch carries later tickets' landed surfaces too.
-      .rulesync/*|.opencode/*|AGENTS.md|tests/*|skills/wekan-mcp/*|containers/wekan-mcp/*|.agents/plans/templates/PLAN.md|.agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*|.agents/plans/2026/2026-12-feat-ad-351-reconciler-override-agent-board-kickoff/*|.agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|scripts/agent-board-coord-gate.sh|scripts/session-noop-audit.sh) : ;;
+      .rulesync/*|.opencode/*|AGENTS.md|tests/*|skills/wekan/wekan-mcp/*|containers/wekan-mcp/*|.agents/plans/templates/PLAN.md|.agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*|.agents/plans/2026/2026-12-feat-ad-351-reconciler-override-agent-board-kickoff/*|.agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|scripts/agent-board-coord-gate.sh|scripts/session-noop-audit.sh) : ;;
       *) outside="$outside $p" ;;
     esac
   done <"$TMP/changed.txt"

@@ -2,11 +2,11 @@
 # AD-378 Model Map skill — board-side routing semantics + MUST-load wiring
 # (2026/2026-12-ad-376-feat-mcp-board-coord-batch, C03; chunks/C03.md
 # "## Tests" + AC1-AC3). One new hidden contract skill documenting the
-# board-side Model Map routing semantics, citing pipeline-models as the
+# board-side Model Map routing semantics, citing agents-models as the
 # resolution/alias authority, wired into the coord family + reconciler
 # MUST-load lists.
 #
-# NAME CAVEAT (chunk C03 task 1): `pipeline-model-map` is the plan's best
+# NAME CAVEAT (chunk C03 task 1): `agents-model-map` is the plan's best
 # guess at the skill's name; a review rename re-pins S1/S2/S3's path literals
 # and nothing else — the arms pin the semantics, not the slug.
 #
@@ -16,7 +16,7 @@
 #   S2[AC1/AC3] semantics carried ONCE: Model Map sets the per-class DEFAULT
 #          for the whole run; a populated Model: <role> cell OVERRIDES that
 #          role's default; blank/unset stays an answer (never a gap). The
-#          skill CITES pipeline-models for resolution and duplicates no
+#          skill CITES agents-models for resolution and duplicates no
 #          resolution law (no route: alias table inside the skill).
 #   S3[AC2] MUST-load wiring — the line is present in all three agent sources
 #          (agent-board-coord-pr, agent-local-coord POST-CONVERSION,
@@ -32,8 +32,8 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-SKILL=".rulesync/skills/pipeline-model-map/SKILL.md"
-SKILL_GEN=".opencode/skills/pipeline-model-map/SKILL.md"
+SKILL=".rulesync/skills/agents-model-map/SKILL.md"
+SKILL_GEN=".opencode/skills/agents-model-map/SKILL.md"
 SOURCES=(.rulesync/subagents/agent-board-coord-pr.md
          .rulesync/subagents/agent-local-coord.md
          .rulesync/subagents/agent-card-reconcile.md)
@@ -64,8 +64,8 @@ if want s1; then
   [ -f "$SKILL_GEN" ] || fail "S1[AC1]: $SKILL_GEN missing — the generated mirror has not landed (rulesync generate)"
   # The needle is the SEMANTICS CARRIER (the per-class-DEFAULT sentence), not
   # the vocabulary: post-C02 five skill sources legitimately carry `Model Map`
-  # as vocabulary (boards, pipeline-kickoff, pipeline-models,
-  # pipeline-role-dependency + this skill) — AC1's "exists ONCE" is about the
+  # as vocabulary (boards, agents-kickoff, agents-models,
+  # agents-role-dependency + this skill) — AC1's "exists ONCE" is about the
   # semantics carrier, and siblings cite it (S2's citation-only arm grades the
   # cite side).
   n_src=$(find .rulesync/skills -maxdepth 2 -name SKILL.md | xargs grep -lF 'per-class DEFAULT for the whole run' 2>/dev/null | wc -l)
@@ -78,7 +78,7 @@ fi
 if want s2; then
   for f in "$SKILL" "$SKILL_GEN"; do
     [ -f "$f" ] || fail "S2[AC1]: $f missing"
-    python3 - "$f" <<'PY' || fail "S2[AC1/AC3]: $f does not carry the three board-side semantics once (Model Map = per-class DEFAULT; a populated Model: <role> cell OVERRIDES; blank/unset stays an answer) or fails citation-only (cites pipeline-models, no route: resolution table of its own)"
+    python3 - "$f" <<'PY' || fail "S2[AC1/AC3]: $f does not carry the three board-side semantics once (Model Map = per-class DEFAULT; a populated Model: <role> cell OVERRIDES; blank/unset stays an answer) or fails citation-only (cites agents-models, no route: resolution table of its own)"
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 low = text.lower()
@@ -89,12 +89,12 @@ if not re.search(r"(?i)(override|wins|configured field wins)[^.]{0,200}(cell|Mod
     errs.append("no populated-cell-override statement")
 if not re.search(r"(?i)(blank|unset|empty)[^.]{0,160}(answer|no preference|not a gap|never a gap)", text):
     errs.append("no blank-is-an-answer statement")
-if "pipeline-models" not in text:
-    errs.append("the skill does not cite pipeline-models as the resolution authority")
+if "agents-models" not in text:
+    errs.append("the skill does not cite agents-models as the resolution authority")
 # AC3: no second copy of the resolution law — a route: alias TABLE inside the
 # skill is the duplication shape (prose cites, tables resolve).
 if re.search(r"(?m)^\s*\|\s*`?route:", text) or re.search(r"route:coord\s*\|", text):
-    errs.append("the skill carries a route: resolution table — pipeline-models owns it (AC3)")
+    errs.append("the skill carries a route: resolution table — agents-models owns it (AC3)")
 if errs:
     print("; ".join(errs)); sys.exit(1)
 PY
@@ -106,16 +106,16 @@ fi
 if want s3; then
   for f in "${SOURCES[@]}" "${MIRRORS[@]}"; do
     [ -f "$f" ] || fail "S3[AC2]: $f missing"
-    grep -q 'pipeline-model-map' "$f" \
-      || fail "S3[AC2]: $f carries no pipeline-model-map MUST-load line (agent-local-coord names the POST-C05 conversion — the rename must have landed first)"
+    grep -q 'agents-model-map' "$f" \
+      || fail "S3[AC2]: $f carries no agents-model-map MUST-load line (agent-local-coord names the POST-C05 conversion — the rename must have landed first)"
   done
-  # The Fast-expansion law stays single-homed: outside pipeline-models (which
+  # The Fast-expansion law stays single-homed: outside agents-models (which
   # owns the collapse table) and this skill, no surface restates the expansion.
   homes=$(git ls-files .rulesync .opencode/skills skills 2>/dev/null \
     | xargs grep -lE 'Fast[^.]{0,120}(Easy|Default)' 2>/dev/null \
-    | grep -vE '^(\.rulesync/skills/pipeline-models/|\.opencode/skills/pipeline-models/|\.rulesync/skills/pipeline-model-map/|\.opencode/skills/pipeline-model-map/)' || true)
+    | grep -vE '^(\.rulesync/skills/agents-models/|\.opencode/skills/agents-models/|\.rulesync/skills/agents-model-map/|\.opencode/skills/agents-model-map/)' || true)
   [ -z "$homes" ] \
-    || fail "S3[AC3]: a surface outside pipeline-models + pipeline-model-map restates the Fast expansion ($homes)"
+    || fail "S3[AC3]: a surface outside agents-models + agents-model-map restates the Fast expansion ($homes)"
   ok "S3[AC2/AC3]: MUST-load line in all three sources + mirrors; the Fast-expansion law single-homed"
 fi
 
@@ -126,4 +126,4 @@ if want s4; then
   ok "S4[AC2]: rulesync generate --check clean"
 fi
 
-printf 'PASS: pipeline-model-map checks (%d ok)\n' "$checks"
+printf 'PASS: agents-model-map checks (%d ok)\n' "$checks"

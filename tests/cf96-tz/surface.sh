@@ -63,8 +63,8 @@ CR=".opencode/plugin/card-runner/index.ts"
 GATE="scripts/agent-board-coord-gate.sh"
 BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
 BOARDS_GEN=".opencode/skills/boards/SKILL.md"
-CONV_SRC=".rulesync/skills/pipeline-conventions/SKILL.md"
-CONV_GEN=".opencode/skills/pipeline-conventions/SKILL.md"
+CONV_SRC=".rulesync/skills/agents/SKILL.md"
+CONV_GEN=".opencode/skills/agents/SKILL.md"
 CMD_SRC=".rulesync/commands/wekan-board""-context.md"
 BASE_REF="${CF96_TZ_BASE:-$(git merge-base main HEAD)}"
 
@@ -262,7 +262,7 @@ for path in sys.argv[1:]:
             print(f"t4: {path}: the stamp-rule sentence should name the {tok} surface (claim/summary comment stamps + STATE.json updated_at + no-op title)"); sys.exit(1)
 print("ok")
 PY
-  python3 - "$CONV_SRC" "$CONV_GEN" <<'PY' || fail "t4[C09 T4]: the pipeline-conventions updated_at rule pin failed (reason above)"
+  python3 - "$CONV_SRC" "$CONV_GEN" <<'PY' || fail "t4[C09 T4]: the agents updated_at rule pin failed (reason above)"
 import re, sys
 for path in sys.argv[1:]:
     t = open(path).read()

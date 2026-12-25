@@ -198,7 +198,7 @@ fi
 # --- k7: the idempotent resume — local at the origin tip (C01 AC1) -------------------
 # The same finding's other half: a local branch equal to origin/<ref> re-runs
 # CHECKED_OUT at the local sha, exit 0, HEAD unmoved — the resume shape the
-# pipeline-kickoff bullet promises ("runs the checked leg above unchanged").
+# agents-kickoff bullet promises ("runs the checked leg above unchanged").
 # GREEN at base — the guard landed in e628d981.
 if want k7; then
   git -C "$TMP/work" worktree add -q --detach "$TMP/wt-k7" HEAD

@@ -22,7 +22,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 SERVER="containers/wekan-mcp/wekan_mcp/server.py"
-WEKAN_API="skills/wekan-api/SKILL.md"
+WEKAN_API="skills/wekan/wekan-api/SKILL.md"
 PARITY="tests/wekan-mcp/registry-parity.py"
 
 checks=0

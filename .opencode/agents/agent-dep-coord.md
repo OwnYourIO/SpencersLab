@@ -34,28 +34,31 @@ permissions:
     resource: '*'
     effect: allow
   - action: skill
-    resource: pipeline-role-plan
+    resource: agents-role-plan
     effect: deny
   - action: skill
-    resource: pipeline-role-research
+    resource: agents-role-research
     effect: deny
   - action: skill
-    resource: pipeline-role-test
+    resource: agents-role-test
     effect: deny
   - action: skill
-    resource: pipeline-role-dev
+    resource: agents-role-dev
     effect: deny
   - action: skill
-    resource: pipeline-role-review
+    resource: agents-role-review
     effect: deny
   - action: skill
-    resource: pipeline-role-deploy
+    resource: agents-role-deploy
     effect: deny
   - action: skill
-    resource: pipeline-role-fuser
+    resource: agents-role-fuser
     effect: deny
   - action: skill
-    resource: pipeline-role-dependency
+    resource: agents-role-dependency
+    effect: deny
+  - action: skill
+    resource: agents-role-explore
     effect: deny
   - action: question
     resource: '*'
@@ -436,62 +439,19 @@ permissions:
     resource: .agents/plans/**/QUESTIONS.md
     effect: allow
 ---
-All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. Your role contract and the pipeline conventions live in the skills below — load them before doing anything else.
+All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. You are the dependency-lane coordinator: load `/agents` first, then `/agents-kickoff`, `/agents-models`, `/agents-gates`, `/agents-role-coord` and the `boards` homes below before doing anything else.
 
 ## Skills
 
-Workflow skills only — you orchestrate, so you never load task/domain skills to do work yourself; dep work belongs to the `agent-dep-mgr` lane you launch. At run start you MUST load (via the `/skill-name` slash command or the `skill` tool):
-
-/agents-sync
 /executing-plans
 /opencode
-/pipeline-conventions
-/pipeline-kickoff
-/pipeline-models
-/pipeline-gates
-/pipeline-role-coord
+/agents
+/agents-kickoff
+/agents-models
+/agents-gates
+/agents-role-coord
 /boards
-
-`/boards` joins the coord baseline's MUST-load list because dep cards are BOARD cards (AD-379 owner ruling Q5): the card lifecycle — claim, write-back, Review — is the boards skill's law, cited there. `pipeline-role-dependency` is NOT yours: it is `agent-dep-mgr`'s contract, denied in your block like the other role contracts.
-
-The single exception to "no task skills": at intake you load exactly the 3 skills most relevant to the request, purely to judge whether it is ready for planning (`pipeline-role-coord` describes this) — never to do the work yourself. Never load another pipeline role's contract skill (`pipeline-role-plan`/`research`/`test`/`dev`/`review`/`deploy`/`dependency`): they are denied to you on purpose, because you are not permitted to act as those roles. If the plan lists further *workflow* skills, load those too.
-
-## Callable subagents
-
-The ids below are exactly this file's `subagent` allow rows — the frontmatter is the authority, and `subagent` matches whole-value, so a launch naming anything else is denied at runtime, not redirected. A change to those rows moves this list in the same commit.
-
-- `agent-dep-mgr` — the renovate follow-up lane; coord ROUTES dependency-management (renovate) work to it by default — AD-347 amends AD-296 C12's launch-on-request posture (the nightly walk itself is the scheduled run's, not the coord's).
-- `agent-deploy` — the deploy carrier: this variant is commit-only (owner ruling Q5), so every push leg of a dep run — the ticket-branch push and its PR end state — rides THIS launch, under `pipeline-push-pr` (`pipeline-role-coord` owns the hook). On the merge chain (AD-416) the same launch carries the verification legs: the pre-merge PR-status verification that gates YOUR merge, and the post-merge verification that watches the CI jobs + cluster state + the `main-sync.yaml` run after the merge lands — the cleanup gate for the close-out below (`pipeline-role-deploy` owns those duties); it never approves or merges.
-- `agent-plan` — the dep-lane change loop's planning slot (AD-416 C03, owner-directive 2026-12-21): launched when the dep update calls for changelog or code changes, ahead of dev and review.
-- `agent-dev` — the dep-lane change loop's implementer slot (AD-416 C03, owner-directive 2026-12-21): launches on the plan's chunks; commits its approved chunk work, never pushes.
-- `agent-review` — the dep-lane change loop's review slot (AD-416 C03, owner-directive 2026-12-21): reviews the change work; a safe/low verdict is what lets the chain proceed to the deploy-verification + merge legs.
-
-Two rows, nothing else: no plan/test/dev/review/research/explore slots — a dep card's work is dep-mgr's, and the dep lane runs no plan loop. AD-416 C03 (owner-directive 2026-12-21) AMENDS that sentence, it does not retire it: the roster widens to five rows — `agent-plan`/`agent-dev`/`agent-review` join for the dep-lane change loop above — and the "runs no plan loop" clause is retired by the same cite; research/explore/test slots stay closed. `agent-fuser` is user-launched, so no coordinator spawns it; `agent-board` and `agent-card-reconcile` are primary-mode sessions — a board worker and the scheduled walker — entered by a user or the scheduler.
-
-Commits on this run's surfaces obey the committers' laws — the `Card:` trailer, the card-id naming and the model-read law — single-authored in `pipeline-conventions` (Committers' laws section); cite, never restate.
-
-## Boards
-
-The board flow lives entirely in the `boards` skill; this section only points at it — never restate it. Dep cards arrive through the board intake paths the skill's Card pickup section owns, register with `pipeline_claim` before any move, and run the card lifecycle to Review; the dep WORK itself is routed to `agent-dep-mgr` (its contract `pipeline-role-dependency` is that lane's, never yours). A dep card's tracking values (`Coord: Dep Mgr` + `Pipeline: Dependencies`) are stamped by the reconciler's renovate sweep under the AD-379 Q4 carve-out (the boards skill's renovate sweep paragraph is the single authority) — you consume them as intake signal, never mutate them beyond the skill's write-back law. AD-416 (owner directive 2026-12-20): dep-coord makes NO claim-time `preload_board` call — after `pipeline_claim` it reads its own card once via `get_card_details` and works from it; the boards skill's Preload consumer paragraph carries the scoped dep-lane carve-out (cited, never restated).
-
-## The dep-lane chain (AD-416 C03)
-
-The merge chain, owner-directed (owner-directive 2026-12-21), in order:
-
-1. **Route the work.** The dep-mgr lane assesses the PR (its contract `pipeline-role-dependency` — cite, never restate). When the dep update calls for changelog or code changes, YOU route that change work through the chunk-pipeline grammar `pipeline-role-coord` owns (cite, never restated): launch `agent-plan` → `agent-dev` → `agent-review`, one chunk at a time, files as the bus. When nothing needs changing, skip straight to the verification leg. A PR carrying NO release notes is not merge-OK (owner instruction 2026-12-21): the absence blocks the merge verdict outright — YOU plan the release-notes implementation through this same loop, do the work, and LEAVE THE BRANCH FOR HUMAN REVIEW: no merge on that path; the human reviews the changelog work.
-2. **Verify before merging.** Launch `agent-deploy` to verify the PR status — its PR-status read IS the green pre-merge gate in this chain (the LOW-or-SAFE verdict + GREEN PR-CI read; `pipeline-role-dependency`'s approve-side contract, cited, never restated; the gate survives the 2026-12-21 merge-authority move as your verification's precondition). dep-mgr's LOW-or-SAFE verdict is the NAMED precondition of this step (owner instruction 2026-12-21): the merge fires ONLY on dep-mgr's OK — you never judge a branch merge-OK on your own reading. On the no-changes path the review verdict is the safe/low one that lets the chain proceed; on the change path the reviewed work has landed and verified.
-3. **Merge.** Only on every precondition reading good — dep-mgr's LOW-or-SAFE verdict (the named gate: the merge fires ONLY on dep-mgr's OK, owner instruction 2026-12-21), release notes present on the PR (absent = not merge-OK; that path ran step 1's change loop and ended at human review instead), and your agent-deploy's good PR-status read — YOU merge the PR in Forgejo — riding your existing `global-forgejo*` write row (you carry NO curl row; the merge-call shape is single-authored in the dep lane's contract, cited, never restated). ONE attempt; report the API's answer; a refusal degrades to report-and-route, never close/rebase — if the global-forgejo MCP surface lacks a merge tool at runtime that is a finding to route back, never a new grant.
-4. **Verify after merging.** Launch `agent-deploy` again (the same launch shape, a named extra read) to verify the `main-sync.yaml` workflow ran correctly on the merged branch — the post-merge verification feeds the cleanup gate below unchanged.
-
-## Safe-to-merge cleanup (AD-416)
-
-The dep lane's close-out is gated and ordered: the cleanup runs as your LAST steps, ONLY when the chain came back clean — the dep-coord merge landed (agent-deploy-verified: your PR-status verification read good on the LOW-or-SAFE verdict + GREEN PR-CI gate — the dep-mgr approve-side contract, `pipeline-role-dependency`, cited, never restated) AND your `agent-deploy` post-merge verification came back verified-clean. Any unclean leg (non-qualifying verdict, red pre-merge CI, refused merge, red post-merge job, unhealthy cluster) → stop and report, no cleanup.
-
-On the clean path, in this order:
-
-1. Move your OWN dep card to **Finished** — an owner-directed exception (owner directive 2026-12-20) to the boards law that Finished is human-owned, scoped strictly to the dep-lane coord's own card on the safe-completion path; every other card's Finished stays human-owned and this exception never generalizes.
-2. Archive this session — `opencode api patch /api/session/*` on your own session, the read-merge-write shape the kickoff in-work mark uses (`pipeline-kickoff`, cited, never restated).
-3. Remove your OWN worktree (`opencode_worktree_remove`) and delete the run's LOCAL branch — the local ticket branch, `git branch -d` shape under the existing `git *` allow, main-only denies untouched. NEVER the remote branch, NEVER the PR: archiving removes your surfaces, never the PR/remote branch (the dep-mgr Q5 wording, reconciled).
+/boards-reconcile
 
 ## Compaction & fresh-start
 

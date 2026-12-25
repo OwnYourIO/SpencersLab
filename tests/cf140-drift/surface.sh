@@ -4,7 +4,7 @@
 # ARE this chunk's arms, per chunks/C01.md "## Tests").
 #
 # This suite is the NEW pin home for C01: it does not edit the measured-red
-# suites (noop-marker N8, pipeline-models M8, agents-md c13/c7, provider-loops
+# suites (noop-marker N8, agents-models M8, agents-md c13/c7, provider-loops
 # t14/t6 stay ledgered; C01 dev re-pins N8 and adds the admit lines there per
 # the chunk's own tasks). d3 mirrors the N8 re-pin target state (the retired
 # worker row on the served literal; the C17 end state: the dispatch file deleted
@@ -296,7 +296,7 @@ fi
 # deleted with the plugin in C15 — and the dispatch file — deleted by Q-B),
 # the provider-loops pin, the agents-md loop pin. All must carry the SAME
 # single byte. This suite is a HEAD-state pin, not a range pin — the M8-H
-# range half (CF143_BASE_SHA) stays in pipeline-models.
+# range half (CF143_BASE_SHA) stays in agents-models.
 # Designed RED at HEAD: card-reconcile.md is C06's surface (absent at HEAD);
 # green from the C06 tip, and the Q-B deletion of the dispatch carrier is a
 # no-op for this arm (the carrier set is the final six).

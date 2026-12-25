@@ -111,7 +111,7 @@ PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 # a "helpful" reword fails too: the row belongs to dev-mcp-fleet, not here.
 # [AD-437 cascade, dated: the constant re-syncs to the shipped combined row —
 # gptr-mcp joined the dev fleet after this constant was captured.]
-DEV_ROW='| `dev-<service>` (playwright, renovate, searxng, boards, gptr-mcp) | Dev-cluster utility MCPs over the public ingress `mcp.dev.scifi.farm/<name>/mcp`; tier-less, allowed to pipeline agents via a `dev*` allow rule |'
+DEV_ROW='| `dev-<service>` (playwright, renovate, searxng, boards, gptr-mcp) | Dev-cluster utility MCPs over the public ingress (planned post-merge C10 inventory var `GPU_AI_MCP_DEV_BASE_URL`, `<name>/mcp` path); tier-less, allowed to pipeline agents via a `dev*` allow rule |'
 
 checks=0
 FAILED=0
@@ -298,12 +298,12 @@ fi
 if want c4; then
   for f in AGENTS.md "$RULES_SRC"; do
     grep -qF "$DEV_ROW" "$f" \
-      || fail "c4: $f does not carry main's combined dev-<service> MCP-table row VERBATIM — do not re-split or reword it (it belongs to dev-mcp-fleet)"
+      || fail "c4: $f does not carry the AD-478 C11 de-hosted dev-<service> MCP-table row VERBATIM — do not re-split or re-host it (combined row belongs to dev-mcp-fleet; host now cites the planned C10 GPU_AI_MCP_DEV_BASE_URL)"
     if grep -qE '^\|[[:space:]]*`dev-(boards|searxng|playwright|renovate)`[[:space:]]*\|' "$f"; then
       fail "c4: $f re-split the fleet into separate dev-boards/dev-searxng/dev-playwright/dev-renovate rows — the combined row is the settled surface"
     fi
   done
-  ok "c4: the combined dev-<service> row is kept verbatim in source + AGENTS.md; no re-split rows"
+  ok "c4: the combined dev-<service> row is kept verbatim (de-hosted C11 form) in source + AGENTS.md; no re-split rows"
 fi
 
 # --- c5: permissions matrix board-coord row (C04 AC2, D21) ---------------------
@@ -343,7 +343,7 @@ if want c5; then
 fi
 
 # --- c6: the agent-coord text C04 must leave alone (C04 AC4) -------------------
-# The live kickoff QUESTIONS and the pipeline-kickoff/pipeline-gates
+# The live kickoff QUESTIONS and the agents-kickoff/agents-gates
 # references stay (cf-90 C02 retires only the run tag, not the question
 # flow — Q1 slug suggestions remain for cardless runs). Post-C02 the
 # ok-note reads retirement-compatible: these arms never pinned the run-tag
@@ -351,9 +351,9 @@ fi
 # run-tag pins).
 if want c6; then
   for f in AGENTS.md "$RULES_SRC"; do
-    grep -qF 'pipeline-kickoff' "$f" \
-      || fail "c6: $f lost the pipeline-kickoff mention — agent-coord's live kickoff questions stand"
-    grep -qF 'pipeline-gates` for' "$f" \
+    grep -qF 'agents-kickoff' "$f" \
+      || fail "c6: $f lost the agents-kickoff mention — agent-coord's live kickoff questions stand"
+    grep -qF 'agents-gates` for' "$f" \
       || fail "c6: $f reworded the pipeline-skills sentence (the coord-side kickoff/model-routing description is out of C04's scope)"
     grep -qF 'Launch with' "$f" || fail "c6[cf-58 relaxed]: $f lost the /pipeline launch sentence — C03 may reword it (alias/-pr pairing), but launch guidance must exist"
   done
@@ -363,7 +363,7 @@ fi
 # --- c7: scope — only C04's files changed (C04 AC3) -----------------------------
 # tests-edit-perms D4/D9 widening: that ticket's agent-test/agent-dev pairs,
 # the pipeline-overview pair (permissions.md is PERM_SRC/PERM_GEN, already
-# admitted), the pipeline-role-test pair and the three follow-up ticket
+# admitted), the agents-role-test pair and the three follow-up ticket
 # folders the cf-52 landing 124fc2ae8 introduced (folder patterns are inline
 # literals so agent-perms A9 window-greps them inside this block).
 # cf-75 widening (agent-test, same union-of-tickets convention): the new
@@ -430,7 +430,7 @@ fi
 # deleted path — the same convention the cf-55 suites follow), the C04
 # enablement file custom-values/infra/prod-values.yaml (the first enumerated
 # serving-custom-values exception in this arm), and the prose-truth files
-# skills/helm-chart-creation/* + containers/renovate-mcp/Dockerfile (the
+# skills/cicd*/* + containers/renovate-mcp/Dockerfile (the
 # comment-truth edits the dev round landed; the wekan-mcp pyproject comment
 # rides the existing containers/wekan-mcp/* wildcard). The container half is
 # cf-6's — NO docker-build or vllm-radiance
@@ -620,14 +620,14 @@ if want c7; then
       .opencode/commands/pipeline-boards-hourly.md|\
       .rulesync/subagents/agent-board-coord.md|.opencode/agents/agent-board-coord.md|\
       .rulesync/subagents/agent-coord.md|.opencode/agents/agent-coord.md|\
-      .rulesync/skills/pipeline-kickoff/SKILL.md|.opencode/skills/pipeline-kickoff/SKILL.md|\
-      .rulesync/skills/pipeline-role-coord/SKILL.md|.opencode/skills/pipeline-role-coord/SKILL.md|\
+      .rulesync/skills/agents-kickoff/SKILL.md|.opencode/skills/agents-kickoff/SKILL.md|\
+      .rulesync/skills/agents-role-coord/SKILL.md|.opencode/skills/agents-role-coord/SKILL.md|\
       .rulesync/commands/pipeline-boards.md|.opencode/commands/pipeline-boards.md|\
       .rulesync/skills/boards/*|.opencode/skills/boards/*|\
       .rulesync/subagents/agent-test.md|.opencode/agents/agent-test.md|\
       .rulesync/skills/agents-sync/references/pipeline-overview.md|.opencode/skills/agents-sync/references/pipeline-overview.md|\
-      .rulesync/skills/pipeline-role-test/*|.opencode/skills/pipeline-role-test/*|\
-      skills/dependency-management/*|\
+      .rulesync/skills/agents-role-test/*|.opencode/skills/agents-role-test/*|\
+      skills/cicd*/*|\
       .agents/plans/2026/2026-10-bug-kickoff-mints-run-branch/*|\
       .agents/plans/2026/2026-10-bug-session-origin-no-line/*|\
       .agents/plans/2026/2026-10-bug-tests-edit-perms/*|\
@@ -635,7 +635,7 @@ if want c7; then
       .rulesync/skills/*|.opencode/skills/*|.opencode/opencode.jsonc|\
       .agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge/*|\
       .agents/plans/2026/2026-10-bug-board-coord-dev-boards-allow/*|\
-      skills/wekan-mcp/*|skills/wekan-api/*|containers/wekan-mcp/*|skills/container-creation/*|.opencode/plugin/board""-context/*|\
+      skills/wekan/*|containers/wekan-mcp/*|skills/cicd*/*|.opencode/plugin/board""-context/*|\
       .opencode/plugin/card-runner/*|\
       .opencode/plugin/dep-mgr-posture/*|\
       .opencode/plugin/question-notify/*|.agents/loops/*|\
@@ -658,7 +658,7 @@ if want c7; then
       .agents/plans/2026/2026-10-cf-90-feat-board-coord-improvements/*|\
       .agents/plans/2026/2026-10-cf-96-feat-dep-tracking-card-pickup/*|\
       charts/coder/coder-templates/kubernetes/main.tf|charts/coder/coder-templates/kubernetes-hardened/main.tf|\
-      skills/wekan-board-provision/*|\
+      skills/wekan/*|\
       .agents/plans/2026/2026-11-cf-106-feat-coord-fixes/*|\
       .agents/plans/2026/2026-11-cf-124-feat-checklist-locks-dependency/*|\
       .agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/*|\
@@ -676,7 +676,7 @@ if want c7; then
       .agents/notes/radiance-second-gpu-tp2.md|\
       .agents/plans/2026/2026-11-cf-55-feat-helm-builds-to-forgejo/*|\
       .forgejo/workflows/build-charts.yaml|".github/"workflows/release.yaml|\
-      custom-values/infra/prod-values.yaml|skills/helm-chart-creation/*|\
+      custom-values/infra/prod-values.yaml|skills/cicd*/*|\
       containers/renovate-mcp/Dockerfile|\
       charts/forgejo-runner/*|containers/forgejo-runner/*|\
       charts/base/Chart.lock|charts/traefik/Chart.lock|charts/traefik-zerotrust/Chart.lock|\
@@ -727,6 +727,8 @@ if want c7; then
       .agents/plans/2026/2026-12-chore-reconcile-must-call-context/*|\
       .agents/plans/2026/2026-12-ad-374-chore-reconcile-low-priority-context/*|\
       .agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|\
+      .agents/plans/2026/2026-12-ad-478-refactor-agent-context-reorg/*|\
+      .gitattributes|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
       .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*|\
@@ -773,6 +775,11 @@ fi
 # .forgejo/workflows/aislop.yaml with the Actions budget retirement. The
 # section's other sentences are byte-untouched (c1-c6 + the parity test own
 # the pin content).
+# AD-478 C06: "References" joins the allowed set — its only delta is the
+# cicd home re-pin (skills/helm-chart-creation/references/ →
+# skills/cicd-helm-chart-creation/references/ in .rulesync/rules/overview.md,
+# regenerated into AGENTS.md). The path edit is correct; the fence admits
+# the section, it does not revert the edit.
 if want c8; then
   if git diff --quiet "$BASE" -- AGENTS.md 2>/dev/null; then
     ok "c8: AGENTS.md shows no delta vs $BASE (committed) — content checks c2-c6 carry the gate"
@@ -792,7 +799,7 @@ def sections(path):
     return out
 old, new = sections(sys.argv[1]), sections(sys.argv[2])
 allowed = {"Where things live", "MCP servers", "Agents", "Feature pipeline (agent-*)", "Pipeline specifics in this repo",
-           "Pipeline worker iterations", "Hard rules", "PREAMBLE"}
+           "Pipeline worker iterations", "Hard rules", "PREAMBLE", "References (read on demand, not upfront)"}
 changed = [n for n in old if old.get(n) != new.get(n)]
 extra = [n for n in new if n not in old]
 if extra:

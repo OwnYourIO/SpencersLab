@@ -29,7 +29,7 @@
 #          posture — pinned as PROPERTIES, never verbatim sentences (the
 #          cf-168 lesson: a token pin couples suites that cannot see each
 #          other; skill-surface.sh t7 bans camelCase tokens under
-#          skills/wekan-mcp/).
+#          skills/wekan/wekan-mcp/).
 #   t6[AC1] count/doc parity — registry-parity claims/rows green for the moved
 #          docs (README/SKILL/call-shapes/wekan-api) + a row and a backticked
 #          name per new verb + the server module-docstring destructive
@@ -59,9 +59,9 @@ cd "$(git rev-parse --show-toplevel)"
 
 SERVER="${WEKAN_SERVER:-containers/wekan-mcp/wekan_mcp/server.py}"
 README="containers/wekan-mcp/README.md"
-SKILL_MCP="skills/wekan-mcp/SKILL.md"
-CALLS="skills/wekan-mcp/references/call-shapes.md"
-SKILL_API="skills/wekan-api/SKILL.md"
+SKILL_MCP="skills/wekan/wekan-mcp/SKILL.md"
+CALLS="skills/wekan/wekan-mcp/references/call-shapes.md"
+SKILL_API="skills/wekan/wekan-api/SKILL.md"
 PARITY="tests/wekan-mcp/registry-parity.py"
 TMP="$(mktemp -d /tmp/opencode/wekan-cfmgmt-test.XXXXXX)"
 

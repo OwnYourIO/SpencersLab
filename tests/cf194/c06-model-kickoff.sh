@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # C06 — the model lane and the kickoff truth, both outside the over-budget
 # boards file: the spawn-model rule lands in the mapping authority
-# (`pipeline-models`) as a citation of the loop frontmatter, never as a new
-# route; the `worktree_create` gap lands in `pipeline-kickoff` with its
+# (`agents-models`) as a citation of the loop frontmatter, never as a new
+# route; the `worktree_create` gap lands in `agents-kickoff` with its
 # sanctioned git fallback written down so it is never improvised.
 #
 # The loopFingerprint law is the hard constraint here: a body edit of either
@@ -42,7 +42,7 @@ assert re.search(r"cite|never re-?typ", text, re.I), "the cite-never-retype clau
 assert re.search(r"spawn.{0,120}(brief|answer)", text, re.I | re.S), "the spawn answer / spawn brief literal check is not stated"
 PY
 done
-ok "m1: pipeline-models states the spawn-model rule, names the loop frontmatter in the citation (its D78 would-be home — n1 pins the home-and-value relation), and records the no-model-field read"
+ok "m1: agents-models states the spawn-model rule, names the loop frontmatter in the citation (its D78 would-be home — n1 pins the home-and-value relation), and records the no-model-field read"
 
 # --- m2: the route tables — class lane byte-frozen, alias table era-pinned -----
 # [AD-437 REWORK C13 re-pin, dated 2026-12-22: the rework's C12 (owner ruling 44)
@@ -176,7 +176,7 @@ for para in cited:
             "the row and the literal diverge but the paragraph states no divergence — D78 requires the relationship spelled out"
 PY
 done
-ok "n1: both pipeline-models copies state the true relation between the loop row byte and the S8 literal — no unique-home claim while the bytes differ, divergence named with the row's actual byte, navigation-only path mentions exempt, and the relation re-derives itself if the owner ever moves the row"
+ok "n1: both agents-models copies state the true relation between the loop row byte and the S8 literal — no unique-home claim while the bytes differ, divergence named with the row's actual byte, navigation-only path mentions exempt, and the relation re-derives itself if the owner ever moves the row"
 
 # --- m4: the kickoff names the gap and the sanctioned fallback ------------
 for f in "$KICK_SRC" "$KICK_GEN"; do
@@ -218,7 +218,7 @@ assert re.search(r"REJECT[^.\n]{0,160}never improvise[sd]?[^.\n]{0,20}\bgit\b", 
 assert re.search(r"REJECT.{0,160}?(do NOT|never|must not)[^.\n]{0,80}session_move", text, re.I), \
     "the warm leg's REJECT disposition (do NOT session_move on an unwarmed destination) is not written down"
 PY
-ok "m4: pipeline-kickoff records the host gap, both fallback commands, the mint/warm/move order, and both REJECT dispositions as propositions"
+ok "m4: agents-kickoff records the host gap, both fallback commands, the mint/warm/move order, and both REJECT dispositions as propositions"
 
 # --- m5: the naming rows the host still advertises are not deleted -------
 # OQ-2 re-pin (2026-12-15, cf-179 Q-A + gate ruling Q-D): the retired
@@ -241,12 +241,12 @@ ok "m5: the four opencode_* naming rows still stand on the board-coord twins in 
 # --- m6: the spawn rule keeps exactly one home ---------------------------
 # OQ-2 re-pin (2026-12-15): the word-level needle aged out — main's body now
 # carries a legitimate POINTER sentence ("the combination rule's served
-# fleet-default long-context lane ... per pipeline-models"), which cites the
+# fleet-default long-context lane ... per agents-models"), which cites the
 # rule and never restates an id. The law is unchanged and the needle now
 # matches it exactly: the boards body types no model ID literal.
 n=$(grep -c 'qwen3.8-flash-next-radiance-long-context' "$BOARD_SRC" || true)
-[ "$n" -eq 0 ] || fail "m6: the boards body types the served long-context model id literal $n times — the rule lives in pipeline-models and the boards line cites it (C09 keeps it a pointer)"
-ok "m6: the boards body types no model id literal (pointer prose exempt); pipeline-models stays the single mapping authority"
+[ "$n" -eq 0 ] || fail "m6: the boards body types the served long-context model id literal $n times — the rule lives in agents-models and the boards line cites it (C09 keeps it a pointer)"
+ok "m6: the boards body types no model id literal (pointer prose exempt); agents-models stays the single mapping authority"
 
 run_suite tests/pipeline-models/surface.sh
 run_suite tests/kickoff-branch/surface.sh

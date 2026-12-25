@@ -1,0 +1,148 @@
+{
+  "card": "AD-478",
+  "slug": "ad-478-refactor-agent-context-reorg",
+  "test_session": "ses_d5c2e85a5fferGM6YLImJJaOZo",
+  "coord_session": "ses_d5c688071ffegSYSWRv0ZAA71D",
+  "run": "-pr (FIRST PR carrier: agent-test, AD-296 C10)",
+  "status": "designed-red (D01-D04 added)",
+  "note": "Implementation does not exist yet. Every new suite fails on the missing new homes for the reason named in its first FAIL line; HOLD arms (live census, vendored ci-cd hash, forge non-null arms) pass. No test was weakened to pass.",
+  "chunks": {
+    "C01": {
+      "suite": "tests/ad-478-audit/surface.sh",
+      "verdict": "red (AUDIT.md missing)",
+      "hold_arms_pass": [
+        "t2 live host census 26/0",
+        "t3 inventories"
+      ]
+    },
+    "C02": {
+      "suite": "tests/nested-discovery/surface.sh",
+      "verdict": "red (DISCOVERY-PROOF.md missing)"
+    },
+    "C03": {
+      "suite": "tests/agents-rename/surface.sh",
+      "verdict": "red (pipeline-conventions still present)",
+      "re_pinned": [
+        "tests/pipeline-models/surface.sh",
+        "tests/pipeline-push-pr/surface.sh",
+        "tests/pipeline-model-map/surface.sh",
+        "tests/pipeline-models/rework-model-map.sh"
+      ]
+    },
+    "C04": {
+      "suite": "tests/agents-role-rename/surface.sh",
+      "verdict": "red (pipeline-role-coord still present)",
+      "re_pinned": [
+        "tests/agent-perms/surface.sh A26/A4/A11/A12",
+        "tests/agent-narratives/surface.sh N14-N19",
+        "tests/pipeline-gates/validation-fix.sh",
+        "tests/agent-explore/surface.sh t6 flip + t7/t8 homes"
+      ]
+    },
+    "C05": {
+      "suite": "tests/boards-split/surface.sh",
+      "verdict": "red (boards-pickup missing)"
+    },
+    "C06": {
+      "suite": "tests/cicd/surface.sh",
+      "verdict": "red (skills/cicd missing)"
+    },
+    "C07": {
+      "suite": "tests/wekan/surface.sh",
+      "verdict": "red (skills/wekan missing)",
+      "re_pinned": [
+        "tests/wekan-mcp/skill-surface.sh"
+      ]
+    },
+    "C08": {
+      "suite": "tests/agent-body-shape/surface.sh",
+      "verdict": "red (flagged bodies still carry extra sections)"
+    },
+    "C09": {
+      "suite": "tests/card-runner-defaults/surface.sh",
+      "verdict": "red (host literals in plugin)",
+      "re_pinned": [
+        "tests/opencode/card-runner-core.test.ts (8 null-default failures)",
+        "tests/opencode/card-runner-forge.test.ts (14/15 pass; only new null-default arm red)"
+      ]
+    },
+    "C10": {
+      "suite": "tests/opencode-jsonc/surface.sh",
+      "verdict": "red (no SPENCERSLAB_* required-vars block)"
+    },
+    "C11": {
+      "suite": "tests/agents-md/surface.sh",
+      "verdict": "red (live-fact host lines in overview.md)"
+    },
+    "C12": {
+      "suite": "tests/third-party-ci-cd/surface.sh",
+      "verdict": "red at t2 (cicd parent missing); t1/t3 HOLD pass"
+    },
+    "C13": {
+      "suite": "tests/opencode-global/surface.sh",
+      "verdict": "red (opencode-global.md record missing)"
+    },
+    "C14": {
+      "suite": "tests/gitattributes/surface.sh",
+      "verdict": "red (agents/commands still unspecified, not false)"
+    },
+    "D01": {
+      "suite": "tests/agents-map/surface.sh",
+      "verdict": "red (## Load order present, no ## Discovery MAP)",
+      "hold_arms_pass": [
+        "t6 contract-below-MAP needles present once MAP exists (red only on missing MAP heading)"
+      ]
+    },
+    "D02": {
+      "suite": "tests/boards-map/surface.sh",
+      "verdict": "red (## Load order + trailing ## Boards present); t3 HOLD pass",
+      "re_pinned": [
+        "tests/agents-rename/surface.sh t3 (Load order -> Discovery MAP)",
+        "tests/agent-board-coord/rulesync-surface.sh c3/c4 (Discovery MAP + owner homes), c16/c18 (boards* union)"
+      ]
+    },
+    "D03": {
+      "suite": "tests/cicd-map/surface.sh",
+      "verdict": "red (## Router present, no conditionals); t6 HOLD pass"
+    },
+    "D04": {
+      "suite": "tests/wekan-map/surface.sh",
+      "verdict": "red (## Router present, no attestation); t4/t5 HOLD pass"
+    }
+  },
+  "baseline_pre_existing_reds": [
+    "tests/pipeline-models/surface.sh M1 \u2014 routes table lacks route:planning/route:code on the untouched branch (pre-dates AD-478; re-pinned path only)",
+    "tests/pipeline-gates/validation-fix.sh t7 \u2014 child rulesync-surface c8 flags the untracked AD-478 plan folder as out-of-scope on this branch",
+    "tests/wekan-mcp/board-context.sh t1 (agent-board frontmatter permission contract) + create-card-position.sh t18 cascade \u2014 untouched by D01-D04 diff",
+    "tests/wekan-board-provision/ad-377-restructure.sh + apply-readback.sh a1 (16-field roster) \u2014 C07 baseline, untouched by D01-D04 diff"
+  ],
+  "commands_run": [
+    "bash tests/ad-478-audit/surface.sh => fail (designed red: AUDIT.md missing)",
+    "bash tests/nested-discovery/surface.sh => fail (designed red: DISCOVERY-PROOF.md missing)",
+    "bash tests/agents-rename/surface.sh => fail (designed red: pipeline-conventions present)",
+    "bash tests/agents-role-rename/surface.sh => fail (designed red: pipeline-role-coord present)",
+    "bash tests/boards-split/surface.sh => fail (designed red: boards-pickup missing)",
+    "bash tests/cicd/surface.sh => fail (designed red: skills/cicd missing)",
+    "bash tests/wekan/surface.sh => fail (designed red: skills/wekan missing)",
+    "bash tests/agent-body-shape/surface.sh => fail (designed red: extra headings)",
+    "bash tests/card-runner-defaults/surface.sh => fail (designed red: host literals in plugin)",
+    "bash tests/opencode-jsonc/surface.sh => fail (designed red: no required-vars block)",
+    "bash tests/agents-md/surface.sh => fail (designed red: live-fact hosts)",
+    "bash tests/third-party-ci-cd/surface.sh => fail at t2 (t1/t3 pass)",
+    "bash tests/opencode-global/surface.sh => fail (designed red: record missing)",
+    "bash tests/gitattributes/surface.sh => fail (designed red: agents/commands unspecified)",
+    "bash tests/agent-explore/surface.sh t1 => fail (designed red: /agents not yet loaded)",
+    "bash tests/pipeline-model-map/surface.sh => fail (designed red: agents/model-map missing)",
+    "bash tests/pipeline-push-pr/surface.sh => fail (designed red: agents/push-pr missing)",
+    "bash tests/wekan-mcp/skill-surface.sh => fail (designed red: mirrored path missing)",
+    "node --test tests/opencode/card-runner-core.test.ts => fail (8 null-default arms, designed red)",
+    "node --test tests/opencode/card-runner-forge.test.ts => fail (1/15: new null-default arm, designed red)",
+    "bash tests/agents-map/surface.sh => fail (designed red: no ## Discovery MAP)",
+    "bash tests/boards-map/surface.sh => fail (designed red: no ## Discovery MAP); t3 pass (HOLD)",
+    "bash tests/cicd-map/surface.sh => fail (designed red: ## Router, no conditionals); t6 pass (HOLD)",
+    "bash tests/wekan-map/surface.sh => fail (designed red: ## Router, no attestation); t4/t5 pass (HOLD)",
+    "bash tests/agents-rename/surface.sh => fail at t3 (D01 re-pin: ## Load order present)",
+    "CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh c3 c4 => fail (designed red: no ## Discovery MAP); c16/c18 pass (HOLD)",
+    "bash tests/boards-split/surface.sh => pass (9 ok); bash tests/cicd/surface.sh => pass (5 ok); bash tests/wekan/surface.sh => pass (4 ok); bash tests/agent-board/surface.sh => pass (12 ok); bash tests/agent-perms/surface.sh => pass (28 ok); bash tests/agents-md/surface.sh => pass (5 ok); bash tests/third-party-ci-cd/surface.sh => pass (3 ok); bash tests/agent-narratives/surface.sh => pass (19 ok); bash tests/agents-role-rename/surface.sh => pass (5 ok)"
+  ]
+}

@@ -39,28 +39,31 @@ opencode:
       resource: '*'
       effect: allow
     - action: skill
-      resource: pipeline-role-coord
+      resource: agents-role-coord
       effect: deny
     - action: skill
-      resource: pipeline-role-deploy
+      resource: agents-role-deploy
       effect: deny
     - action: skill
-      resource: pipeline-role-dev
+      resource: agents-role-dev
       effect: deny
     - action: skill
-      resource: pipeline-role-fuser
+      resource: agents-role-fuser
       effect: deny
     - action: skill
-      resource: pipeline-role-plan
+      resource: agents-role-plan
       effect: deny
     - action: skill
-      resource: pipeline-role-research
+      resource: agents-role-research
       effect: deny
     - action: skill
-      resource: pipeline-role-test
+      resource: agents-role-test
       effect: deny
     - action: skill
-      resource: pipeline-role-dependency
+      resource: agents-role-dependency
+      effect: deny
+    - action: skill
+      resource: agents-role-explore
       effect: deny
     - action: question
       resource: '*'
@@ -296,7 +299,7 @@ opencode:
 ---
 All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. Your role contract and the pipeline conventions live in the skills below — load them before doing anything else.
 
-You carry one of two named duties and the launch text says which: **review-chunk** (the coordinator's per-chunk launch — validations first, then the chunk diff) or **review-full** (the coordinator's whole-plan launch, on the planning-tier model per `pipeline-models`). `pipeline-role-review` owns the split.
+You carry one of two named duties and the launch text says which: **review-chunk** (the coordinator's per-chunk launch — validations first, then the chunk diff) or **review-full** (the coordinator's whole-plan launch, on the planning-tier model per `agents-models`). `agents-role-review` owns the split.
 
 ## Skills
 
@@ -306,9 +309,12 @@ Before any other work, you MUST load these skills with the `/skill-name` slash c
 
 /helm-bjw-s-chart
 /gitops-workflows
-/helm-chart-creation
-/pipeline-conventions
-/pipeline-role-review
+/cicd
+/cicd-helm-chart-creation
+/agents
+/agents-role-review
+
+If the chunk touches `containers/`, load `/cicd-container-creation` before editing; if it touches `renovate.json`, a pin, or dependency config, load `/cicd-dependency-management` before editing; if it touches a Renovate PR or release notes work, load `/cicd-renovate-changelog` before editing.
 
 Then evaluate the task against the skills available to you and load 3 more relevant skills dynamically at runtime, the same way (`/skill-name`).
 
@@ -323,4 +329,4 @@ _If you want another run — grounding, research or review — you launch none o
 
 ## Compaction & fresh-start
 
-The repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. You bootstrap from the brief: the chunk file and its tests, the plan file's Commands, the ticket folder in the pipeline read order, and your MUST-load skills. Your first step after any fresh start is unchanged — re-run the chunk's validations before reviewing; the plan contract owns that law. If your context dies, report it in-band and the coordinator relaunches you FRESH — files are the bus. `pipeline-conventions` and `pipeline-role-review` are the mechanics homes — never re-derive from this paragraph.
+The repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. You bootstrap from the brief: the chunk file and its tests, the plan file's Commands, the ticket folder in the pipeline read order, and your MUST-load skills. Your first step after any fresh start is unchanged — re-run the chunk's validations before reviewing; the plan contract owns that law. If your context dies, report it in-band and the coordinator relaunches you FRESH — files are the bus. `agents` and `agents-role-review` are the mechanics homes — never re-derive from this paragraph.

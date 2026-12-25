@@ -49,13 +49,13 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
-BOARDS_GEN=".opencode/skills/boards/SKILL.md"
+BOARDS_SRC=".rulesync/skills/boards-lifecycle/SKILL.md"
+BOARDS_GEN=".opencode/skills/boards-lifecycle/SKILL.md"
 PROVISION="scripts/provision-board.py"
-BACKFILL_RUNBOOK="skills/wekan-board-provision/references/checklist-backfill-runbook.md"
-PROVISION_SKILL="skills/wekan-board-provision/SKILL.md"
-PKICK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
-PRC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
+BACKFILL_RUNBOOK="skills/wekan/wekan-board-provision/references/checklist-backfill-runbook.md"
+PROVISION_SKILL="skills/wekan/wekan-board-provision/SKILL.md"
+PKICK_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
+PRC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
 RULES_SRC=".rulesync/rules/overview.md"
 DECISIONS=".agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/DECISIONS.md"
 MERGED="Kickoff (rename + worktree)"
@@ -523,7 +523,7 @@ if want v9; then
   done
   retired=$(grep -rIn 'Lifecycle` set includes `Worktree Creation`\|includes `Session Rename`' .rulesync 2>/dev/null || true)
   [ -z "$retired" ] || { printf '%s\n' "$retired" >&2; fail "V9[AC8]: a .rulesync gate still keys a retired leading stage name"; }
-  ok "V9[AC8]: the merged name reads in pipeline-kickoff, pipeline-role-coord, overview.md and AGENTS.md; no gate keys Session Rename/Worktree Creation"
+  ok "V9[AC8]: the merged name reads in agents-kickoff, agents-role-coord, overview.md and AGENTS.md; no gate keys Session Rename/Worktree Creation"
 fi
 
 # --- V10: Pipeline: doctrine + Pipelines containment (AC10, pairs with K8) ------------
@@ -569,7 +569,7 @@ if errs:
 print("containment-ok")
 PY
 if want v10; then
-  for f in "$BOARDS_SRC" "$BOARDS_GEN"; do
+  for f in ".rulesync/skills/boards-pickup/SKILL.md" ".opencode/skills/boards-pickup/SKILL.md"; do
     python3 "$TMP/doctrine.py" "$f" \
       || fail "V10[AC10]: $f's Pipeline: sentence does not carry BOTH doctrine halves (no claim/registration/grouping meaning AND the one pickup-gate role naming the Pipeline Control card) — designed red until C02 lands the one-sentence doctrine; C06's pickup step cites it, and neither chunk may claim both 'no meaning anywhere' and 'gates pickup' (P23)"
   done
@@ -617,12 +617,12 @@ for m in re.finditer(r"Pipelines", text):
 if bad:
     print("bare Pipelines checklist name(s) outside a dated retirement sentence:", bad[:3]); sys.exit(1)
 PY
-  for f in "$BOARDS_SRC" "$BOARDS_GEN" ".rulesync/subagents/agent-card-reconcile.md" ".opencode/agents/agent-card-reconcile.md"; do
+  for f in ".rulesync/skills/boards-pickup/SKILL.md" ".opencode/skills/boards-pickup/SKILL.md" ".rulesync/subagents/agent-card-reconcile.md" ".opencode/agents/agent-card-reconcile.md"; do
     python3 "$TMP/v10-name.py" "$f" \
       || fail "V10[AD-296 C06 Q8]: $f carries a bare \`Pipelines\` checklist name — the control card's checklist is RENAMED \`Running Pipelines\` (Q8); only the new name (or a dated retirement sentence) is legal"
   done
   # Control: plant a bare-name sentence in a copy — the same checker rejects.
-  cp "$BOARDS_SRC" "$TMP/v10-plant.md"
+  cp ".rulesync/skills/boards-pickup/SKILL.md" "$TMP/v10-plant.md"
   printf '\nThe \`Pipelines\` checklist gates pickup.\n' >>"$TMP/v10-plant.md"
   python3 "$TMP/v10-name.py" "$TMP/v10-plant.md" >/dev/null 2>&1 \
     && fail "V10 control: a planted bare Pipelines checklist name still passes — the name leg is vacuous"

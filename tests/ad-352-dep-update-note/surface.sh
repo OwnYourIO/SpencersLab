@@ -4,7 +4,7 @@
 # Pins C01's "## Tests": the AD-352 no-commit law ("a dependency update that
 # needs NO functional code changes for tests to pass — change confined to
 # tests and/or context — is NOT committed; findings go on the PR as a
-# comment") authored ONCE in pipeline-conventions Committers' laws, cited
+# comment") authored ONCE in agents Committers' laws, cited
 # (never restated) from the three role skills, the two agent sources and
 # overview.md — plus the plan Commands gates (rulesync generate --check,
 # aislop ci --changes, tests/agent-perms).
@@ -37,14 +37,14 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-PC_SRC=".rulesync/skills/pipeline-conventions/SKILL.md"
-PC_GEN=".opencode/skills/pipeline-conventions/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-DP_SRC=".rulesync/skills/pipeline-role-deploy/SKILL.md"
-DP_GEN=".opencode/skills/pipeline-role-deploy/SKILL.md"
-DQ_SRC=".rulesync/skills/pipeline-role-dependency/SKILL.md"
-DQ_GEN=".opencode/skills/pipeline-role-dependency/SKILL.md"
+PC_SRC=".rulesync/skills/agents/SKILL.md"
+PC_GEN=".opencode/skills/agents/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
+DP_SRC=".rulesync/skills/agents-role-deploy/SKILL.md"
+DP_GEN=".opencode/skills/agents-role-deploy/SKILL.md"
+DQ_SRC=".rulesync/skills/agents-role-dependency/SKILL.md"
+DQ_GEN=".opencode/skills/agents-role-dependency/SKILL.md"
 DM_SRC=".rulesync/subagents/agent-dep-mgr.md"
 DA_SRC=".rulesync/subagents/agent-deploy.md"
 OV_SRC=".rulesync/rules/overview.md"
@@ -80,7 +80,7 @@ else
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
-# --- t1: the law is authored in pipeline-conventions Committers' laws (AC1) ---
+# --- t1: the law is authored in agents Committers' laws (AC1) ---
 if want t1; then
   for f in "$PC_SRC" "$PC_GEN"; do
     [ -f "$f" ] || fail "harness: $f missing"
@@ -107,16 +107,16 @@ if missing:
     print("missing: " + "; ".join(missing)); sys.exit(1)
 PY
   done
-  ok "t1[C01 AC1]: the no-commit law is authored in pipeline-conventions Committers' laws (source + mirror): AD-352 cite, ruled trigger, three named agents, no-commit behavior, PR-comment deliverable, RESULT+card-comment degrade"
+  ok "t1[C01 AC1]: the no-commit law is authored in agents Committers' laws (source + mirror): AD-352 cite, ruled trigger, three named agents, no-commit behavior, PR-comment deliverable, RESULT+card-comment degrade"
 fi
 
 # --- t2: single-authority proof — trigger phrase exactly once in .rulesync/ ---
 if want t2; then
   hits=$(grep -rniE "$TRIGGER_RE" .rulesync/ | wc -l || true)
   where=$(grep -rlniE "$TRIGGER_RE" .rulesync/ | tr '\n' ' ' || true)
-  [ "$hits" -eq 1 ] || fail "t2[C01 Tests]: the ruled trigger wording occurs $hits times across .rulesync/ (files: $where) — the law is single-authored in pipeline-conventions Committers' laws and cited nowhere restated (exactly 1 expected; 0 = not yet landed, >1 = a restatement)"
-  echo "$where" | grep -q "pipeline-conventions/SKILL.md" \
-    || fail "t2[C01 Tests]: the single trigger hit is outside pipeline-conventions/SKILL.md — the law's home is wrong"
+  [ "$hits" -eq 1 ] || fail "t2[C01 Tests]: the ruled trigger wording occurs $hits times across .rulesync/ (files: $where) — the law is single-authored in agents Committers' laws and cited nowhere restated (exactly 1 expected; 0 = not yet landed, >1 = a restatement)"
+  echo "$where" | grep -q "agents/SKILL.md" \
+    || fail "t2[C01 Tests]: the single trigger hit is outside agents/SKILL.md — the law's home is wrong"
   ok "t2[C01 Tests]: the trigger phrase appears exactly once in .rulesync/ — single authority holds (this is also AC2's no-restatement negative)"
 fi
 

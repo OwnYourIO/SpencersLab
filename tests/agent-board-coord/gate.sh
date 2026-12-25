@@ -105,7 +105,7 @@
 #     byte freeze and guards them source<->generated instead; the rest of the
 #     freeze and the untracked guard stand.
 #   - t14 admits this ticket's in-scope paths (agent-test/agent-dev pairs, the
-#     carved references, the pipeline-role-test pair, tests/**) and the three
+#     carved references, the agents-role-test pair, tests/**) and the three
 #     follow-up ticket folders 124fc2ae8 introduced.
 #
 # The suite is offline-deterministic: the agent-test session that wrote it
@@ -139,8 +139,8 @@
 # cf-90 RE-PIN (2026-10-31, agent-test; 2026/2026-10-cf-90-feat-board-coord-
 # improvements): t14 admits this ticket's surfaces — the cf-90 plan folder,
 # the skills/wekan-board-provision hand-written skill (C01), the
-# pipeline-role-plan pair (C02 flips its step-8 kickoff-answer list) and the
-# pipeline-role-deploy pair C06 creates (t14 enumerates skill dirs per
+# agents-role-plan pair (C02 flips its step-8 kickoff-answer list) and the
+# agents-role-deploy pair C06 creates (t14 enumerates skill dirs per
 # contract — this is that enumeration). SELECTION NOTE: t17 is red at
 # pristine main HEAD — the coord-family shell rows drifted when main
 # 7e07a6273 added `bash scripts/kickoff-warm-location.sh *` without moving
@@ -203,10 +203,10 @@ AGENT_SRC=".rulesync/subagents/agent-board-coord.md"
 AGENT_GEN=".opencode/agents/agent-board-coord.md"
 COORD_SRC=".rulesync/subagents/agent-variant-coord.md"
 COORD_GEN=".opencode/agents/agent-variant-coord.md"
-KICK_SRC_DIR=".rulesync/skills/pipeline-kickoff"
-KICK_GEN_DIR=".opencode/skills/pipeline-kickoff"
-RC_SRC_DIR=".rulesync/skills/pipeline-role-coord"
-RC_GEN_DIR=".opencode/skills/pipeline-role-coord"
+KICK_SRC_DIR=".rulesync/skills/agents-kickoff"
+KICK_GEN_DIR=".opencode/skills/agents-kickoff"
+RC_SRC_DIR=".rulesync/skills/agents-role-coord"
+RC_GEN_DIR=".opencode/skills/agents-role-coord"
 CMD_BASE_SRC=".rulesync/commands/pipeline-boards.md"
 CMD_BASE_GEN=".opencode/commands/pipeline-boards.md"
 CMD_SRC=".rulesync/commands/pipeline-boards-hourly.md"
@@ -897,7 +897,7 @@ fi
 # tests-edit-perms D4/D9 widening (kept verbatim): that ticket's in-scope
 # paths join the union-of-tickets allow-set — the agent-test/agent-dev-perm
 # pairs era paths, the four carved agents-sync references files, the
-# pipeline-role-test pair and tests/** — PLUS the three follow-up ticket
+# agents-role-test pair and tests/** — PLUS the three follow-up ticket
 # folders that 124fc2ae8 introduced: a landing that adds plan folders must
 # not read as a scope violation for every later guard. The folder patterns
 # are written inline as literals (not variables) so the agent-perms A9 pin
@@ -907,20 +907,20 @@ fi
 # the new skill dirs and the hand-managed .opencode/opencode.jsonc — so
 # those join as directory wildcards (the retired pre-split dev-path literal
 # is gone with the rename sweep, agent-perms A13). Skill dirs are widened
-# one per edited contract, NOT a blanket skills/* — pipeline-role-dev joins
+# one per edited contract, NOT a blanket skills/* — agents-role-dev joins
 # with the C03 description fold-in (validation_at_fault round 3: C03's
 # user-pinned edit tripped the enumeration gap); an unsanctioned skill edit
 # still fails here. Granularity trades to the
 # positive guards: t12 still fences agents-sync outside the carve,
-# rulesync-surface c17 still fences pipeline-gates, and every cf-58 surface
+# rulesync-surface c17 still fences agents-gates, and every cf-58 surface
 # has its own content suite. Infra dirs (charts/containers/services/
 # custom-values) stay OUTSIDE the allow-set — the only exceptions are the
 # exact cf-86 files named below, never a directory.
 # cf-75 widening (agent-test, 2026-10-27; same per-contract enumeration):
-# C02 re-opens the pipeline-gates pair (its content suite is
+# C02 re-opens the agents-gates pair (its content suite is
 # tests/pipeline-gates/validation-fix.sh; rulesync-surface c17's gates
 # byte-freeze left with that RE-PIN — the sentence above holds only up to
-# cf-75) and the pipeline-role-review pair (content: validation-fix t3), and
+# cf-75) and the agents-role-review pair (content: validation-fix t3), and
 # adds plan-and-result.md to the carved agents-sync references trio (pair
 # equality: validation-fix t6 + agent-perms A5/A7). C01 adds the new
 # skills/wekan-mcp dir and the wekan-api pointer edit; C04 added the
@@ -964,9 +964,9 @@ fi
 # loop re-proves it).
 # cf-90 (2026-10-31, agent-test): the running ticket's plan folder, its
 # skills/wekan-board-provision dir (C01, hand-written skill tree), the
-# pipeline-role-plan pair (C02) and the pipeline-role-deploy pair (C06) join
+# agents-role-plan pair (C02) and the agents-role-deploy pair (C06) join
 # the per-contract enumeration.
-# cf-96 final-review fold round (2026-11-02): the pipeline-role-research pair
+# cf-96 final-review fold round (2026-11-02): the agents-role-research pair
 # (sweep item (f) — the first cf-96 edit to that surface) joins the per-contract
 # enumeration beside the cf-90 role-plan/role-deploy pairs.
 # 2026-11-02 bug-pipeline-locks-tick-pin T-5 (agent-test round 2; user ruling
@@ -995,7 +995,7 @@ fi
 # already ride this set: tests/* (the board context suite re-pins + provider-loops
 # t9/t10 + the wekan-mcp re-pins), the board context plugin dir (split-literal
 # admit below — its C04 deletion still rides the union),
-# containers/wekan-mcp/*, skills/wekan-mcp/*, .agents/loops/* and
+# containers/wekan-mcp/*, skills/wekan/*, .agents/loops/* and
 # .rulesync/* + .opencode/{commands,skills}/*. Harness state, not repo drift
 # (plan DECISIONS baseline note).
 # cf-124 (2026-11-11, agent-test): same once-per-ticket admission for this
@@ -1021,7 +1021,7 @@ fi
 # stays OUT, the byte-untouched-disabled guarantee has teeth here), the three
 # render-test workflows (vllm hardened + radiance/amd-gpu new), and the three
 # exact docs (vllm-on-target-acceptance header, radiance runbook, TP2 doc).
-# Its skills/catalog/services/AGENTS/tests edits ride the pipeline-models
+# Its skills/catalog/services/AGENTS/tests edits ride the agents-models
 # pair, .opencode/opencode.jsonc, charts/llama-swap/{values.yaml,tests/*},
 # services/gpu-ai/prod/values.yaml and tests/* admits already in this set.
 # Any file a replan adds joins THIS line (cf-106 rule).
@@ -1034,7 +1034,7 @@ fi
 # surfaces — does not catch its own guard suite), custom-values/infra/prod-values.yaml
 # (C04's [packages] enablement — the first enumerated exception to this arm's
 # "custom-values stay outside" rule, the chunk-declared-serving-file class),
-# and the prose-truth files skills/helm-chart-creation/* +
+# and the prose-truth files skills/cicd*/* +
 # containers/renovate-mcp/Dockerfile (the wekan-mcp pyproject comment rides
 # the existing containers/wekan-mcp/* wildcard).
 # The container-build half is cf-6's — no docker-build or vllm-radiance
@@ -1165,14 +1165,14 @@ if want t14; then
       "$BOARDS_SRC"/*|"$BOARDS_GEN"/*|"$FEATURE"/*|\
       "$FEATURE3"/*|.rulesync/subagents/*|.opencode/agents/*|\
       .rulesync/commands/*|.opencode/commands/*|\
-      .rulesync/skills/pipeline-gates/*|.opencode/skills/pipeline-gates/*|\
-      .rulesync/skills/pipeline-conventions/*|.opencode/skills/pipeline-conventions/*|\
-      .rulesync/skills/pipeline-role-review/*|.opencode/skills/pipeline-role-review/*|\
+      .rulesync/skills/agents-gates/*|.opencode/skills/agents-gates/*|\
+      .rulesync/skills/agents/*|.opencode/skills/agents/*|\
+      .rulesync/skills/agents-role-review/*|.opencode/skills/agents-role-review/*|\
       "$KICK_SRC_DIR"/*|"$KICK_GEN_DIR"/*|"$RC_SRC_DIR"/*|"$RC_GEN_DIR"/*|\
-      .rulesync/skills/pipeline-push-pr/*|.opencode/skills/pipeline-push-pr/*|\
-      .rulesync/skills/pipeline-models/*|.opencode/skills/pipeline-models/*|\
+      .rulesync/skills/agents-push-pr/*|.opencode/skills/agents-push-pr/*|\
+      .rulesync/skills/agents-models/*|.opencode/skills/agents-models/*|\
       .rulesync/skills/role-dev/*|.opencode/skills/role-dev/*|\
-      .rulesync/skills/pipeline-role-dev/*|.opencode/skills/pipeline-role-dev/*|\
+      .rulesync/skills/agents-role-dev/*|.opencode/skills/agents-role-dev/*|\
       .rulesync/skills/role-planner/*|.opencode/skills/role-planner/*|\
       .rulesync/skills/role-admin/*|.opencode/skills/role-admin/*|\
       .rulesync/skills/role-review/*|.opencode/skills/role-review/*|\
@@ -1183,7 +1183,7 @@ if want t14; then
       .opencode/plugin/card-runner/*|\
       .opencode/plugin/dep-mgr-posture/*|\
       .opencode/plugin/question-notify/*|.agents/loops/*|\
-      skills/wekan-mcp/*|skills/wekan-api/*|containers/wekan-mcp/*|skills/container-creation/*|\
+      skills/wekan/*|containers/wekan-mcp/*|skills/cicd*/*|\
       "$AS_SRC"/SKILL.md|"$AS_GEN"/SKILL.md|\
       .rulesync/skills/plugin-lanes-ts/*|.opencode/skills/plugin-lanes-ts/*|\
       .rulesync/skills/typescript-strict/*|.opencode/skills/typescript-strict/*|\
@@ -1191,9 +1191,14 @@ if want t14; then
       "$AS_SRC"/references/pipeline-overview.md|"$AS_GEN"/references/pipeline-overview.md|\
       "$AS_SRC"/references/plan-and-result.md|"$AS_GEN"/references/plan-and-result.md|\
       "$AS_SRC"/references/syncing-to-other-repos.md|"$AS_GEN"/references/syncing-to-other-repos.md|\
-      .rulesync/skills/pipeline-role-test/*|.opencode/skills/pipeline-role-test/*|\
-      .rulesync/skills/pipeline-role-dependency/*|.opencode/skills/pipeline-role-dependency/*|\
-      skills/dependency-management/*|\
+      .rulesync/skills/agents-role-test/*|.opencode/skills/agents-role-test/*|\
+      .rulesync/skills/agents-role-*/*|.opencode/skills/agents-role-*/*|\
+      .rulesync/skills/agents-role-explore/*|.opencode/skills/agents-role-explore/*|\
+      .rulesync/skills/boards*/*|.opencode/skills/boards*/*|\
+      .rulesync/skills/cicd-placement-law/*|.opencode/skills/cicd-placement-law/*|\
+      .rulesync/skills/agents-sync/*|.opencode/skills/agents-sync/*|\
+      .rulesync/skills/agents-role-dependency/*|.opencode/skills/agents-role-dependency/*|\
+      skills/cicd*/*|\
       .agents/plans/PERMISSIONS-INVENTORY.md|\
       .agents/plans/2026/2026-12-cf-197-refactor-agent-permissions-skills-audit/*|\
       .agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge/*|\
@@ -1220,11 +1225,11 @@ if want t14; then
       .agents/plans/2026/2026-10-cf-90-feat-board-coord-improvements/*|\
       .agents/plans/2026/2026-10-cf-96-feat-dep-tracking-card-pickup/*|\
       charts/coder/coder-templates/kubernetes/main.tf|charts/coder/coder-templates/kubernetes-hardened/main.tf|\
-      skills/wekan-board-provision/*|\
-      .rulesync/skills/pipeline-role-plan/*|.opencode/skills/pipeline-role-plan/*|\
-      .rulesync/skills/pipeline-role-deploy/*|.opencode/skills/pipeline-role-deploy/*|\
-      .rulesync/skills/pipeline-role-research/*|.opencode/skills/pipeline-role-research/*|\
-      .rulesync/skills/pipeline-model-map/*|.opencode/skills/pipeline-model-map/*|\
+      skills/wekan/*|\
+      .rulesync/skills/agents-role-plan/*|.opencode/skills/agents-role-plan/*|\
+      .rulesync/skills/agents-role-deploy/*|.opencode/skills/agents-role-deploy/*|\
+      .rulesync/skills/agents-role-research/*|.opencode/skills/agents-role-research/*|\
+      .rulesync/skills/agents-model-map/*|.opencode/skills/agents-model-map/*|\
       .agents/plans/2026/2026-11-bug-pipeline-locks-tick-pin/*|\
       .agents/plans/2026/2026-11-cf-106-feat-coord-fixes/*|\
       .agents/plans/2026/2026-11-cf-123-bug-tweak-init/*|\
@@ -1241,7 +1246,7 @@ if want t14; then
       .agents/notes/radiance-second-gpu-tp2.md|\
       .agents/plans/2026/2026-11-cf-55-feat-helm-builds-to-forgejo/*|\
       .forgejo/workflows/build-charts.yaml|".github/"workflows/release.yaml|\
-      custom-values/infra/prod-values.yaml|skills/helm-chart-creation/*|\
+      custom-values/infra/prod-values.yaml|skills/cicd*/*|\
       containers/renovate-mcp/Dockerfile|\
       charts/forgejo-runner/*|containers/forgejo-runner/*|\
       charts/base/Chart.lock|charts/traefik/Chart.lock|charts/traefik-zerotrust/Chart.lock|\
@@ -1295,6 +1300,9 @@ if want t14; then
       .agents/plans/2026/2026-12-feat-ad-351-reconciler-override-agent-board-kickoff/*|\
       .agents/plans/2026/2026-12-ad-376-feat-mcp-board-coord-batch/*|\
       .agents/plans/2026/2026-12-ad-384-feat-card-search-tool/*|\
+      .agents/plans/2026/2026-12-ad-478-refactor-agent-context-reorg/*|\
+      .gitattributes|\
+      .rulesync/skills/pipeline-*/*|.opencode/skills/pipeline-*/*|\
       .agents/plans/2026/2026-12-chore-gpu-model-fleet-cleanup/*|\
       charts/immich-analyze/*|charts/vllm/*|charts/minuspod/*|storm-runs/*|\
       tests/*) : ;;
@@ -1774,7 +1782,7 @@ fi
 
 # --- t19: boards-skill dynamic-origin contract (C03 AC2) -----------------------
 if want t19; then
-  for f in "$BOARDS_SRC/SKILL.md" "$BOARDS_GEN/SKILL.md"; do
+  for f in ".rulesync/skills/boards-lifecycle/SKILL.md" ".opencode/skills/boards-lifecycle/SKILL.md"; do
     [ -f "$f" ] || fail "t19: $f is missing"
     # Negatives first: until C03 lands, the skill still ships the dead host —
     # the red reason must name that, not a missing dynamic phrase.
@@ -1805,7 +1813,8 @@ if want t19; then
       || fail "t19: $f does not carry the run-scoped consistency-vs-block check (C03 AC2: the drift check reworded)"
     # Every other D20 constant keeps copy-verbatim byte-exact (D18 r2):
     # RESEARCH_LABEL is the surviving exemplar of that set.
-    git show "$BASE:$f" >"$TMP/rl-src" 2>/dev/null || fail "t19: $f not readable at $BASE"
+    case "$f" in .rulesync/*) basef=".rulesync/skills/boards/SKILL.md" ;; *) basef=".opencode/skills/boards/SKILL.md" ;; esac
+    git show "$BASE:$basef" >"$TMP/rl-src" 2>/dev/null || fail "t19: $basef not readable at $BASE"
     grep -F 'RESEARCH_LABEL = Research' "$TMP/rl-src" >"$TMP/rl-base" || fail "t19: RESEARCH_LABEL line absent at $BASE in $f"
     grep -F 'RESEARCH_LABEL = Research' "$f" >"$TMP/rl-cur" || fail "t19: $f lost the RESEARCH_LABEL line entirely (D18 r2)"
     cmp -s "$TMP/rl-base" "$TMP/rl-cur" \

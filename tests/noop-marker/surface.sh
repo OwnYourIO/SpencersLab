@@ -79,8 +79,10 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 QN=".opencode/plugin/question-notify/index.ts"
-BOARD_SRC=".rulesync/skills/boards/SKILL.md"
-BOARD_GEN=".opencode/skills/boards/SKILL.md"
+BOARD_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+BOARD_GEN=".opencode/skills/boards-reconcile/SKILL.md"
+PICKUP_SRC=".rulesync/skills/boards-pickup/SKILL.md"
+PICKUP_GEN=".opencode/skills/boards-pickup/SKILL.md"
 LOOP=".agents/loops/pipeline-worker.md"
 LOOPD=".agents/loops/pipeline-dispatch.md"
 LOOPR=".agents/loops/card-reconcile.md"
@@ -268,14 +270,16 @@ if want n2; then
     grep -qE '^#{3,4}[[:space:]].*No-op marker' "$f" \
       || fail "N2[C02 AC3]: $f has no 'No-op marker' subsection heading (red before C02 dev — the writer authority does not exist yet)"
     # Contract tokens (C02.md Marker contract bullets): shape, both reasons,
-    # rename-based self-id (OQ3), the pipeline-kickoff recipe citation, and
+    # rename-based self-id (OQ3), the agents-kickoff recipe citation, and
     # the one-sentence reader scope (OQ4). Span generous — the subsection IS
     # several sentences, but the tokens belong to it, nowhere in the file.
     python3 "$TMP/sectwin.py" --ci "$f" 1400 'No-op marker' \
-      'pipelineNoop' 'no-cards' 'no-claimable-cards' 'session_rename' 'pipeline-kickoff' 'scheduled' \
+      'pipelineNoop' 'no-cards' 'no-claimable-cards' 'session_rename' 'agents-kickoff' 'scheduled' \
       || fail "N2[C02 AC3]: $f's No-op marker subsection does not carry the contract tokens (marker key, both reason values, rename self-id, kickoff citation, scheduled-scope line) in its own passage"
     # Both no-op exits reference it (final step before the clean end).
-    python3 "$TMP/win.py" --ci "$f" 900 'Nothing anywhere' 'no-op marker' \
+    python3 "$TMP/win.py" --ci "$PICKUP_SRC" 900 'Nothing anywhere' 'no-op marker' \
+      || fail "N2[C02 Tasks]: Card pickup step 4 ('Nothing anywhere') does not cite the No-op marker step (red before C02 dev)"
+    python3 "$TMP/win.py" --ci "$PICKUP_GEN" 900 'Nothing anywhere' 'no-op marker' \
       || fail "N2[C02 Tasks]: Card pickup step 4 ('Nothing anywhere') does not cite the No-op marker step (red before C02 dev)"
     python3 "$TMP/win.py" --ci "$f" 900 'no eligible work' 'no-op marker' \
       || fail "N2[C02 Tasks]: the Parallel-pipeline-loops claim-cap stop ('no eligible work') does not cite the No-op marker step (red before C02 dev)"
@@ -331,7 +335,7 @@ if want n3; then
   # stays, so a genuine second home anywhere else still reddens (the
   # fabricated control below proves both directions).
   if ! out=$(python3 "$TMP/strays.py" --tokens gate-skip,gate-live,board-check-unavailable,no-claimable-cards,delegated \
-        --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
+        --allow "$BOARD_SRC,$BOARD_GEN,$PICKUP_SRC,$PICKUP_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
         .rulesync .opencode skills 2>&1); then
     printf '%s\n' "$out" >&2
     fail "N3[cf-106 C03b AC1 + cf-126 C01]: a marker reason token found outside the boards pair + the plugin comment + the rules source (delegated only) — a third normative copy of the marker vocabulary (cite the subsection, never restate it)"
@@ -348,7 +352,7 @@ if want n3; then
     cp "$AG_SRC" "$TMP/n3-fx/.rulesync/subagents/"
     printf -- '---\nname: other\n---\nthe exit ends with the delegated marker\n' >"$TMP/n3-fx/.rulesync/skills/other/SKILL.md"
     if out=$( cd "$TMP/n3-fx" && python3 "$TMP/strays.py" --tokens gate-skip,gate-live,board-check-unavailable,no-claimable-cards,delegated \
-          --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
+          --allow "$BOARD_SRC,$BOARD_GEN,$PICKUP_SRC,$PICKUP_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
           .rulesync 2>&1 ); then
       fail "N3 control: a fabricated second home in an un-allowed surface passed the widened scan — the guard can no longer catch a real fork (a widened pin that cannot redden is a defect, not a fix)"
     fi
@@ -359,7 +363,7 @@ if want n3; then
     mkdir -p "$TMP/n3-allow/.rulesync/subagents"
     cp "$AG_SRC" "$TMP/n3-allow/.rulesync/subagents/"
     if (cd "$TMP/n3-allow" && python3 "$TMP/strays.py" --tokens gate-skip,gate-live,board-check-unavailable,no-claimable-cards,delegated \
-          --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
+          --allow "$BOARD_SRC,$BOARD_GEN,$PICKUP_SRC,$PICKUP_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
           .rulesync >/dev/null 2>&1); then
       :
     else
@@ -464,9 +468,11 @@ fi
 
 # --- N5: RESULT posture unchanged (C02: "RESULT stays as today") ----------------
 if want n5; then
-  for f in "$BOARD_SRC" "$BOARD_GEN"; do
+  for f in "$PICKUP_SRC" "$PICKUP_GEN"; do
     python3 "$TMP/win.py" --ci "$f" 700 'nothing anywhere' 'needs_info' \
       || fail "N5[C02]: $f's empty-board exit no longer ends RESULT NEEDS_INFO — suppression changes WHO GETS PAGED, never the run's status"
+  done
+  for f in "$BOARD_SRC" "$BOARD_GEN"; do
     python3 "$TMP/win.py" --ci "$f" 900 'no eligible work' 'cleanly' \
       || fail "N5[C02]: $f's claim-cap stop lost its clean-end wording (HOLD — the marker rides BEFORE the end, it does not replace it)"
   done
@@ -487,7 +493,9 @@ if want n6; then
       || fail "N6[C03 AC1]: $f lacks the native OpenCode archive body {\"archived\": true} — the no-cards exit archives its own session (RESEARCH F4; red before C03 dev)"
     grep -qF 'close out' "$f" \
       || fail "N6[C03 AC1]: $f has no never-ask sentence — a no-cards end must be stated NEVER to ask \"should I close out?\" (the posture that replaces it: archive and stop)"
-    python3 "$TMP/win.py" --ci "$f" 1200 'Nothing anywhere' 'archiv' \
+    python3 "$TMP/win.py" --ci "$PICKUP_SRC" 1200 'Nothing anywhere' 'archiv' \
+      || fail "N6[C03 AC1]: Card pickup step 4 (the no-cards end) does not carry the archive step near its exit line (red before C03 dev)"
+    python3 "$TMP/win.py" --ci "$PICKUP_GEN" 1200 'Nothing anywhere' 'archiv' \
       || fail "N6[C03 AC1]: Card pickup step 4 (the no-cards end) does not carry the archive step near its exit line (red before C03 dev)"
     python3 "$TMP/win.py" --ci "$f" 1200 'no eligible work' 'archiv' \
       || fail "N6[C03 AC1]: the claim-cap stop does not carry the archive step near its exit line (red before C03 dev)"

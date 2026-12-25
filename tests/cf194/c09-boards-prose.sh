@@ -36,7 +36,7 @@ python3 - "$BOARD_SRC" "$BOARD_GEN" <<'PY' || fail "p2: one of the six rulings i
 import re, sys
 # The three phrases the chunk dictates verbatim must appear EXACTLY once each
 # (single-authority). The other two rulings are checked for presence here and
-# for shape in p3/p7: their anchor tokens (?session=, pipeline-models) already
+# for shape in p3/p7: their anchor tokens (?session=, agents-models) already
 # occur elsewhere in the file for other reasons, so a count pin on them would
 # be unsatisfiable rather than strict.
 ONCE = {
@@ -46,7 +46,7 @@ ONCE = {
 }
 SOME = {
     "S1 the null rule": r"say it is null|never invent a URL",
-    "S8 the pointer": r"pipeline-models",
+    "S8 the pointer": r"agents-models",
     "the tick-state grant": r"tick state",
 }
 for path in sys.argv[1:]:
@@ -92,7 +92,7 @@ ok "p3: the subsection grants tick state only, states all five bounds plus read-
 
 # --- p4: the rulings have one home; a planted fork would be caught --------
 for pat in 'ONE new coordinator session per tick' 'entered only when Not Started is empty' 'Agent Card Reconcile Loop'; do
-  if grep -rqF "$pat" .rulesync/skills/pipeline-kickoff/SKILL.md .rulesync/skills/pipeline-role-coord/SKILL.md .rulesync/rules/overview.md 2>/dev/null; then
+  if grep -rqF "$pat" .rulesync/skills/agents-kickoff/SKILL.md .rulesync/skills/agents-role-coord/SKILL.md .rulesync/rules/overview.md 2>/dev/null; then
     fail "p4: '$pat' is restated outside the boards skill — the single-authority law is forked (the guard's planted-copy shape)"
   fi
 done

@@ -4,7 +4,7 @@
 # (2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning, C04).
 #
 # Pins chunks/C04.md "## Tests" R1-R8 + AC1-AC7. After C03 made the wiring
-# honest, the prose must stop hardcoding ids: pipeline-models becomes the ONLY
+# honest, the prose must stop hardcoding ids: agents-models becomes the ONLY
 # source carrying route ids (behind route:* aliases whose first candidate is
 # the served id), a blank Model(s) means PASS NO MODEL (V2 inherits — ruling 8,
 # DECISIONS P3), the seven numbered stage agents lose their dead `model:` rows
@@ -35,9 +35,9 @@
 # AC trace: R1[AC1 id locality — candidate ids appear in no other rulesync
 # skill/subagent file] R2[AC2 preference order: served id first; retired public
 # id only in a dated retired/alias sentence] R3[AC3 inherit wording across
-# kickoff/boards(models + spawn)/pipeline-models, source + mirror] R4[AC2
+# kickoff/boards(models + spawn)/agents-models, source + mirror] R4[AC2
 # discovery-first block: session read, authority ordering, ceiling sentence,
-# grant truth] R5[AC5 STATE slots in template + pipeline-conventions prose]
+# grant truth] R5[AC5 STATE slots in template + agents prose]
 # R6[AC2 limit.context declared-vs-resolved law + catalog-row read source]
 # R7[AC4 the seven numbered agents model:-free + a shipped per-file count map
 # so no other agent drifts] R8[shape-only live session-record read where the
@@ -53,14 +53,14 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-PM_SRC=".rulesync/skills/pipeline-models/SKILL.md"
-PM_GEN=".opencode/skills/pipeline-models/SKILL.md"
-PK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
-PK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
+PM_SRC=".rulesync/skills/agents-models/SKILL.md"
+PM_GEN=".opencode/skills/agents-models/SKILL.md"
+PK_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
+PK_GEN=".opencode/skills/agents-kickoff/SKILL.md"
 BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
-PC_SRC=".rulesync/skills/pipeline-conventions/SKILL.md"
-PC_GEN=".opencode/skills/pipeline-conventions/SKILL.md"
+PC_SRC=".rulesync/skills/agents/SKILL.md"
+PC_GEN=".opencode/skills/agents/SKILL.md"
 TEMPLATE=".agents/plans/templates/STATE.json"
 SERVED="gpu-ai/qwen3.8-flash-next-radiance-long-context"
 PUBLIC="gpu-ai/qwen3.8-flash-next-radiance"
@@ -86,7 +86,7 @@ else
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
-# Alias-table reader: the pipeline-models rows that map `route:<name>` to
+# Alias-table reader: the agents-models rows that map `route:<name>` to
 # candidate ids in preference order. Absent table => designed-red message
 # naming C04 (R1..R3 all share this reader).
 cat >"$TMP/aliases.py" <<'PY'
@@ -120,7 +120,7 @@ aliases = json.loads(sys.argv[1])
 ids = sorted({i for cand in aliases.values() for i in cand})
 assert ids, "alias table parsed but carries no candidate ids"
 # boundary-aware: the bare public id must not false-match inside the served
-# long-context id, and vice versa. pipeline-models itself is the ONE allowed
+# long-context id, and vice versa. agents-models itself is the ONE allowed
 # carrier and is not in the file list; overview.md's runner row and the loop
 # files are C07's scope, also excluded here.
 bad = []
@@ -140,7 +140,7 @@ print(f"locality-ok ({len(ids)} ids over {len(sys.argv) - 2} files)")
 LOCALITYPY
   # Scope (chunk spec AC1: "per-file counts across .rulesync/**"). The superseded
   # arm read six named files, so a literal planted in .rulesync/commands/** or a
-  # pipeline-role-* skill hid. The set is every markdown/text file under
+  # agents-role-* skill hid. The set is every markdown/text file under
   # .rulesync, every generated skill mirror under .opencode/skills, AGENTS.md, and
   # the blank plans template. Allow-list — explicit, dated, no globs:
   #   $PM_SRC / $PM_GEN  the single carrier AC1 names, and its rulesync mirror
@@ -177,8 +177,8 @@ LOCALITYPY
   [ "${#R1_FILES[@]}" -ge 87 ] \
     || fail "R1[AC1]: the .rulesync scope sweep yielded only ${#R1_FILES[@]} files (want >=87 - the post-C03 population (the collapse took four agent-dev/deploy sources out and two in)) - the locality claim would be vacuous, refusing to certify it"
   if ! python3 "$TMP/r1_locality.py" "$ALIASES_JSON" "${R1_FILES[@]}"
-  then fail "R1[AC1]: route-id literals survive outside pipeline-models — the alias table’s candidates must appear in $PM_SRC (and its generated mirror) alone; every other skill and command cites the route name or inherits. Offending paths print above with line and id; an entry belongs here only for a DIFFERENT chunk's sanctioned carrier, named with its chunk and date the way the four below are"; fi
-  # Control: plant the served literal into a pipeline-kickoff copy and run THAT
+  then fail "R1[AC1]: route-id literals survive outside agents-models — the alias table’s candidates must appear in $PM_SRC (and its generated mirror) alone; every other skill and command cites the route name or inherits. Offending paths print above with line and id; an entry belongs here only for a DIFFERENT chunk's sanctioned carrier, named with its chunk and date the way the four below are"; fi
+  # Control: plant the served literal into a agents-kickoff copy and run THAT
   # SHIPPED CHECKER over the same file set — a copy carrying the literal must
   # go red. The plant is done in python because $SERVED is a slashed
   # provider/id string `s/…/…/` cannot carry: sed died on "unknown option to
@@ -201,7 +201,7 @@ PLANTPY
        "${R1_FILES[@]}" >/dev/null 2>&1; then
     fail "R1 control: a kickoff copy carrying the served literal still passes the shipped checker over the full .rulesync scope — the locality arm is vacuous"
   fi
-  ok "R1[AC1]: every alias candidate id appears in pipeline-models (source + its generated mirror) ONLY — ${#R1_FILES[@]} files swept across .rulesync/**, .opencode/skills/** and AGENTS.md on a four-entry dated allow-list; planted-literal control caught"
+  ok "R1[AC1]: every alias candidate id appears in agents-models (source + its generated mirror) ONLY — ${#R1_FILES[@]} files swept across .rulesync/**, .opencode/skills/** and AGENTS.md on a four-entry dated allow-list; planted-literal control caught"
 fi
 
 # --- R2: retired-route records + tier replacement (AD-441 C03 re-point) ----------
@@ -294,7 +294,7 @@ INHERITPY
     fi
   done
   for f in "$BD_SRC" "$BD_GEN"; do
-    # models bullet: blank routes by inheritance citing pipeline-models
+    # models bullet: blank routes by inheritance citing agents-models
     python3 - "$f" <<'PY' \
       || fail "R3[AC3]: $f's Card-driven-kickoff models bullet does not route a blank Model(s) by inheritance (regression: the inherit clause is missing)"
 import re, sys
@@ -324,7 +324,7 @@ text = open(sys.argv[1], encoding="utf8").read()
 sys.exit(1 if sys.argv[2] in text else 0)
 PY
   for f in "$BD_SRC" "$BD_GEN"; do
-    grep -qF "$SERVED" "$f" && fail "R3[AC3]: $f still hardcodes the served route literal in prose (alias/inherit wording replaces it — cite pipeline-models)"
+    grep -qF "$SERVED" "$f" && fail "R3[AC3]: $f still hardcodes the served route literal in prose (alias/inherit wording replaces it — cite agents-models)"
   done
   # Control: remove the inherit wording from a kickoff copy and run THAT SHIPPED
   # CHECKER on it. Two fixes over the superseded version: it used
@@ -412,7 +412,7 @@ SLOTSPY
   then fail "R5[AC5]: $TEMPLATE lacks kickoff.session_model / kickoff.resolved_models{route,plan,code} (regression: the null-value slots must exist — every later leg reads them from STATE.json instead of re-declaring literals)"; fi
   for f in "$PC_SRC" "$PC_GEN"; do
     grep -q 'resolved_models' "$f" \
-      || fail "R5[AC5]: $f does not name the kickoff.session_model / kickoff.resolved_models slots (pipeline-conventions is where every later agent reads the STATE contract from)"
+      || fail "R5[AC5]: $f does not name the kickoff.session_model / kickoff.resolved_models slots (agents is where every later agent reads the STATE contract from)"
     grep -q 'session_model' "$f" \
       || fail "R5[AC5]: $f names resolved_models but not session_model (both slots are the contract)"
   done
@@ -435,7 +435,7 @@ PY
   else
     printf 'note: R5 control deferred — the slots land with C04\n'
   fi
-  ok "R5[AC5]: template carries kickoff.session_model + kickoff.resolved_models{route,plan,code,context}; pipeline-conventions names both (source + mirror)"
+  ok "R5[AC5]: template carries kickoff.session_model + kickoff.resolved_models{route,plan,code,context}; agents names both (source + mirror)"
 fi
 
 # --- R6: limit.context declared-vs-resolved law (AC2, ruling 18) ---------------------------
@@ -480,7 +480,7 @@ if errs:
     print("; ".join(errs)); sys.exit(1)
 LAWPY
   if ! python3 "$TMP/r6_law.py" "$PM_SRC"
-  then fail "R6[AC2]: pipeline-models lacks the limit.context law in its required shape (regression: the table figures are DECLARED catalog values; the effective window resolves once at kickoff from the catalog row of the RESOLVED id into kickoff.resolved_models.context, with the drift note — ruling 18)"; fi
+  then fail "R6[AC2]: agents-models lacks the limit.context law in its required shape (regression: the table figures are DECLARED catalog values; the effective window resolves once at kickoff from the catalog row of the RESOLVED id into kickoff.resolved_models.context, with the drift note — ruling 18)"; fi
   # Control 1 — the chunk spec's mutant: a copy asserting the catalog row IS
   # authoritative must redden. It runs the SHIPPED checker, not a copy of it.
   rc6=0

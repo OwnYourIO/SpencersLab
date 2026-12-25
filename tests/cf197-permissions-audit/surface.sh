@@ -1108,7 +1108,7 @@ def verdict(p):
             out = r.get("effect")
     return out
 want = {".rulesync/rules/overview.md": "allow",
-        ".rulesync/skills/pipeline-role-test/SKILL.md": "allow",
+        ".rulesync/skills/agents-role-test/SKILL.md": "allow",
         ".rulesync/subagents/agent-test.md": "ask",
         ".rulesync/commands/pipeline.md": "ask",
         ".opencode/opencode.jsonc": "ask",
@@ -1256,12 +1256,12 @@ PY
   ok "t28[C09 Q-G]: 6 sources x 4 tier rows = 24, deny-first, block last, tails byte-identical to each other and to agent-dev-local.md's shipped block; the extra-row and reorder mutants both redden"
 fi
 
-# t29 [C09 Q-E clause law]: pipeline-role-test/SKILL.md (source now — the
+# t29 [C09 Q-E clause law]: agents-role-test/SKILL.md (source now — the
 # mirror joins at C06 and the pair-parity legs own it) carries the SOFTENED
 # plans clause — own-test-records wording — and NOT the old never-touches
 # sentence; the implementation-code ban must survive the softening.
 if want t29; then
-  RT=".rulesync/skills/pipeline-role-test/SKILL.md"
+  RT=".rulesync/skills/agents-role-test/SKILL.md"
   grep -qF '## Test notes' "$RT" \
     || fail "t29[C09 Q-E]: $RT lacks the chunk \`## Test notes\` record — the softening names it explicitly"
   grep -qF 'test_results.json' "$RT" \
@@ -1613,7 +1613,7 @@ fi
 
 # --- t37 [AD-296 C07]: the role-scoped firewall row (no wildcard deny) -----------------
 if want t37; then
-  python3 - .rulesync/subagents <<'PY' || fail "t37[AD-296 C07]: an agent-* carries a wildcard pipeline-role deny — the firewall is role-scoped (agent-perms A26 owns the full shape; this row is the audit's baseline extension)"
+  python3 - .rulesync/subagents <<'PY' || fail "t37[AD-296 C07]: an agent-* carries a wildcard agents-role deny — the firewall is role-scoped (agent-perms A26 owns the full shape; this row is the audit's baseline extension)"
 import glob, os, re, sys, yaml
 sub = sys.argv[1]
 def perms(p):
@@ -1624,8 +1624,8 @@ bad = []
 for path in sorted(glob.glob(os.path.join(sub, "agent-*.md"))):
     for r in perms(path):
         res = str(r.get("resource", ""))
-        if r.get("effect") == "deny" and (res == "pipeline-role-*" or res == "*"):
-            if r.get("action") == "skill" or "pipeline-role" in res:
+        if r.get("effect") == "deny" and (res == "agents-role-*" or res == "*"):
+            if r.get("action") == "skill" or "agents-role" in res:
                 bad.append(f"{os.path.basename(path)}: wildcard deny {res!r}")
 if bad:
     print("; ".join(bad)); sys.exit(1)

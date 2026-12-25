@@ -5,7 +5,7 @@
 # Pins C01.md "## Tests" t1..t5: windowed pins over
 # .rulesync/skills/boards/SKILL.md + .opencode/skills/boards/SKILL.md twins
 # (cf96/ad-273 house style), plus the two companion sources
-# (pipeline-role-dependency, agent-board) and their mirrors. t6 pins C02's
+# (agents-role-dependency, agent-board) and their mirrors. t6 pins C02's
 # permission surface: the two origin/main catch-up tail rows on the five
 # git-carrying sources and their mirrors, with the floor-neighborhood parity.
 #
@@ -22,7 +22,7 @@
 # the stamp, the Post-plan write-back section stays stamp-free (c28
 # neighborhood), and the word-trap negatives hold: no cf259 literal, no
 # t10-ban match, no c21 banned strays] t5[AC9 — the companion cites land in
-# pipeline-role-dependency + agent-board, source and mirror each].
+# agents-role-dependency + agent-board, source and mirror each].
 # t6[AC1/AC2/AC6 — the two origin/main tail allow rows sit immediately after
 # the C13 pair on all five git-carrying sources and their mirrors, and the
 # canonical floor block stays byte-identical across the carriers (A25 remains
@@ -44,10 +44,14 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BD=".rulesync/skills/boards/SKILL.md"
-BDG=".opencode/skills/boards/SKILL.md"
-DEP=".rulesync/skills/pipeline-role-dependency/SKILL.md"
-DEPG=".opencode/skills/pipeline-role-dependency/SKILL.md"
+BD=".rulesync/skills/boards-kickoff/SKILL.md"
+BDG=".opencode/skills/boards-kickoff/SKILL.md"
+RECON=".rulesync/skills/boards-reconcile/SKILL.md"
+PICK=".rulesync/skills/boards-pickup/SKILL.md"
+PICK_GEN=".opencode/skills/boards-pickup/SKILL.md"
+RECON_GEN=".opencode/skills/boards-reconcile/SKILL.md"
+DEP=".rulesync/skills/agents-role-dependency/SKILL.md"
+DEPG=".opencode/skills/agents-role-dependency/SKILL.md"
 AB=".rulesync/subagents/agent-board.md"
 ABG=".opencode/agents/agent-board.md"
 
@@ -185,7 +189,7 @@ fi
 
 # --- t3 [directive 3]: reconciler assumes Provider Local (AC7) ---------------
 if want t3; then
-  for f in "$BD" "$BDG"; do
+  for f in "$PICK" "$PICK_GEN"; do
     [ -f "$f" ] || fail "t3: $f missing (harness fault)"
     python3 - "$f" <<'PY' || fail "t3[AC7]: $f does not carry the dated reconciler-assumes-Local carve with its anchors (designed red until C01 dev)"
 import re, sys
@@ -200,6 +204,14 @@ low = sec.lower()
 for needle in ("ask-on-unlabeled", "recommended", "manual", "which provider"):
     if needle not in low:
         print(f"the section lost the {needle!r} anchor (c21/t5/t11 neighborhood)"); sys.exit(1)
+print("ok")
+PY
+  done
+  for f in "$RECON" "$RECON_GEN"; do
+    [ -f "$f" ] || fail "t3: $f missing (harness fault)"
+    python3 - "$f" <<'PY' || fail "t3[AC7]: $f does not carry the dated reconciler-assumes-Local carve with its anchors (designed red until C01 dev)"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
 pm = re.search(r"(?m)^\*\*The spawn contract.*$", text)
 if not pm:
     print("no spawn-contract paragraph"); sys.exit(1)
@@ -321,7 +333,7 @@ if "Follow-up cards" not in t:
 print("ok")
 PY
   done
-  ok "t5[AC9]: pipeline-role-dependency + agent-board (source and mirror each) carry the AD-308 creation-defaults cites"
+  ok "t5[AC9]: agents-role-dependency + agent-board (source and mirror each) carry the AD-308 creation-defaults cites"
 fi
 
 # --- t6 [C02]: catch-up merge tail extended to the origin/main base shape ----

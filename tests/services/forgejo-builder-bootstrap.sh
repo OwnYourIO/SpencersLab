@@ -151,7 +151,7 @@
 #     /tmp SIM). The SKILL ban stays block-level: its lane paragraph is
 #     standalone. The residue ban remains scoped to the five live lane
 #     surfaces of the b9 RESIDUE tuple exactly — the workflow file,
-#     .rulesync/rules, skills/container-creation, AGENTS.md, containers/ —
+#     .rulesync/rules, skills/cicd-container-creation, AGENTS.md, containers/ —
 #     NOT repo-wide, by the two grounded R9 exemptions: containers-build's
 #     own dispatch description says what is true OF IT (that file is
 #     FORBIDDEN anyway), and this suite carries the banned phrases inside
@@ -835,16 +835,16 @@ import os, re, sys
 
 BB = '.forgejo/workflows/builder-bootstrap.yaml'
 DOCS = ('AGENTS.md', '.rulesync/rules/overview.md',
-        'skills/container-creation/SKILL.md', 'containers/forgejo-runner/README.md')
+        'skills/cicd-container-creation/SKILL.md', 'containers/forgejo-runner/README.md')
 PAIR = ('AGENTS.md', '.rulesync/rules/overview.md')
-LANE = 'skills/container-creation/SKILL.md'
+LANE = 'skills/cicd-container-creation/SKILL.md'
 README = 'containers/forgejo-runner/README.md'
 # The five live lane-wording surfaces (plan fact 6 / R9): the residue pin
 # greps EXACTLY these — build-containers.yaml's own dispatch description is
 # exempt (true about itself, file FORBIDDEN) and tests/ is exempt (this
 # suite carries the phrases inside b9's prohibition tuples: teeth, not
 # residue). History folders are dated record, not lies.
-RESIDUE = (BB, '.rulesync/rules', 'skills/container-creation', 'AGENTS.md', 'containers')
+RESIDUE = (BB, '.rulesync/rules', 'skills/cicd-container-creation', 'AGENTS.md', 'containers')
 BANNED = ('any named container', "any container's", 'name the containers')
 EMPTY_LIST = re.compile(r'(?i)\bempty list\b')
 NOINPUT = re.compile(r'(?i)(no input|takes nothing|without any input|inputless|no dispatch input)')

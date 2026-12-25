@@ -32,8 +32,8 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-SKILL=".rulesync/skills/pipeline-role-dependency/SKILL.md"
-SKILL_GEN=".opencode/skills/pipeline-role-dependency/SKILL.md"
+SKILL=".rulesync/skills/agents-role-dependency/SKILL.md"
+SKILL_GEN=".opencode/skills/agents-role-dependency/SKILL.md"
 ADM=".rulesync/subagents/agent-dep-mgr.md"
 ADM_GEN=".opencode/agents/agent-dep-mgr.md"
 BASE="$(git merge-base main HEAD)"
@@ -117,6 +117,12 @@ cur = perms(open(sys.argv[1]).read())
 base_text = subprocess.run(['git', 'show', f'{sys.argv[2]}:{sys.argv[1]}'],
                            capture_output=True, text=True, check=True).stdout
 base = perms(base_text)
+# AD-478 C04 era-exemption: the role-skill firewall rows are renamed
+# (pipeline-role-* -> agents-role-*, plus the new agents-role-explore row)
+# — filter those rows from both sides so the freeze grades every other row.
+def _fw(rs):
+    return [r for r in rs if not (r.get('action') == 'skill' and ('pipeline-role-' in str(r.get('resource', '')) or 'agents-role-' in str(r.get('resource', ''))))]
+cur, base = _fw(cur), _fw(base)
 if cur != base:
     added = [r for r in cur if r not in base]
     removed = [r for r in base if r not in cur]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pipeline-push-pr hidden-contract-skill surface suite (2026/2026-10-cf-58-feat-
+# agents-push-pr hidden-contract-skill surface suite (2026/2026-10-cf-58-feat-
 # standalone-agent-merge, C01).
 #
 # Pins chunks/C01.md: the single authority for "push work to be built and
@@ -48,8 +48,8 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
-GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
+SRC=".rulesync/skills/agents-push-pr/SKILL.md"
+GEN=".opencode/skills/agents-push-pr/SKILL.md"
 DEVPR=".rulesync/subagents/agent-deploy.md"  # AD-296 C03: the push carrier
 
 checks=0
@@ -130,7 +130,7 @@ m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
 assert m, f"{path}: no YAML frontmatter"
 fm = yaml.safe_load(m.group(1)) or {}
 errs = []
-if fm.get("name") != "pipeline-push-pr":
+if fm.get("name") != "agents-push-pr":
     errs.append(f"name is {fm.get('name')!r}")
 d = str(fm.get("description") or "")
 if not d.endswith("MUST-loaded by the `-pr` agent variants; never auto-selected."):
@@ -172,14 +172,14 @@ PY
 if want p1; then
   [ -f "$SRC" ] || fail "P1[AC1]: $SRC does not exist (red before C01 — the skill is the C02/C03 name to reference)"
   [ -f "$GEN" ] || fail "P1[AC1]: generated mirror $GEN does not exist (red before C01 — sources + generated land together)"
-  ok "P1[AC1]: source and generated mirror of pipeline-push-pr exist"
+  ok "P1[AC1]: source and generated mirror of agents-push-pr exist"
 fi
 
 # --- P2: hidden-skill frontmatter shape (AC1) ----------------------------------
 if want p2; then
   [ -f "$SRC" ] || fail "P2[AC1]: $SRC missing — frontmatter cannot be checked (red before C01)"
   python3 "$TMP/fm.py" "$SRC" \
-    || fail "P2[AC1]: $SRC frontmatter is not the hidden-contract shape (name / MUST-load description tail / targets ['*'] / disable-model-invocation true / opencode/autoinvoke 'false' — the pipeline-gates + pipeline-kickoff contract)"
+    || fail "P2[AC1]: $SRC frontmatter is not the hidden-contract shape (name / MUST-load description tail / targets ['*'] / disable-model-invocation true / opencode/autoinvoke 'false' — the agents-gates + agents-kickoff contract)"
   ok "P2[AC1]: source frontmatter parses as the hidden contract-skill shape"
 fi
 
@@ -237,13 +237,13 @@ fi
 # --- P4: AC4 no AGENT-* references yet, flipping to the C02 wiring pin ---------
 if want p4; then
   if [ ! -f "$DEVPR" ]; then
-    refs=$(grep -ln 'pipeline-push-pr' .rulesync/subagents/agent-*.md 2>/dev/null || true)
+    refs=$(grep -ln 'agents-push-pr' .rulesync/subagents/agent-*.md 2>/dev/null || true)
     [ -z "$refs" ] || fail "P4[AC4]: pipeline-family subagents reference the skill before C02 ($refs) — C01 ends with the agent-*.md grep empty (dangling reference)"
-    ok "P4[AC4]: no agent-*.md references pipeline-push-pr yet (C01 posture; the standalone dev-pr.md reference is C04's mandate, pinned by tests/standalone-agents — validation-at-fault re-pin 2026-10-27)"
+    ok "P4[AC4]: no agent-*.md references agents-push-pr yet (C01 posture; the standalone dev-pr.md reference is C04's mandate, pinned by tests/standalone-agents — validation-at-fault re-pin 2026-10-27)"
   else
-    grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' "$DEVPR" \
-      || fail "P4[C02-flip]: $DEVPR exists but does not MUST-load /pipeline-push-pr (C02 AC4)"
-    ok "P4[C03-flip]: post-C03 — agent-deploy carries the /pipeline-push-pr MUST-load"
+    grep -qE '^[[:space:]]*/agents-push-pr[[:space:]]*$' "$DEVPR" \
+      || fail "P4[C02-flip]: $DEVPR exists but does not MUST-load /agents-push-pr (C02 AC4)"
+    ok "P4[C03-flip]: post-C03 — agent-deploy carries the /agents-push-pr MUST-load"
   fi
 fi
 
@@ -290,7 +290,7 @@ fi
 # playwright rule, and the L7-L12 ledger pointers. Mechanics are ASSUMED,
 # never implemented here (AC3 fences the diff to text).
 # AD-386 C04: the push-capable coord set is the two survivors (both MUST-load
-# /pipeline-push-pr — the merged block carries the push duties).
+# /agents-push-pr — the merged block carries the push duties).
 PR_SURF=(
   .rulesync/subagents/agent-deploy.md .opencode/agents/agent-deploy.md
   .rulesync/subagents/agent-variant-coord.md .opencode/agents/agent-variant-coord.md
@@ -329,14 +329,14 @@ fi
 # --- P8: the three -pr surfaces CITE the section, never restate (AC2) -----------
 if want p8; then
   for f in "${PR_SURF[@]}"; do
-    python3 "$TMP/win.py" --ci "$f" 600 'tier' 'pipeline-push-pr' \
-      || fail "P8[C05 AC2]: $f has no testing-tier paragraph citing pipeline-push-pr (red before C05 dev)"
+    python3 "$TMP/win.py" --ci "$f" 600 'tier' 'agents-push-pr' \
+      || fail "P8[C05 AC2]: $f has no testing-tier paragraph citing agents-push-pr (red before C05 dev)"
   done
   # single-authority grep: the ready-stage trigger vocabulary lives in the
   # push-pr SKILL pair ONLY (C05 Tests' words) — not copied into bodies.
   copies=$(grep -rln 'ready_for_review' .rulesync .opencode 2>/dev/null \
            | grep -v -x -e "$SRC" -e "$GEN" || true)
-  [ -z "$copies" ] || { printf '%s\n' "$copies" >&2; fail "P8[C05 AC2/Tests]: the ready_for_review trigger phrase leaked outside the pipeline-push-pr pair above — the mechanics live in ONE file; agents cite it"; }
+  [ -z "$copies" ] || { printf '%s\n' "$copies" >&2; fail "P8[C05 AC2/Tests]: the ready_for_review trigger phrase leaked outside the agents-push-pr pair above — the mechanics live in ONE file; agents cite it"; }
   ok "P8[C05 AC2]: all six -pr surfaces cite the section; the trigger vocabulary stays single-authority"
 fi
 
@@ -367,17 +367,17 @@ if want p10; then
       grep -qF 'code-pr' "$f" \
         || fail "P10[cf-106 C04 AC5]: $f never names code-pr in its Applies-to — the contract is the single push authority, so the twin C04 creates has to be governed by it (red before C04 edits the skill on both trees)"
     done
-    grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' .rulesync/subagents/code.md \
+    grep -qE '^[[:space:]]*/agents-push-pr[[:space:]]*$' .rulesync/subagents/code.md \
       && fail "P10[cf-106 C04 AC5]: .rulesync/subagents/code.md (the commit-only variant) MUST-loads the push contract — a plain/-local loader is the drift this skill's own rule names"
-    grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' .rulesync/subagents/code-pr.md \
-      || fail "P10[cf-106 C04 AC5]: code-pr.md exists but does not MUST-load /pipeline-push-pr — a push-capable agent outside the contract (HOLD once the twin lands)"
+    grep -qE '^[[:space:]]*/agents-push-pr[[:space:]]*$' .rulesync/subagents/code-pr.md \
+      || fail "P10[cf-106 C04 AC5]: code-pr.md exists but does not MUST-load /agents-push-pr — a push-capable agent outside the contract (HOLD once the twin lands)"
     ok "P10[cf-106 C04 AC5]: Applies-to names code-pr on source and mirror, the plain code variant stays outside the governed set, and the code-pr twin MUST-loads the push contract"
   else
     for cls in dev admin; do
       [ -f ".rulesync/subagents/$cls.md" ] \
         || fail "P10[AD-296 C02]: .rulesync/subagents/$cls.md missing — the collapse's standalone pair (absence is the red, not a skip)"
-      grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' ".rulesync/subagents/$cls.md" \
-        && fail "P10[AD-296 C02]: .rulesync/subagents/$cls.md MUST-loads /pipeline-push-pr — standalone push is at ask (Q3), never under the contract; the contract's governed set re-forms around agent-deploy in C03"
+      grep -qE '^[[:space:]]*/agents-push-pr[[:space:]]*$' ".rulesync/subagents/$cls.md" \
+        && fail "P10[AD-296 C02]: .rulesync/subagents/$cls.md MUST-loads /agents-push-pr — standalone push is at ask (Q3), never under the contract; the contract's governed set re-forms around agent-deploy in C03"
     done
     ok "P10[AD-296 C02]: the collapsed standalone pair exists and stays outside the push contract (push at ask); the Applies-to rewrite is C03's roster half"
   fi
@@ -551,4 +551,4 @@ PY
   ok "P14[AD-296 C13 AC2]: the lineage block (card + coord-session markdown links, /?session= form, per-PR scope) is pinned; stripped falsifier rejected"
 fi
 
-printf 'PASS: pipeline-push-pr surface checks (%d ok)\n' "$checks"
+printf 'PASS: agents-push-pr surface checks (%d ok)\n' "$checks"

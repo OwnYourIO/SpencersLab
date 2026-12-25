@@ -26,7 +26,8 @@
 // token succeeds — attach tokens only to families they satisfy.
 //
 // SPLIT-BRAIN TRAP (RESEARCH §4.4, O5 RULED 2026-11-23): Forgejo prod
-// (git.spencerslab.com) IS the canonical card-link surface; GitHub stays
+// IS the canonical card-link surface (its host, owner and repo come from
+// `forge.*` config only — the leg ships no host literal); GitHub stays
 // the main-mirror. pipeline-push-pr pushes the ticket branch to Forgejo
 // prod but opens the PR with gh pr create on GitHub — the KNOWN divergence,
 // documented, NOT fixed by this chunk (its skill leg stays unchanged until

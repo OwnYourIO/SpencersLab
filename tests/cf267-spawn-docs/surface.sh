@@ -27,11 +27,11 @@
 #   s6 [C01 AC6] HOLD — the item-3 literal-prefix notes stay present at both
 #      homes (confirm-only; green at base, must stay green through C01).
 #   s7 [C02 AC1] negative census: zero route:flash-local / route:dense-local
-#      hits across the boards + pipeline-kickoff sources AND mirrors.
+#      hits across the boards + agents-kickoff sources AND mirrors.
 #   s8 [C02 AC2] both edited bullets carry the literal anchor "Kickoff picker
-#      mapping" and name pipeline-models; belt: no gpu-ai/<id> served model id
+#      mapping" and name agents-models; belt: no gpu-ai/<id> served model id
 #      inside either passage.
-#   s9 [C02 AC3] HOLD — pipeline-models source + mirror: the retired-table row
+#   s9 [C02 AC3] HOLD — agents-models source + mirror: the retired-table row
 #      tokens present exactly once per file, and the pair unchanged vs the
 #      computed fork point.
 #
@@ -66,10 +66,10 @@ BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
 AG_SRC=".rulesync/subagents/agent-card-reconcile.md"
 AG_GEN=".opencode/agents/agent-card-reconcile.md"
-PK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
-PK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
-PM_SRC=".rulesync/skills/pipeline-models/SKILL.md"
-PM_GEN=".opencode/skills/pipeline-models/SKILL.md"
+PK_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
+PK_GEN=".opencode/skills/agents-kickoff/SKILL.md"
+PM_SRC=".rulesync/skills/agents-models/SKILL.md"
+PM_GEN=".opencode/skills/agents-models/SKILL.md"
 
 checks=0
 FAILED=0
@@ -312,7 +312,7 @@ if want s7; then
     for lit in 'route:flash-local' 'route:dense-local'; do
       n=$(grep -cF "$lit" "$f" || true)
       [ "$n" -eq 0 ] \
-        || fail "s7[C02 AC1]: $f still cites '$lit' ($n hit(s)) — the aliases retired 2026-12-13 (D-P34) and the census demands zero live-target citations in the boards + pipeline-kickoff homes, source AND mirror (designed red until C02)"
+        || fail "s7[C02 AC1]: $f still cites '$lit' ($n hit(s)) — the aliases retired 2026-12-13 (D-P34) and the census demands zero live-target citations in the boards + agents-kickoff homes, source AND mirror (designed red until C02)"
     done
   done
   ok "s7[C02 AC1]: zero route:flash-local / route:dense-local hits across the two sources and their two mirrors"
@@ -325,8 +325,8 @@ if want s8; then
       || fail "s8[$f]: no '- **models**' bullet"
     grep -qF 'Kickoff picker mapping' "$TMP/s8-b.md" \
       || fail "s8[C02 AC2]: $f's models bullet never names the 'Kickoff picker mapping' section literally — the replacement must cite the live authority by name (designed red until C02)"
-    grep -qF 'pipeline-models' "$TMP/s8-b.md" \
-      || fail "s8[C02 AC2]: $f's models bullet stopped naming pipeline-models as the routing authority"
+    grep -qF 'agents-models' "$TMP/s8-b.md" \
+      || fail "s8[C02 AC2]: $f's models bullet stopped naming agents-models as the routing authority"
     if grep -qE 'gpu-ai/[A-Za-z0-9]' "$TMP/s8-b.md"; then
       fail "s8[C02 AC2 belt]: $f's models bullet spells a gpu-ai/<id> served model id — cite-never-restate: the bullet names the section, never the ids"
     fi
@@ -336,40 +336,40 @@ if want s8; then
       || fail "s8[$f]: no bullet line anchored '`Local` checked → provider `gpu-ai`'"
     grep -qF 'Kickoff picker mapping' "$TMP/s8-k.md" \
       || fail "s8[C02 AC2]: $f's Local bullet never names the 'Kickoff picker mapping' rules (designed red until C02)"
-    grep -qF 'pipeline-models' "$TMP/s8-k.md" \
-      || fail "s8[C02 AC2]: $f's Local bullet stopped naming pipeline-models as the routing authority"
+    grep -qF 'agents-models' "$TMP/s8-k.md" \
+      || fail "s8[C02 AC2]: $f's Local bullet stopped naming agents-models as the routing authority"
     if grep -qE 'gpu-ai/[A-Za-z0-9]' "$TMP/s8-k.md"; then
       fail "s8[C02 AC2 belt]: $f's Local bullet spells a gpu-ai/<id> served model id"
     fi
   done
-  ok "s8[C02 AC2]: both edited bullets name 'Kickoff picker mapping' + pipeline-models with no served id, both homes"
+  ok "s8[C02 AC2]: both edited bullets name 'Kickoff picker mapping' + agents-models with no served id, both homes"
 fi
 
-# --- s9 [C02 AC3, HOLD]: pipeline-models stays the untouched authority ------------
+# --- s9 [C02 AC3, HOLD]: agents-models stays the untouched authority ------------
 if want s9; then
   for f in "$PM_SRC" "$PM_GEN"; do
     [ -f "$f" ] || fail "harness: $f missing"
     for lit in 'route:flash-local` (retired 2026-12-13, D-P34)' 'route:dense-local` (retired 2026-12-13, D-P34)'; do
       n=$(grep -cF "$lit" "$f" || true)
       [ "$n" -eq 1 ] \
-        || fail "s9[C02 AC3 HOLD]: $f carries '$lit' $n time(s), want exactly 1 — the retired-table rows are the authority's dated history and C02 must leave pipeline-models untouched"
+        || fail "s9[C02 AC3 HOLD]: $f carries '$lit' $n time(s), want exactly 1 — the retired-table rows are the authority's dated history and C02 must leave agents-models untouched"
     done
   done
   # cf-267 scope re-pin (dated 2026-12-15, post-rebase test-lane route-back):
   # the belt grades cf-267's OWN commit, not "everything since the fork" —
   # `git merge-base main HEAD` is structurally wrong for every later branch
-  # (cf-259 C03 legitimately moved pipeline-models after any older fork point,
+  # (cf-259 C03 legitimately moved agents-models after any older fork point,
   # reddening this belt on work that is not cf-267's). The substance is
   # preserved: cf-267's commit never edited the authority, and the literal
   # census above (retired-row literals exactly once per home) is untouched.
   CF267_COMMIT=64c4fd38f
   if git rev-parse -q --verify "$CF267_COMMIT" >/dev/null 2>&1; then
     git diff --quiet "$CF267_COMMIT^" "$CF267_COMMIT" -- "$PM_SRC" "$PM_GEN" \
-      || fail "s9[C02 AC3]: cf-267's own commit ($CF267_COMMIT) edited pipeline-models — it aligns the citations, never the authority (the literals' only home)"
+      || fail "s9[C02 AC3]: cf-267's own commit ($CF267_COMMIT) edited agents-models — it aligns the citations, never the authority (the literals' only home)"
   else
     skip "s9[C02 AC3]: cf-267 commit $CF267_COMMIT unresolvable here — the belt stands down; the token census above still ran"
   fi
-  ok "s9[C02 AC3 HOLD]: the retired-table rows stand exactly once per pipeline-models home and cf-267's own commit never edited the pair"
+  ok "s9[C02 AC3 HOLD]: the retired-table rows stand exactly once per agents-models home and cf-267's own commit never edited the pair"
 fi
 
 # --- s10 [AD-296 C11]: the spawn docs stop claiming agent-board launches nothing ------------

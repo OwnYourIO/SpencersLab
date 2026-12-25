@@ -1,0 +1,185 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-23T16:51:08Z, from get_card_details via agent-board-coord
+# writer: agent-board-coord   role: claimed card of this run
+id: FDm3BL7ZRFYiEZjAf
+card_number: 478
+title: Audit and reorganize agent context: agent body shape, skills consolidation (cicd/wekan/agents), board-fact relocation
+description: |
+  # Ask
+
+  Audit and edit the agent-context organization before real work begins. The owner's vision, to be audited against the current state and then implemented:
+
+  ## Agent shape (all agents)
+  Frontmatter & permissions, a body of about a paragraph giving the agent its role, and a list of skills to load. Nothing else.
+
+  ## Skill layout targets
+  - **.rulesync/** — canonical definitions for ALL repos; each repo pulls only what is relevant. Agents MAY edit here and apply via `rulesync generate`. Edits must show up in reviews (.gitattributes relevant).
+  - **.opencode/skills** (generated surface) — pipeline context, boards context, plugin context. Reorganizations:
+    - `pipeline-*` renamed to **agents**: one parent skill with a high-level overview of how agents work in this repo, plus subskills for role- or process-specific functions. Agents load the parent AND their relevant subskills. `role-*` skills considered for baking in here (overlap to be assessed).
+    - **boards** split into a main skill + subskills: how agents interact with boards/cards GENERically. No references to spencerslab.com or scifi.farm anywhere in it. Site-specific facts (board id, list/swimlane, card id paths, other frequently-used unchanging configuration) found on initialization/board updates, stored on the control card and under `/home/coder/<PROJECT_NAME>-board.yaml`.
+    - The API/mechanics of using the boards stay in `skills/`.
+  - **.agents/skills** — external skills tracked with a package manager; generated, so shrunk-by-default in PRs (.gitattributes relevant); agents may READ but not WRITE.
+  - **skills/** — custom skills for this repo; agents MAY edit; visible-by-default in PRs (.gitattributes relevant). Consolidations:
+    - New **cicd** skill: at least the bits from helm-chart-creation, container-creation, renovate-changelog, dependency-management — repo organization + how to use the tools ONLY. How agents go about the work lives in .rulesync/skills/agents.
+    - New **wekan** skill: combine wekan-api, wekan-board-provision, wekan-mcp — mechanics of use; agent- and process-specific instructions live in rulesync.
+  - **Global config** (~/.config/opencode/opencode.json, machine-local): currently carries some agents and skills — scan, audit BY THE USER, then remove.
+
+  ## Also
+  - Work these expectations into a subskill under skills/cicd so they are preserved cleanly for future additions.
+  - Any context left unplaceable after the reorganization is RAISED for owner handling, never guessed.
+
+  ## Skills for this card's run
+  Include /writing-skills (the run MUST load it — this work is skill-heavy).
+
+  ## Intake findings (verified 2026-12-23, gate-3 path audit)
+  - ".agent/skills" in the ask is `.agents/skills` (external, skills-lock.json tracked).
+  - The boards skill SOURCE lives in `.rulesync/skills/boards` (generated into `.opencode/skills/boards`) — the split edits .rulesync sources, never the generated twin.
+  - renovate-changelog already lives in `skills/` (custom), alongside helm-chart-creation, container-creation, dependency-management, wekan-api, wekan-board-provision, wekan-mcp — all four cicd sources and all three wekan sources exist where the ask implies.
+  - .rulesync/skills/ carries 17 pipeline-* skills, 4 role-* skills (admin/dev/planner/review), agents-sync, boards, plugin-lanes-ts, typescript-strict, aislop, comment-slop.
+  - .gitattributes already carries partial rules: `/.opencode/skills/** linguist-generated=true`, `/.agents/** linguist-generated=true`, `/.agents/skills/** linguist-vendored`, `/skills-lock.json linguist-generated=true`. Reconcile these against the visibility targets above during the run.
+  - The machine-global config was NOT readable from the intake session (external-directory read denied) — the scan leg happens in the run.
+
+  Destination: Inbox (owner-owned intake entry).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -52
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: pjZpsYa6y2aAN24oM
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: 2srESu26NRfqtrkha
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: eTQDcMeu7jtYMsTAt
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: hGpytA5qjTHJMipwP
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: 4huS3edpHFuTGrQkT
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []

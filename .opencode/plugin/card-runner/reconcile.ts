@@ -504,7 +504,9 @@ type ReconcileState = {
   server: { activeMapSource: string; activeMapCount: number; activeHere: boolean };
   boardId: string | null;
   boardSlug: string;
-  boardBaseUrl: string;
+  // Null until `board.baseUrl` config supplies it; cardLink answers null
+  // on a null rather than minting a link against an unconfigured host.
+  boardBaseUrl: string | null;
   forgeEnabled: boolean;
   prBudget: { left: number };
 };
@@ -579,7 +581,10 @@ async function reconcileCard(env: any, row: any, state: ReconcileState): Promise
       // a degraded tick must still be able to settle.
       ...(holderForm ? { pendingForm: state.formOf.get(holder)?.pendingForm ?? null } : {}),
     },
-    cardLink: state.boardId === null ? null : `${state.boardBaseUrl}/b/${state.boardId}/${state.boardSlug}/${String(row?.cardId ?? "")}`,
+    // Both halves are config-supplied: a missing id or host answers null
+    // (announced in readReconcileState) — never a link minted against a
+    // host nothing configured.
+    cardLink: state.boardId === null || state.boardBaseUrl === null ? null : `${state.boardBaseUrl}/b/${state.boardId}/${state.boardSlug}/${String(row?.cardId ?? "")}`,
     branch,
     remote: location === null ? null : parseGitRemote(await gitRead(env, location, "config")),
     prUrl,
@@ -658,9 +663,13 @@ export async function readReconcileState(env: any, args: any, context: any): Pro
   // would make network calls the doctrine assigns to the board legs. The mounted
   // board client caches the id it resolved for its own legs, and the config carries
   // one for a cold location; neither, and `cardLink` answers null (announced, never
-  // silent) while the rest of the read stands.
+  // silent) while the rest of the read stands. The baseUrl is the same law: it
+  // comes from `board.baseUrl` config only (null by default), so an unconfigured
+  // host answers null too, announced — never a link minted against a host
+  // nothing configured.
   const boardId = selected.length > 0 ? shortStr(env?.boardId) ?? shortStr(cfg.board.boardId) : null;
   if (selected.length > 0 && boardId === null) logNote(env, "reconcile read: no board id (neither env.boardId nor board.boardId) — cardLink answers null for every row, the read still answers");
+  if (selected.length > 0 && cfg.board.baseUrl === null) logNote(env, "reconcile read: no board baseUrl (board.baseUrl unset) — cardLink answers null for every row, the read still answers");
   const state: ReconcileState = {
     allRows,
     byId,

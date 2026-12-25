@@ -3,7 +3,7 @@
 #
 # Homes: the boards-skill Context-handoff contract lines (C03 AC4's five,
 # placed here per the chunk's admissible `tests/handoff/` home), the
-# pipeline-role-coord step-8b cross-reference, and the `.opencode/opencode.jsonc`
+# agents-role-coord step-8b cross-reference, and the `.opencode/opencode.jsonc`
 # pins C03 Tests names "agents-md.sh-style" (the suite stays self-contained;
 # the staged agents-md.sh carries only its own plan-folder admit). AC trace:
 #   H1[line a: failed compaction is the PRIMARY signal; C07: the failure
@@ -18,7 +18,7 @@
 #       + board reads re-consumed at the boundary) + the reworded
 #       Dispatcher-section reset cite; retired spawn-end tokens absent]
 #   H6[line f: repo-wide scope note, cite-only (the OQ3 ruling)]
-#   H7[8b cross-reference in pipeline-role-coord cites the Stage map]
+#   H7[8b cross-reference in agents-role-coord cites the Stage map]
 #   H8[C03 AC5: JSONC parses + compaction.keep.tokens with its convention
 #       comment + NO deprecated V1 keys + NO top-level `agents` key (OQ4)]
 #   H9[C04: the q27 served-context parity — the comment's figure equals the
@@ -44,8 +44,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
 CFG=".opencode/opencode.jsonc"
 
 checks=0

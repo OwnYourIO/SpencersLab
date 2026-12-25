@@ -304,10 +304,10 @@ if want t5; then
     || fail "t5[cf-106 C10 AC3]: $API never cites the boards skill's Provider filtering as the authority — the pickup-filter semantics live in ONE place (C10 rewrites that section); the loop body names, never restates"
   # the section it cites must itself read as per-card routing (AC3), so the
   # citation is not pointing at retired text.
-  if ! python3 - .rulesync/skills/boards/SKILL.md <<'PY'
+  if ! python3 - .rulesync/skills/boards-pickup/SKILL.md <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
-at = text.find("Provider filtering")
+at = text.find("\n### Provider filtering")
 assert at >= 0, "the boards skill lost its Provider filtering section — the citation anchor moved"
 end = text.find("\n## ", at + 1)
 sec = text[at:end if end > 0 else len(text)]
@@ -426,7 +426,7 @@ if want t7; then
   # API-only scheduled walk, the Local task as the unlabeled pool's taker, or a
   # per-flavor scheduled task). Dated records — changelog rows, plan folders,
   # this ticket's artifacts — are history and stay out of the sweep by scope.
-  cur_state=".agents/loops/pipeline-worker.md .rulesync/skills/boards/SKILL.md .opencode/skills/boards/SKILL.md .rulesync/rules/overview.md AGENTS.md"
+  cur_state=".agents/loops/pipeline-worker.md .rulesync/skills/boards/SKILL.md .rulesync/skills/boards-pickup/SKILL.md .rulesync/skills/boards-kickoff/SKILL.md .rulesync/skills/boards-lifecycle/SKILL.md .rulesync/skills/boards-reconcile/SKILL.md .rulesync/skills/boards-intake/SKILL.md .opencode/skills/boards/SKILL.md .opencode/skills/boards-pickup/SKILL.md .opencode/skills/boards-kickoff/SKILL.md .opencode/skills/boards-lifecycle/SKILL.md .opencode/skills/boards-reconcile/SKILL.md .opencode/skills/boards-intake/SKILL.md .rulesync/rules/overview.md AGENTS.md"
   RETIRED='walk takes only|planned (steady[- ]state )?taker|scheduled `?Provider: (API|Local)`? task|the (API|Local) task (is|takes)|both loop (files|tasks)|pipeline-worker-local'
   for f in $cur_state; do
     [ -f "$f" ] || fail "t7[cf-106 C10 AC3]: $f is missing from the sweep (harness fault)"
@@ -627,7 +627,7 @@ fi
 # question ENTIRELY: an unlabeled card assumes `Local` at every entry, and a
 # `Provider:` label or a specific ask/answer/contradiction still routes.
 if want t11; then
-  BD=".rulesync/skills/boards/SKILL.md"
+  BD=".rulesync/skills/boards-pickup/SKILL.md"
   [ -f "$BD" ] || fail "t11: $BD missing (harness fault)"
   python3 "$TMP/win.py" --ci "$BD" 2500 'provider:` label' 'assume' 'unlabeled' \
     || fail "t11[AD-386 C03]: $BD does not read the provider chain (Provider: LABEL -> assume Local on an unlabeled card, no ask) as one passage (designed red until C03 dev)"

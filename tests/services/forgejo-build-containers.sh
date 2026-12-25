@@ -2829,7 +2829,7 @@ leg_x3() {
   python3 - <<'PY' || return 1
 import sys
 
-files = ('skills/container-creation/SKILL.md', '.rulesync/rules/overview.md', 'AGENTS.md')
+files = ('skills/cicd-container-creation/SKILL.md', '.rulesync/rules/overview.md', 'AGENTS.md')
 errs = []
 for f in files:
     try:
@@ -2890,7 +2890,7 @@ import re, sys
 # and t38 is this era's acceptance instrument. The per-object ledger law the
 # swept docs carry is pinned by the ledger tuple entry and its block-pairing
 # law below.
-DOCS = ('skills/container-creation/SKILL.md', '.rulesync/rules/overview.md', 'AGENTS.md')
+DOCS = ('skills/cicd-container-creation/SKILL.md', '.rulesync/rules/overview.md', 'AGENTS.md')
 MARKERS = (
     ('pushed-range', ('before..sha', 'whole pushed range')),
     ('PR merge base', ('merge-base', 'merge base')),

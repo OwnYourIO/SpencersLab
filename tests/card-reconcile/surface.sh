@@ -315,9 +315,9 @@ import re, sys
 path = sys.argv[1]
 text = open(path).read()
 body = text
-# the MUST-load skill trio (C06 Tasks: wekan-mcp + boards + opencode — the
+# the MUST-load skill trio (AD-478 C07: /wekan replaces /wekan-mcp; C06 Tasks: wekan-mcp + boards + opencode — the
 # session API surface is now load-bearing).
-for tok in ("/wekan-mcp", "/boards", "/opencode"):
+for tok in ("/wekan", "/boards", "/opencode"):
     if tok not in body:
         print(f"the body never loads {tok} (the C06 MUST-load trio)"); sys.exit(1)
 # the compaction paragraph (cf-140 C17 re-point: the C16 sweep has landed,

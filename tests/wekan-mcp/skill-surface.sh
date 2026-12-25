@@ -56,8 +56,8 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-SKILL="skills/wekan-mcp/SKILL.md"
-CALLS="skills/wekan-mcp/references/call-shapes.md"
+SKILL="skills/wekan/wekan-mcp/SKILL.md"
+CALLS="skills/wekan/wekan-mcp/references/call-shapes.md"
 SERVER="${WEKAN_SERVER:-containers/wekan-mcp/wekan_mcp/server.py}"
 PARITY="tests/wekan-mcp/registry-parity.py"
 TOOLS_SUITE="tests/wekan-mcp/tools.sh"
@@ -91,23 +91,20 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 # --- t1: SKILL.md frontmatter + required section headers (C01 AC1) -------------
 if want t1; then
   [ -f "$SKILL" ] || fail "t1: $SKILL does not exist (C01 Task 1: ship the skill)"
-  python3 - "$SKILL" <<'PY' || fail "t1: SKILL.md frontmatter/section contract violated (reason above)"
-import re, sys, yaml
+  python3 - "$SKILL" <<'PY' || fail "t1: SKILL.md demoted-document/section contract violated (reason above)"
+import re, sys
 text = open(sys.argv[1]).read()
-m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-assert m, "t1: no YAML frontmatter block"
-fm = yaml.safe_load(m.group(1))
 errs = []
-if not fm.get("name"):
-    errs.append("frontmatter has no name")
-desc = str(fm.get("description") or "")
-if not desc:
-    errs.append("frontmatter has no description")
-# The description is the trigger surface (agents-sync convention): it must
-# carry the names an agent would type when it needs this skill.
+# AD-478 C07: the mirrored SKILL.md is a reference document, not a loadable
+# skill — no frontmatter, plain heading first.
+if text.startswith("---\n"):
+    errs.append("mirrored SKILL.md still opens with skill frontmatter (AD-478 C07 demotes it)")
+if not text.lstrip().startswith("#"):
+    errs.append("mirrored SKILL.md does not open with a plain heading")
+# The trigger names must still be findable in the document body.
 for t in ("dev-boards", "wekan-mcp", "AI-Dev"):
-    if t not in desc:
-        errs.append(f"description lacks trigger phrase {t!r}")
+    if t not in text:
+        errs.append(f"document lacks trigger phrase {t!r}")
 heads = re.findall(r"^#{1,4}[^\n]*", text, re.M)
 joined = "\n".join(heads).lower()
 for label, pat in (
@@ -121,7 +118,7 @@ for label, pat in (
 if errs:
     print("; ".join(errs)); sys.exit(1)
 PY
-  ok "t1: SKILL.md exists, frontmatter parses (name + dev-boards/wekan-mcp/AI-Dev triggers), and the four contract sections are headed (C01 AC1)"
+  ok "t1: SKILL.md exists as a demoted reference document (no frontmatter, plain heading, dev-boards/wekan-mcp/AI-Dev triggers in body), and the four contract sections are headed (C01 AC1 + AD-478 C07)"
 fi
 
 # --- t2: server ids + the ten call-shape rule tokens (C01 AC1) ------------------
@@ -261,7 +258,7 @@ if want t7; then
   # action verbs documented in wekan-mcp-ops.md; the snake_case MCP tool names
   # (create_rule etc.) may appear — these tokens may not.
   hits=$(grep -rnE 'addChecklistWithItems|activityType|addLabel|removeLabel|createCard|moveCard|editCard|scheduledTrigger' \
-    skills/wekan-mcp/ 2>/dev/null || true)
+    skills/wekan/wekan-mcp/ 2>/dev/null || true)
   [ -z "$hits" ] || fail "t7: rules-engine vocabulary duplicated into skills/wekan-mcp (pointer rule broken): $hits"
   ok "t7: wekan-mcp points at the ops reference and carries no rules-engine vocabulary (C01 AC6 anti-duplication)"
 fi
@@ -285,7 +282,7 @@ fi
 # paragraph; this hand-managed skill carries ONE citation line there and must
 # NOT grow a second copy of the consumption list. The tool's own arg contract
 # (DROPPED, never emptied) stays this file's. DESIGNED RED until C04 lands the
-# cross-ref line (skills/wekan-mcp/ is outside rulesync — direct edit, no
+# cross-ref line (skills/wekan/wekan-mcp/ is outside rulesync — direct edit, no
 # regen).
 if want t9; then
   [ -f "$SKILL" ] || fail "t9[cf-254 C04 AC2]: $SKILL does not exist (harness fault)"

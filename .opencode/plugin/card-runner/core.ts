@@ -64,34 +64,30 @@ export const DEFAULT_RECONCILE_BYTE_CAP = 16384;
 // alone. `boardSlug` is the board title's WeKan URL slug and `baseUrl` the web
 // UI the human clicks — together they compose the canonical card link
 // /b/<board_id>/<board_slug>/<card_id>; the short /cards/<number> form is banned
-// (it only ever resolved through the instance redirector). No runtime surface
-// reports the web origin or the board id, so both live here rather than in the
-// link-building code: this file is the plugin's one admitted home for a site,
-// which is what keeps the behaviour files free of hardcoded hosts. `boardId`
-// defaults to null — an unknown id answers `cardLink: null`, never a minted one.
-// AD-296 C06 (2026-12-17, owner ruling Q14): the card link a run writes comes
-// from the PIPELINE channel — this default, or a value handed through the
-// launch brief / `pipeline_reconcile_state` row. The human-facing host is the
-// owner-configured boards host ONCE the owner sets `board.baseUrl`; today's
-// wekan host below is the documented FALLBACK while nothing is configured or
-// handed — a ruling, not an oversight (an unconfigured run must link to a
-// working UI, never to a host nothing configured). A re-point is CONFIG-ONLY:
+// (it only ever resolved through the instance redirector). The titles and slug
+// are identifiers, so they default here; the host is a site fact, so it does
+// not — `baseUrl` defaults to null and only `board.baseUrl` config supplies it.
+// An unknown id or host answers `cardLink: null`, never a minted one, and the
+// read reports the miss (reconcile.ts). A re-point is CONFIG-ONLY:
 // `readConfig` / `.pipeline/config.json` owns the override and no agent writes
-// that file; the human host literal lives in the owner-legs runbook, never
-// compiled in here (C06 AC1 pins this file free of it).
-const BOARD_DEFAULTS = { boardTitle: "AI-Dev", boardSlug: "ai-dev", boardId: null as string | null, swimlaneTitle: "In Process", timeoutListTitle: "Timeout", baseUrl: "https://wekan.spencerslab.com" };
-// The C13 flip landed: O5 RULED 2026-11-23 that Forgejo prod IS the canonical
-// card-link surface (GitHub stays the main-mirror), so the C13 tip's defaults
-// are the canonical surface itself — a future re-point is config-only, zero
-// code change (the f4 arm pins exactly that). Key order is part of the pin
-// (the core suite compares the whole shape stringified).
-const FORGE_DEFAULTS = { enabled: true, baseUrl: "https://git.spencerslab.com", owner: "CuratedForest", repo: "SpencersLab" };
+// that file.
+const BOARD_DEFAULTS = { boardTitle: "AI-Dev", boardSlug: "ai-dev", boardId: null as string | null, swimlaneTitle: "In Process", timeoutListTitle: "Timeout", baseUrl: null as string | null };
+// Forgejo is the canonical card-link surface (O5 RULED 2026-11-23; GitHub
+// stays the main-mirror), but its host, owner and repo are site facts like
+// the board host: they default to null and only `forge.*` config supplies
+// them, so a re-point is config-only, zero code change (the f4 arm pins
+// exactly that). `enabled` is not a site fact and keeps its default. Key
+// order is part of the pin (the core suite compares the whole shape
+// stringified).
+const FORGE_DEFAULTS = { enabled: true, baseUrl: null as string | null, owner: null as string | null, repo: null as string | null };
 
 export interface ForgeConfig {
   enabled: boolean;
-  baseUrl: string;
-  owner: string;
-  repo: string;
+  // Site facts: null until `forge.*` config supplies them; the forge leg
+  // answers unknown on a null rather than guessing a host (forge.ts).
+  baseUrl: string | null;
+  owner: string | null;
+  repo: string | null;
 }
 
 export interface BoardConfig {
@@ -100,7 +96,9 @@ export interface BoardConfig {
   boardId: string | null;
   swimlaneTitle: string;
   timeoutListTitle: string;
-  baseUrl: string;
+  // Site fact: null until `board.baseUrl` config supplies it; cardLink
+  // answers null on a null rather than minting a link (reconcile.ts).
+  baseUrl: string | null;
 }
 
 export interface CardRunnerConfig {

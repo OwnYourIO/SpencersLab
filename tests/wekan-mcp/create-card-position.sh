@@ -58,13 +58,17 @@ cd "$(git rev-parse --show-toplevel)"
 
 SERVER="${WEKAN_SERVER:-containers/wekan-mcp/wekan_mcp/server.py}"
 README="containers/wekan-mcp/README.md"
-SKILL_MCP="skills/wekan-mcp/SKILL.md"
-CALLS="skills/wekan-mcp/references/call-shapes.md"
-SKILL_API="skills/wekan-api/SKILL.md"
-OPS="skills/wekan-api/references/wekan-mcp-ops.md"
-OVERVIEW="skills/wekan-api/references/rest-api-overview.md"
-BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
-BOARDS_GEN=".opencode/skills/boards/SKILL.md"
+SKILL_MCP="skills/wekan/wekan-mcp/SKILL.md"
+CALLS="skills/wekan/wekan-mcp/references/call-shapes.md"
+SKILL_API="skills/wekan/wekan-api/SKILL.md"
+OPS="skills/wekan/wekan-api/references/wekan-mcp-ops.md"
+OVERVIEW="skills/wekan/wekan-api/references/rest-api-overview.md"
+# AD-478 C05 homing: the pickup walk lives in boards-pickup, the
+# Follow-up Destination bullet in boards-kickoff (the parent is generic).
+BOARDS_PICKUP_SRC=".rulesync/skills/boards-pickup/SKILL.md"
+BOARDS_PICKUP_GEN=".opencode/skills/boards-pickup/SKILL.md"
+BOARDS_KICKOFF_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+BOARDS_KICKOFF_GEN=".opencode/skills/boards-kickoff/SKILL.md"
 
 PARITY="tests/wekan-mcp/registry-parity.py"
 TOOLS_SUITE="tests/wekan-mcp/tools.sh"
@@ -114,7 +118,7 @@ fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
 [ -f "$SERVER" ] || fail "harness: $SERVER does not exist"
-for f in "$README" "$SKILL_MCP" "$CALLS" "$SKILL_API" "$OPS" "$OVERVIEW" "$BOARDS_SRC" "$BOARDS_GEN" "$PARITY"; do
+for f in "$README" "$SKILL_MCP" "$CALLS" "$SKILL_API" "$OPS" "$OVERVIEW" "$BOARDS_PICKUP_SRC" "$BOARDS_PICKUP_GEN" "$BOARDS_KICKOFF_SRC" "$BOARDS_KICKOFF_GEN" "$PARITY"; do
   [ -f "$f" ] || fail "harness: $f does not exist"
 done
 
@@ -719,7 +723,7 @@ elif mode == 'row-shape':
     # the placement write is a move. The denial window stops at a period, so
     # naming the ops reference alone cannot satisfy it. The spelling alternatives
     # are forced by the tree itself: skill-surface.sh t7 bans the camelCase
-    # rules-engine vocabulary (moveCard included) anywhere under skills/wekan-mcp/,
+    # rules-engine vocabulary (moveCard included) anywhere under skills/wekan/wekan-mcp/,
     # so prose like "no move-card activity" is the only shape this doc may use
     # (cf-75 pointer law — wekan-api owns that vocabulary and this tree points at
     # it, it never spells it). A tolerant denial can be sat next to a sentence
@@ -772,8 +776,10 @@ elif mode == 'rest-cards':
           'both version stamps')
 
 elif mode == 'boards-order':
-    text = open(paths[0]).read()
-    step2 = walk_sentence(text)
+    # AD-478 C05 homing: step-2 (pickup) and Destination (follow-up) live in
+    # different subskills now; paths[0] is boards-pickup, paths[1] boards-kickoff.
+    step2 = walk_sentence(open(paths[0]).read())
+    text = open(paths[1]).read()
     if 'newest' not in step2:
         bad('the pickup walk still does not say what the head of a walk list is: ruling A names the first card '
             f'the NEWEST arrival. Pinned region: {step2!r} (C02 AC8)')
@@ -796,21 +802,29 @@ elif mode == 'boards-order':
     print('ok: the pickup walk and the Destination bullet state ruling A (newest at the head) with no option-B tell')
 
 elif mode == 'boards-parity':
-    def regions(path):
+    # AD-478 C05 homing: paths are pickup-src, pickup-gen, kickoff-src,
+    # kickoff-gen. Each homing pair must match its own generated copy.
+    def regions(path, kind):
         text = body(open(path).read())
-        step2 = walk_sentence(text)
-        if 'newest' not in step2:
-            bad(f'{path}: the pickup step-2 block carries no ordering sentence ("newest"), so there is nothing '
-                f'to prove landed together (C02 AC7)')
-        return step2, ' '.join(destination(text).split())
+        if kind == 'pickup':
+            step2 = walk_sentence(text)
+            if 'newest' not in step2:
+                bad(f'{path}: the pickup step-2 block carries no ordering sentence ("newest"), so there is nothing '
+                    f'to prove landed together (C02 AC7)')
+            return step2
+        return ' '.join(destination(text).split())
 
-    src_regions, gen_regions = regions(paths[0]), regions(paths[1])
-    if src_regions != gen_regions:
-        bad('the generated boards copy does not carry the source\'s ordering wording — source and rulesync '
-            f'output must land in one change (C02 AC7)\n  source step-2:    {src_regions[0]}\n  generated step-2: '
-            f'{gen_regions[0]}\n  source Destination:    {src_regions[1][:160]}\n  generated Destination: '
-            f'{gen_regions[1][:160]}')
-    print('ok: the pickup ordering sentence and the Destination bullet are identical in source and generated output')
+    pickup_src, pickup_gen = regions(paths[0], 'pickup'), regions(paths[1], 'pickup')
+    kickoff_src, kickoff_gen = regions(paths[2], 'kickoff'), regions(paths[3], 'kickoff')
+    if pickup_src != pickup_gen:
+        bad(f'the generated boards-pickup copy does not carry the source\'s ordering wording — source and '
+            f'rulesync output must land in one change (C02 AC7)\n  source step-2:    {pickup_src}\n  '
+            f'generated step-2: {pickup_gen}')
+    if kickoff_src != kickoff_gen:
+        bad(f'the generated boards-kickoff copy does not carry the source\'s Destination wording — source '
+            f'and rulesync output must land in one change (C02 AC7)\n  source Destination:    '
+            f'{kickoff_src[:160]}\n  generated Destination: {kickoff_gen[:160]}')
+    print('ok: the pickup ordering sentence (boards-pickup) and the Destination bullet (boards-kickoff) are identical in source and generated output')
 
 else:
     bad(f'harness: unknown docs mode {mode!r}')
@@ -832,7 +846,7 @@ import sys
 mode, path = sys.argv[1], sys.argv[2]
 
 PROBE_TITLE = 'PROBE cf-168 top-insert (delete me)'
-STAMP_TARGET = 'skills/wekan-mcp/references/call-shapes.md'
+STAMP_TARGET = 'skills/wekan/wekan-mcp/references/call-shapes.md'
 ID_RE = re.compile(r'\b[A-Za-z0-9]{17}\b')
 VERDICT_RE = re.compile(r'\b(CONFIRMED|DIVERGED)\b')
 TRACE_TOPICS = (
@@ -1255,7 +1269,7 @@ fi
 
 # --- t16: rulesync output and the boards source landed together (C02 AC7) ------
 if want t16; then
-  python3 "$TMP/check-docs.py" boards-parity "$BOARDS_SRC" "$BOARDS_GEN" \
+  python3 "$TMP/check-docs.py" boards-parity "$BOARDS_PICKUP_SRC" "$BOARDS_PICKUP_GEN" "$BOARDS_KICKOFF_SRC" "$BOARDS_KICKOFF_GEN" \
     || fail "t16: the generated boards copy does not match the source's ordering sentence (C02 AC7 — reason above)"
   RS=""
   if command -v rulesync >/dev/null 2>&1; then
@@ -1277,7 +1291,7 @@ fi
 
 # --- t17: the boards wording states the shipped ruling (C02 AC8) ---------------
 if want t17; then
-  python3 "$TMP/check-docs.py" boards-order "$BOARDS_SRC" \
+  python3 "$TMP/check-docs.py" boards-order "$BOARDS_PICKUP_SRC" "$BOARDS_KICKOFF_SRC" \
     || fail "t17: the boards skill's ordering wording does not state ruling A (C02 AC8 — reason above)"
   ok "t17: the pickup walk and the Follow-up Destination bullet state newest-at-the-head with no option-B tell, and the Inbox/Backlog non-intake law survives (C02 AC8)"
 fi

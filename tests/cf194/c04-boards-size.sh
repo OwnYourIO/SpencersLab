@@ -139,7 +139,7 @@ fi
 # another skill's runbook in the repo-root skills/ tree, which is hand-maintained
 # and has no generated mirror. Resolving both against .rulesync/skills/ made the
 # arm unpassable: the body's standing citation of
-# skills/wekan-board-provision/references/checklist-backfill-runbook.md (a real
+# skills/wekan/wekan-board-provision/references/checklist-backfill-runbook.md (a real
 # file, quoted from the Board-side cutover runbook prose) read as a stale
 # boards-local pointer, and no change C04 makes could clear it.
 STALE=$(grep -o '[A-Za-z0-9._/-]*references/[A-Za-z0-9._-]*\.md' "$BOARD_SRC" | sort -u | while read -r p; do

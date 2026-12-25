@@ -155,7 +155,7 @@ export async function resolveBoardContext(deps: any, opts: any): Promise<string>
 // ride BEHIND the board-shape core (lists/cards/custom_fields/labels) as
 // summary rows only — the full opencode session-call shapes and the forgejo
 // API detail live ONLY in the on-demand reference doc
-// (skills/wekan-mcp/references/reconcile-context.md), never in the block.
+// (skills/wekan/wekan-mcp/references/reconcile-context.md), never in the block.
 // The TRIMMING LAW is binding here: one compact line per item, fixed
 // per-section caps with a single `+N more` overflow line, and per-section
 // degrade — a failed fetch leg renders one `unavailable` line, never a

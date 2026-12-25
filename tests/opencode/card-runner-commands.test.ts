@@ -327,7 +327,7 @@ describe("h2-parity: the D30 pin re-lands — the loop file BODY frozen + the bo
 
   it("TICK_PROMPT ↔ boards section parity — every vocabulary token present in BOTH sides (cf-106 C08 pin migrated; C17's section rewrite re-pins it)", () => {
     const VOCAB = ["Parallel pipeline loops", "iteration", "pipeline_status"];
-    const src = readFileSync(".rulesync/skills/boards/SKILL.md", "utf8");
+    const src = readFileSync(".rulesync/skills/boards-reconcile/SKILL.md", "utf8");
     const at = src.indexOf("## Parallel pipeline loops");
     assert.ok(at >= 0, "the boards skill keeps a `Parallel pipeline loops` section for the tick prompt to name");
     const next = src.indexOf("\n## ", at + 1);
@@ -340,7 +340,7 @@ describe("h2-parity: the D30 pin re-lands — the loop file BODY frozen + the bo
 
   it("a one-sided edit of either side reddens the parity check (negative control)", () => {
     const VOCAB = ["Parallel pipeline loops", "iteration", "pipeline_status"];
-    const src = readFileSync(".rulesync/skills/boards/SKILL.md", "utf8");
+    const src = readFileSync(".rulesync/skills/boards-reconcile/SKILL.md", "utf8");
     const at = src.indexOf("## Parallel pipeline loops");
     const next = src.indexOf("\n## ", at + 1);
     const section = src.slice(at, next === -1 ? src.length : next);

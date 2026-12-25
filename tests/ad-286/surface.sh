@@ -38,8 +38,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 AG_SRC=".rulesync/subagents/agent-card-reconcile.md"
 AG_GEN=".opencode/agents/agent-card-reconcile.md"
-BD_SRC=".rulesync/skills/boards/SKILL.md"
-BD_GEN=".opencode/skills/boards/SKILL.md"
+BD_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+BD_GEN=".opencode/skills/boards-reconcile/SKILL.md"
 LOOP=".agents/loops/card-reconcile.md"
 TICKET=".agents/plans/2026/2026-12-ad-286-chore-reconcile-skill-load-first"
 # Array, not a space-joined string: a case pattern word is never
@@ -55,7 +55,7 @@ CITE='load them, never re-derive from this paragraph'
 BOOT387='read the plan folder in the read order, then load the MUST-load skills, then continue on the checked stages'
 P1_TAIL='files and the board are the bus'
 P2_TAIL='its card-spawn day job and proxy behavior stand'
-API_ONDEMAND='is not in the MUST-load list'
+API_ONDEMAND='is not a loadable skill'
 
 # Allowlist membership: array alternation inside a case pattern is not
 # reliable (bash fuses the expanded words — reviewer finding, 2026-12-16),
@@ -176,7 +176,7 @@ i = text.find("## Skills")
 j = text.find("## The reconciler", i)
 sys.stdout.write(text[i:j if j > 0 else len(text)])
 PY
-  for lit in '/wekan-mcp' '/boards' '/opencode' "$API_ONDEMAND"; do
+  for lit in '/wekan' '/boards' '/opencode' "$API_ONDEMAND"; do
     grep -qF "$lit" "$TMP/skills.txt" \
       || fail "t2[C01 AC2]: the ## Skills section lost '$lit' — the MUST-load set is the file's own, unchanged"
   done
@@ -190,7 +190,7 @@ j = text.find("no successor spawn, no handoff release, no end", i)
 assert i >= 0 and j >= 0, "anchors missing"
 assert "wekan-api" not in text[i:j], "wekan-api entered the ordered clause"
 PY
-  ok "t2[C01 AC2]: ## Skills keeps /wekan-mcp, /boards, /opencode and the wekan-api on-demand ruling"
+  ok "t2[C01 AC2]: ## Skills keeps /wekan, /boards, /opencode and the wekan-api on-demand ruling"
 fi
 
 # --- t3: generated agent body == source body (C01 AC3) ---------------------------

@@ -193,6 +193,13 @@ resource "coder_agent" "main" {
     # reprovision; until then $TZ is absent and the emitters keep their UTC
     # fallback, which is the same instant in the other allowed spelling.
     TZ = "America/Denver"
+    # Host bases only: the deferred jsonc conversion appends each
+    # server's path suffix to these, so a path here would double it.
+    GPU_AI_MCP_DEV_BASE_URL    = "https://mcp.dev.scifi.farm"
+    GPU_AI_MCP_INFRA_BASE_URL  = "https://mcp.infra.spencerslab.com"
+    GPU_AI_MCP_HOME_BASE_URL   = "https://mcp.home-lab.spencerslab.com"
+    GPU_AI_AI_ROUTER_BASE_URL  = "https://ai-router.spencerslab.com"
+    GPU_AI_LLAMA_BASE_URL      = "https://llama.spencerslab.com"
   }
 
   startup_script = <<-EOT

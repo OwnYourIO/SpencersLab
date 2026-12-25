@@ -94,6 +94,36 @@ permissions:
   - action: skill
     resource: '*'
     effect: allow
+  - action: skill
+    resource: agents-role-coord
+    effect: deny
+  - action: skill
+    resource: agents-role-dependency
+    effect: deny
+  - action: skill
+    resource: agents-role-deploy
+    effect: deny
+  - action: skill
+    resource: agents-role-dev
+    effect: deny
+  - action: skill
+    resource: agents-role-explore
+    effect: deny
+  - action: skill
+    resource: agents-role-fuser
+    effect: deny
+  - action: skill
+    resource: agents-role-plan
+    effect: deny
+  - action: skill
+    resource: agents-role-research
+    effect: deny
+  - action: skill
+    resource: agents-role-review
+    effect: deny
+  - action: skill
+    resource: agents-role-test
+    effect: deny
   - action: question
     resource: '*'
     effect: allow
@@ -586,7 +616,10 @@ Before any other work, you MUST load these skills with the `/skill-name` slash c
 /role-dev
 /helm-bjw-s-chart
 /gitops-workflows
-/helm-chart-creation
+/cicd
+/cicd-helm-chart-creation
+
+If the chunk touches `containers/`, load `/cicd-container-creation` before editing; if it touches `renovate.json`, a pin, or dependency config, load `/cicd-dependency-management` before editing; if it touches a Renovate PR or release notes work, load `/cicd-renovate-changelog` before editing.
 
 Then evaluate the task against the skills available to you and load 3 more relevant skills dynamically at runtime, the same way (`/skill-name`).
 

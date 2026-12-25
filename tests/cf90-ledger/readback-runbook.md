@@ -48,7 +48,7 @@ read-back never mutates).
   generation — from the cf-106 Dense generation the checked default is `Qwen Dense`
   (boards' transition alias covers a card still carrying the retired item name).
 - L7/L10/L11/L12 bodies add the ledger cross-references (L8/L9) and the
-  -pr-flow pointer (pipeline-push-pr's assumed-flow section). Wave order
+  -pr-flow pointer (agents-push-pr's assumed-flow section). Wave order
   runs C07 FIRST in wave 2 (the card's timing rule), so C05 has NOT landed
   at execution time: cite the ledger cards by number and point at the plan
   appendix, never at a section that does not exist yet — record the

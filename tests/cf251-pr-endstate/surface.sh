@@ -12,7 +12,7 @@
 # human-owned unconditionally, and these arms pin that line, not the old one.
 #
 # AC trace:
-#   X1[C04 AC1] pipeline-push-pr carries the new sections, the PR-body block names,
+#   X1[C04 AC1] agents-push-pr carries the new sections, the PR-body block names,
 #              the Actions read names, and the widened CI-verification leg
 #   X2[C04 AC1] the create call is quoted exactly once per file and nowhere else;
 #              the released-three / never-merge policy sentence is one passage
@@ -44,12 +44,12 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-PPR_SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
-PPR_GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
-RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-RD_SRC=".rulesync/skills/pipeline-role-deploy/SKILL.md"
-RD_GEN=".opencode/skills/pipeline-role-deploy/SKILL.md"
+PPR_SRC=".rulesync/skills/agents-push-pr/SKILL.md"
+PPR_GEN=".opencode/skills/agents-push-pr/SKILL.md"
+RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
+RD_SRC=".rulesync/skills/agents-role-deploy/SKILL.md"
+RD_GEN=".opencode/skills/agents-role-deploy/SKILL.md"
 BOARD_SRC=".rulesync/skills/boards/SKILL.md"
 BOARD_GEN=".opencode/skills/boards/SKILL.md"
 DEP_SRC=".rulesync/subagents/agent-deploy.md"  # AD-296 C03: the single deploy carrier
@@ -245,7 +245,7 @@ if want x1; then
     python3 "$TMP/win.py" --ci "$f" 1400 'question' '15' 'self-select' \
       || fail "X1[C04 AC1]: $f does not state the ask → 15-minute → self-select shape (asking is NOT removed; the breach records question+options+choice on the PR and CONTINUES)"
   done
-  ok "X1[C04 AC1]: pipeline-push-pr (source + mirror) carries both new sections, the two PR-body block names, the three Actions read names pinned to readonly-forgejo, and the 15-min self-select shape"
+  ok "X1[C04 AC1]: agents-push-pr (source + mirror) carries both new sections, the two PR-body block names, the three Actions read names pinned to readonly-forgejo, and the 15-min self-select shape"
 fi
 
 # --- X2: one quoted create call, and the moved policy line (C04 AC1) ------------
@@ -269,7 +269,7 @@ if want x2; then
       *) bad_others="$bad_others $f" ;;
     esac
   done
-  [ -z "$bad_others" ] || { printf '%s\n' "$bad_others" >&2; fail "X2[C04 AC1]: the pulls create endpoint is quoted outside pipeline-push-pr above — one authority, cited everywhere else"; }
+  [ -z "$bad_others" ] || { printf '%s\n' "$bad_others" >&2; fail "X2[C04 AC1]: the pulls create endpoint is quoted outside agents-push-pr above — one authority, cited everywhere else"; }
   ok "X2[C04 AC1]: exactly one quoted create call per surface and repo-wide, the dated release of create/update/comment, and merge still human-owned"
 fi
 
@@ -285,8 +285,8 @@ if want x3; then
     # moves the wording (today's text reads 'Deployment checked', group dead).
     python3 "$TMP/rwin.py" "$f" 1600 'pr checklist|check ?boxes|checklist block' 'friction' 'pr is open|its pr open|pr open' \
       || fail "X3[C04 AC2 + cf-254 C03 re-pin]: $f never routes the run's friction and leftover plan questions to the PR's checklist blocks under the -pr ∧ PR-open qualifier (any wording that names the checklist routing plus the PR-open lane test satisfies this) — red before C03 moves the qualifier"
-    grep -qF 'pipeline-push-pr' "$f" \
-      || fail "X3[C04 AC2]: $f stopped citing pipeline-push-pr for the PR mechanics — cite, never restate (the single-authority law)"
+    grep -qF 'agents-push-pr' "$f" \
+      || fail "X3[C04 AC2]: $f stopped citing agents-push-pr for the PR mechanics — cite, never restate (the single-authority law)"
   done
   for f in "$RD_SRC" "$RD_GEN"; do
     [ -f "$f" ] || fail "X3[C04 AC3]: $f missing"
@@ -360,7 +360,7 @@ if len(pr_spellings) != 1:
     print('more than one -pr settle spelling in boards: %r — one spelling per family' % pr_spellings); sys.exit(1)
 second = pr_spellings[0]
 if not [p for p in (push, coord) if second in open(p).read()]:
-    print('the second spelling is not byte-equal in either of its homes (pipeline-push-pr / pipeline-role-coord): one spelling per family means byte-equal in both homes'); sys.exit(1)
+    print('the second spelling is not byte-equal in either of its homes (agents-push-pr / agents-role-coord): one spelling per family means byte-equal in both homes'); sys.exit(1)
 PY
   then
     fail "X4[C04 AC4]: the second sanctioned settle spelling is missing or not byte-equal in its homes (reason above) — the -pr-with-PR branch must instruct: record on the PR with options+choice, mirror on the card, CONTINUE, and the card stays Executing; red before C04"
@@ -381,7 +381,7 @@ PY
     # lane-test move. VERIFIED depth + fixer legs above are the UNCHANGED
     # still-gated meanings. DESIGNED RED until C03 moves the row.
     grep -qF '(the explicit-user-request rule still governs)' "$TMP/dep-row.txt" \
-      && fail "X4[cf-254 C03 AC1]: the Deployment row still carries the explicit-user-request framing — the -pr invocation is itself the standing request (pipeline-push-pr:20, unchanged by D12)"
+      && fail "X4[cf-254 C03 AC1]: the Deployment row still carries the explicit-user-request framing — the -pr invocation is itself the standing request (agents-push-pr:20, unchanged by D12)"
     grep -qiF 'every `-pr` run' "$TMP/dep-row.txt" \
       || fail "X4[cf-254 C03 AC1]: the Deployment row never names that the PR now exists on every -pr run — designed red until C03"
   done
@@ -421,7 +421,7 @@ if want x5; then
   fi
 fi
 
-# --- X6: cf-254 C03 — the 2026-12-12 re-ruling in pipeline-push-pr -----------------
+# --- X6: cf-254 C03 — the 2026-12-12 re-ruling in agents-push-pr -----------------
 # Owner batched round Q1 (D12) widens create/update/comment on the run's OWN
 # ticket PR to EVERY `-pr` run; the PR end state section is retitled and gains
 # the ordered END-OF-RUN SHAPE (step-8 APPROVED ⇒ push ⇒ create ⇒ [checked

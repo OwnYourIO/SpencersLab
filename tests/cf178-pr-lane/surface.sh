@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # cf-178 C05 — -pr lanes unlocked: cf-76 D7 changed (deploy-pr commits), the
 # permission rows that make the existing Forgejo credential usable, the
-# pipeline-push-pr contract re-pointed (2026/2026-12-cf-178-feat-agent-context-
+# agents-push-pr contract re-pointed (2026/2026-12-cf-178-feat-agent-context-
 # checklists-reconcile-tuning, C05).
 #
 # Pins chunks/C05.md "## Tests" P1-P7 + AC1-AC8, and chunks/C08.md "## Tests"
@@ -43,7 +43,7 @@
 # push-capable file AND mirror, positioned AFTER the blocking baseline, nowhere
 # else; no blanket curl *, one host, no token-shaped literals] P4 controls:
 # leaked -local row / pre-baseline row / blanket curl *] P5[AC4 floor sets
-# superset of the pre-change snapshot per file] P6[AC6 pipeline-push-pr
+# superset of the pre-change snapshot per file] P6[AC6 agents-push-pr
 # contract text in full order; no wrapper-script string anywhere] P7[AC7
 # VERIFY-pr-lane.md before/after evidence + rulings + matcher-probe finding]
 # P8[C08 AC1/AC2 five card payloads: shared card-field shape on one line each,
@@ -80,8 +80,8 @@ PUSH_SRC=(); PUSH_GEN=()
 for n in "${FIVE[@]}"; do PUSH_SRC+=(".rulesync/subagents/$n.md"); PUSH_GEN+=(".opencode/agents/$n.md"); done
 DEPLOY=".rulesync/subagents/agent-deploy.md"
 DEPLOY_GEN=".opencode/agents/agent-deploy.md"
-PPR_SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
-PPR_GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
+PPR_SRC=".rulesync/skills/agents-push-pr/SKILL.md"
+PPR_GEN=".opencode/skills/agents-push-pr/SKILL.md"
 VERIFY=".agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/VERIFY-pr-lane.md"
 TICKET=".agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning"
 CARD_ID="b6cg9XYGMe8MqLWF8"
@@ -341,7 +341,7 @@ for dep, base, label in (
                          # no-op there).
                          and str(r.get("resource", "")) not in ("opencode api get /api/session*",
                                                                 "opencode api post /api/session/*")
-                         and not (r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", "")))]  # AD-296 C07 firewall rows
+                         and not (r.get("action") == "skill" and "agents-role" in str(r.get("resource", "")))]  # AD-296 C07 firewall rows
     a2 = tail(a)
     b2 = tail(b)
     if a2 != b2:
@@ -372,7 +372,7 @@ def perms(path):
 push_files = sys.argv[1:]
 # Token shape, not string length (P4 review finding): the superseded test was
 # `[A-Za-z0-9_-]{20,}`, which fired on four pre-existing rows in every coord-family
-# file — `bash scripts/kickoff-warm-location.sh *` and the pipeline-role-* script
+# file — `bash scripts/kickoff-warm-location.sh *` and the agents-role-* script
 # rows are long but legible — so the arm could not pass on a correct tree. A
 # credential is a HIGH-ENTROPY OPAQUE run: hyphens, slashes and dots are what
 # distinguish a resource path from a secret, so the run class is the base62 PAT
@@ -608,13 +608,13 @@ PY
   ok "P5[AC4]: every pre-change main/force floor spelling is still a parsed deny on each of the five files (deploy-pr's ruling-9 add/commit rows owned by P2, everything else frozen)"
 fi
 
-# --- P6: pipeline-push-pr contract text ---------------------------------------------
+# --- P6: agents-push-pr contract text ---------------------------------------------
 if want p6; then
   for f in "$PPR_SRC" "$PPR_GEN"; do
     [ -f "$f" ] || fail "P6[AC6]: $f missing (harness fault)"
-    grep -qF 'git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/pulls' "$f" \
+    grep -qF '<forge-host>/api/v1/repos/<forge-owner>/<forge-repo>/pulls' "$f" \
       || fail "P6[AC6]: regression — $f no longer names the pinned Forgejo pulls endpoint (Forgejo prod is the PR home; a create contract that loses the endpoint cannot tell a lane where to POST)"
-    grep -qF 'git.spencerslab.com/CuratedForest/SpencersLab/compare/main...' "$f" \
+    grep -qF '<forge-host>/<forge-owner>/<forge-repo>/compare/main...' "$f" \
       || fail "P6[AC6]: $f lost the Forgejo compare-URL fallback (the never-opened-PR hand-off)"
     grep -qiE 'gh pr create[^.]{0,200}(unavailable|not installed|uninstalled|absent)|unavailable[^.]{0,160}gh pr create' "$f" \
       || fail "P6[AC6]: $f does not document the GitHub CLI create leg as UNAVAILABLE here (gh is uninstalled and the branch never lands on GitHub — doubly dead, and the contract must say so)"
@@ -622,7 +622,7 @@ if want p6; then
 import sys
 t = open(sys.argv[1], encoding="utf8").read()
 opt = t.find("-o ")
-api = t.find("api/v1/repos/CuratedForest/SpencersLab/pulls")
+api = t.find("api/v1/repos/<forge-owner>/<forge-repo>/pulls")
 assert opt >= 0 and api >= 0 and opt < api, f"push-options route must be ORDERED BEFORE the API route (option at {opt}, api at {api}) — route 3a before 3b"
 PY
     then fail "P6[AC6]: $f does not order the git push-options create route BEFORE the API route (the zero-new-surface path first; the human-run probe decides which is live — G-3)"; fi
@@ -648,7 +648,7 @@ PY
   # a tool). Pattern uses a character class so this suite's own bytes are no hit.
   wrapper=$(grep -rIl 'forgejo[-_]pr[.]sh' scripts/ .rulesync/ skills/ tests/ containers/ .forgejo/ .opencode/ 2>/dev/null || true)
   [ -z "$wrapper" ] || { printf '%s\n' "$wrapper" >&2; fail "P6[AC6]: a wrapper-script reference survives in live sources — OQ-22 ruled the fix is the two permission rows; no script of any shape"; }
-  ok "P6[AC6]: pipeline-push-pr source+mirror carry the Forgejo contract in full (pulls endpoint, compare fallback, gh-unavailable, options-before-API, update/comment legs, always-link, D10/O4 note, USER-OWNED block, not-verified label, verbatim no-fake-PR rule, O5 kept-corrected); no wrapper-script string anywhere"
+  ok "P6[AC6]: agents-push-pr source+mirror carry the Forgejo contract in full (pulls endpoint, compare fallback, gh-unavailable, options-before-API, update/comment legs, always-link, D10/O4 note, USER-OWNED block, not-verified label, verbatim no-fake-PR rule, O5 kept-corrected); no wrapper-script string anywhere"
 fi
 
 # --- P7: VERIFY-pr-lane.md evidence file ----------------------------------------------

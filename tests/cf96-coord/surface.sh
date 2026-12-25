@@ -4,8 +4,8 @@
 # (2026/2026-10-cf-96-feat-dep-tracking-card-pickup, C06).
 #
 # Pins chunks/C06.md "## Tests": windowed pins over
-# .rulesync/skills/pipeline-role-coord/SKILL.md (T1, T2, T3b, T5) and
-# .rulesync/skills/pipeline-role-plan/SKILL.md (T3a), plus the generated
+# .rulesync/skills/agents-role-coord/SKILL.md (T1, T2, T3b, T5) and
+# .rulesync/skills/agents-role-plan/SKILL.md (T3a), plus the generated
 # mirror bodies, and the negative pins the chunk demands: no unconditional
 # parallel-research wording, and no done-gate text that drops the
 # command-evidence requirement in the review-skipped shape.
@@ -39,10 +39,10 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-COORD_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
-COORD_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-PLAN_SRC=".rulesync/skills/pipeline-role-plan/SKILL.md"
-PLAN_GEN=".opencode/skills/pipeline-role-plan/SKILL.md"
+COORD_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
+COORD_GEN=".opencode/skills/agents-role-coord/SKILL.md"
+PLAN_SRC=".rulesync/skills/agents-role-plan/SKILL.md"
+PLAN_GEN=".opencode/skills/agents-role-plan/SKILL.md"
 BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
 DECISIONS=".agents/plans/2026/2026-10-cf-96-feat-dep-tracking-card-pickup/DECISIONS.md"
 
@@ -184,7 +184,7 @@ if want t3; then
   win "t3[C06 AC3-plan]" "$PLAN_SRC" "FULL" 1400 'fewer' § 'subsystem' § 'reviewab' \
     || fail "t3[C06 AC3]: the plan skill's grouping rule still lacks the fewer-cohesive-chunks strengthening (one subsystem = one chunk even across code+docs; split on reviewability, not file count; never mint a chunk a single S task could join)"
   grep -qF 'never mint a chunk' "$PLAN_SRC" \
-    || fail "t3[C06 AC3]: the 'never mint a chunk a single S task could join' clause is absent from pipeline-role-plan"
+    || fail "t3[C06 AC3]: the 'never mint a chunk a single S task could join' clause is absent from agents-role-plan"
   win "t3[C06 AC3-coord]" "$COORD_SRC" "FULL" 700 'waves group independent chunks for ORDER|wave' § 'one at a time' \
     || fail "t3[C06 AC3]: the coord chunk-loop step does not make today's posture explicit — waves ORDER independent chunks; execution stays one at a time (C06 T3b)"
   grep -qiE 'wave-parallel' "$DECISIONS" && grep -qiE 'deferred' "$DECISIONS" \
@@ -424,7 +424,7 @@ if want t13; then
 fi
 
 if want t14; then
-  python3 - "$BOARDS_SRC" "$COORD_SRC" <<'PY' || fail "t14[cf-259 C05 AC7]: the two-cap layer law is not stated exactly once, in boards, with pipeline-role-coord free of a restatement (designed red until C05 dev)"
+  python3 - "$BOARDS_SRC" "$COORD_SRC" <<'PY' || fail "t14[cf-259 C05 AC7]: the two-cap layer law is not stated exactly once, in boards, with agents-role-coord free of a restatement (designed red until C05 dev)"
 import re, sys
 boards = open(sys.argv[1], encoding="utf-8").read()
 coord = open(sys.argv[2], encoding="utf-8").read()
@@ -434,7 +434,7 @@ c = len(law.findall(coord))
 if b != 1:
     print(f"the layer law appears {b}x in boards, want exactly 1"); sys.exit(1)
 if c:
-    print(f"the layer law is restated {c}x in pipeline-role-coord — cite, never restate"); sys.exit(1)
+    print(f"the layer law is restated {c}x in agents-role-coord — cite, never restate"); sys.exit(1)
 print("layer-law-ok")
 PY
   # AD-296 C06 re-pin (owner ruling Q8, 2026-12-17): the cf-259 C05
@@ -481,7 +481,7 @@ for m in re.finditer(r"pipeline_cap", text):
 sys.exit(0)
 PY
   fi
-  ok "t14[cf-259 C05 AC7 + AD-296 C06 Q8]: the layer law appears once in boards, zero in pipeline-role-coord; pipeline_cap is RETIRED — occurrences only inside dated retirement sentences (live-form plant rejected by the same checker)"
+  ok "t14[cf-259 C05 AC7 + AD-296 C06 Q8]: the layer law appears once in boards, zero in agents-role-coord; pipeline_cap is RETIRED — occurrences only inside dated retirement sentences (live-form plant rejected by the same checker)"
 fi
 
 if want t15; then

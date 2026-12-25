@@ -26,7 +26,7 @@
 #      window); planted live-name and dated-citation controls prove the arm
 #      bites both ways.
 #   r4 [C01 Q3] the agent-dep-coord fleet-table row joins the boards and
-#      pipeline-role-plan tables (source AND mirror).
+#      agents-role-plan tables (source AND mirror).
 #   r5 [C01 AC7/Q2] the spawn-contract paragraph carries the Coord routing
 #      and the Deployment-bit / PR-end-state wording in ONE passage — the
 #      bit wording is not scoped away from a dep-coord spawn. Grep-level
@@ -57,16 +57,16 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BD_SRC=".rulesync/skills/boards/SKILL.md"
-BD_GEN=".opencode/skills/boards/SKILL.md"
+BD_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
+BD_GEN=".opencode/skills/boards-reconcile/SKILL.md"
 AG_SRC=".rulesync/subagents/agent-card-reconcile.md"
 AG_GEN=".opencode/agents/agent-card-reconcile.md"
 OV_SRC=".rulesync/rules/overview.md"
 AGENTS_MD="AGENTS.md"
 PM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 PM_GEN=".opencode/skills/agents-sync/references/permissions.md"
-RP_SRC=".rulesync/skills/pipeline-role-plan/SKILL.md"
-RP_GEN=".opencode/skills/pipeline-role-plan/SKILL.md"
+RP_SRC=".rulesync/skills/agents-role-plan/SKILL.md"
+RP_GEN=".opencode/skills/agents-role-plan/SKILL.md"
 
 checks=0
 FAILED=0
@@ -250,9 +250,9 @@ if want r4; then
   for f in "$BD_SRC" "$BD_GEN" "$RP_SRC" "$RP_GEN"; do
     [ -f "$f" ] || fail "harness: $f missing"
     grep -qE '^\| `agent-dep-coord` \|' "$f" \
-      || fail "r4[C01 Q3]: $f's fleet-usage table has no agent-dep-coord row — the three-full-table-homes parity law (boards + pipeline-role-plan join; pipeline-role-coord already carries it; designed red until C01)"
+      || fail "r4[C01 Q3]: $f's fleet-usage table has no agent-dep-coord row — the three-full-table-homes parity law (boards + agents-role-plan join; agents-role-coord already carries it; designed red until C01)"
   done
-  ok "r4[C01 Q3]: the agent-dep-coord fleet-table row joins the boards and pipeline-role-plan tables, source AND mirror"
+  ok "r4[C01 Q3]: the agent-dep-coord fleet-table row joins the boards and agents-role-plan tables, source AND mirror"
 fi
 
 # --- r5 [C01 AC7/Q2]: the bit wording reads onto a dep-coord spawn --------------

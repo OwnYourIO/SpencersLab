@@ -178,7 +178,7 @@ PY
   grep -qE 'NO new writes|no new writes' "$RUNBOOK" \
     || fail "t3[C10 T1-5]: the readonly-tier probe (reads only, no new writes) is missing — _write_tool gating proof"
   grep -qF 'wekan-mcp-ops.md' "$RUNBOOK" \
-    || fail "t3[C10 T1-5]: the probe recipe reference (skills/wekan-api/references/wekan-mcp-ops.md) is missing"
+    || fail "t3[C10 T1-5]: the probe recipe reference (skills/wekan/wekan-api/references/wekan-mcp-ops.md) is missing"
   grep -qF 'TNQJ2BrXenZovngTS' "$RUNBOOK" \
     || fail "t3[C10 T1-5]: the first-ever dependency round-trip probe must name the AI-Dev board id (the RESEARCH §1.5 no-agent-probe gap closes here)"
   grep -qE 'checklists' "$RUNBOOK" \
@@ -267,8 +267,8 @@ fi
 
 # --- t8: dead-sentence guard on the three registry-recipe surfaces (C11 T5) ----------
 if want t8; then
-  OPS="skills/wekan-api/references/wekan-mcp-ops.md"
-  CC="skills/container-creation/SKILL.md"
+  OPS="skills/wekan/wekan-api/references/wekan-mcp-ops.md"
+  CC="skills/cicd-container-creation/SKILL.md"
   [ -f "$OPS" ] || fail "harness: $OPS missing (C11 T5 host file)"
   [ -f "$CC" ] || fail "harness: $CC missing (C11 T5 host file)"
   python3 - "$RUNBOOK" "$OPS" "$CC" <<'PY' || fail "t8[C11 T5]: a killed recipe claim survived (reason above)"

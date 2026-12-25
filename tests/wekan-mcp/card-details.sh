@@ -77,8 +77,8 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 SERVER="${WEKAN_SERVER:-containers/wekan-mcp/wekan_mcp/server.py}"
-SKILL="skills/wekan-mcp/SKILL.md"
-SHAPES="skills/wekan-mcp/references/call-shapes.md"
+SKILL="skills/wekan/wekan-mcp/SKILL.md"
+SHAPES="skills/wekan/wekan-mcp/references/call-shapes.md"
 PIN_BASE="${CF106_BASE:-$(git merge-base main HEAD)}"
 
 checks=0
@@ -466,12 +466,12 @@ python3 "$TMP/t4schema.py" check "$SKILL" || fail "t4[cf-106 C07 AC5 + cf-140 C0
     done
     return 0  # a last-candidate check miss is data (the count), not a fatal status — under set -e an unguarded `homes=$(home_scan .)` on a zero-match scan would abort the suite with no fail line (the silent-abort variant of the unsatisfiable-pin defect, cf-140 C05 defect 3)
   }
-  mkdir -p "$TMP/t4tree/skills/wekan-mcp"
+  mkdir -p "$TMP/t4tree/skills/wekan/wekan-mcp"
   k=$(python3 "$TMP/t4schema.py" keys)
   # The C14 attachments token joins the fabricated homes too — the control
   # exercises the sole-home scan, not the token leg (each fixture must satisfy
   # the whole check for the scan to count it).
-  { printf '## CARD.yaml schema\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze attachments: names-only\n'; } >"$TMP/t4tree/skills/wekan-mcp/SKILL.md"
+  { printf '## CARD.yaml schema\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze attachments: names-only\n'; } >"$TMP/t4tree/skills/wekan/wekan-mcp/SKILL.md"
   { printf '### Card dump (CARD.yaml)\n\n'; for x in $k; do printf '%s: y\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze attachments: names-only\n'; } >"$TMP/t4tree/dup-home.md"
   [ "$(home_scan "$TMP/t4tree" | grep -c . || true)" -eq 2 ] \
     || fail "t4[cf-106 C07 AC5]: NEGATIVE CONTROL FAILED — the sole-home scan misses a fabricated second home (the repo-wide arm is decoration)"
@@ -496,11 +496,11 @@ import re, sys
 skill, shapes = sys.argv[1], sys.argv[2]
 text = open(skill).read()
 if "get_card_details" not in text:
-    print("skills/wekan-mcp/SKILL.md never names get_card_details — the tool surface and the schema live in this file")
+    print("skills/wekan/wekan-mcp/SKILL.md never names get_card_details — the tool surface and the schema live in this file")
     sys.exit(1)
 row = [l for l in open(shapes).read().splitlines() if "get_card_details" in l]
 if not row:
-    print("skills/wekan-mcp/references/call-shapes.md has no get_card_details row (the stamped call-shapes ledger is the caller's contract)")
+    print("skills/wekan/wekan-mcp/references/call-shapes.md has no get_card_details row (the stamped call-shapes ledger is the caller's contract)")
     sys.exit(1)
 if re.search(r"L\d+", row[0]):
     print("the get_card_details call-shape row carries a line-number reference — the ledger pins signatures, not line numbers")

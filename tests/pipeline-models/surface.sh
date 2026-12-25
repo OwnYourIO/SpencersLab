@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# pipeline-models local-default routing + provider-catalog surface suite
+# agents-models local-default routing + provider-catalog surface suite
 # (2026/2026-10-cf-58-feat-standalone-agent-merge, C06; re-pinned by
 # 2026/2026-10-cf-83-refactor-strata-flash, C01).
 #
 # Pins chunks/C01.md: the Flash+Local combination routes to
-# gpu-ai/qwen3.8-flash-next-strata (Strata default) across pipeline-models,
-# pipeline-kickoff and the boards skill; qwen3.8-flash-next-q3 survives ONLY
-# as the documented explicit-request alternate in the pipeline-models
+# gpu-ai/qwen3.8-flash-next-strata (Strata default) across agents-models,
+# agents-kickoff and the boards skill; qwen3.8-flash-next-q3 survives ONLY
+# as the documented explicit-request alternate in the agents-models
 # combination bullet (Q1 — never a route form, never a table row; Q2 — the
 # favorited table carries exactly one gpu-ai flash-next row, keyed strata,
 # its operations clause stating the peers/arena serving truth and naming the
@@ -19,7 +19,7 @@
 # gpu-ai catalog presence HOLD (D5 re-base; Q4 — this ticket edits no
 # catalog) and the serving-fact cross-check against the chart/gpu-ai values.
 #
-# AC trace (cf-83 C01): M1[AC1–AC3 pipeline-models] M2[AC1–AC3 kickoff]
+# AC trace (cf-83 C01): M1[AC1–AC3 agents-models] M2[AC1–AC3 kickoff]
 # M3[catalog HOLD — DECISIONS D5] M4[AC8 serving facts] M5[AC1–AC3 boards
 # routing + Model(s) stability] M6[AC5 mirrors/regen].
 # cf-105 (2026-11, Priority wiring): M3 re-pinned — the two gpu-ai vLLM class
@@ -28,7 +28,7 @@
 # Priority custom field as a kickoff answer — boards roster bullet + D12
 # carve-out, the card-driven kickoff priority bullet + launch-prompt value,
 # the board-scoped kickoff record slot (two-question list intact), and the
-# single-authority class table in pipeline-models (the 4+/background leg text
+# single-authority class table in agents-models (the 4+/background leg text
 # must not leak into boards/kickoff). M7 is designed-red before C04 and
 # green after; C03 dev/review run the M1..M6 subset, C04 and the final
 # review run the full set (cf-83 posture).
@@ -46,8 +46,8 @@
 #
 # Re-pin note (owner ruling 2026-11-09, flash-next Strata default → q4): the
 # Flash+Local combination route moves `qwen3.8-flash-next-strata` (IQ3_S) ->
-# `qwen3.8-flash-next-strata-q4` (UD-Q4_K_XL) across pipeline-models,
-# pipeline-kickoff and boards; the favorited row re-keys to -strata-q4 with
+# `qwen3.8-flash-next-strata-q4` (UD-Q4_K_XL) across agents-models,
+# agents-kickoff and boards; the favorited row re-keys to -strata-q4 with
 # its quant clause reading UD-Q4_K_XL; the guards now reject any route form
 # other than -q4 (the bare -strata route string is this ruling's stale form,
 # the q3/q4 alternates are never route forms); q3 stays the documented
@@ -181,7 +181,7 @@
 # and C03.md AC3 both run the bare suite and must see zero edits there).
 # cf-205 C11 posture (2026-12-13, owner ruling D-P34 doctrine rewrite): the
 # bare M1..M7 set stays green across the C11 window BY DESIGN — the two legs
-# that read the pipeline-models ALIAS TABLE (the tier-table planning lineage,
+# that read the agents-models ALIAS TABLE (the tier-table planning lineage,
 # era-tolerant route:plan↔route:planning; and M1[AC4]'s window, re-anchored
 # from the retired dense↔hosted adjacency onto the picker mapping) were
 # re-pinned era-tolerantly in the C11 test act. The C11 designed-red lives in
@@ -192,10 +192,10 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-PM_SRC=".rulesync/skills/pipeline-models/SKILL.md"
-PM_GEN=".opencode/skills/pipeline-models/SKILL.md"
-PK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
-PK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
+PM_SRC=".rulesync/skills/agents-models/SKILL.md"
+PM_GEN=".opencode/skills/agents-models/SKILL.md"
+PK_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
+PK_GEN=".opencode/skills/agents-kickoff/SKILL.md"
 BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
 CAT=".opencode/opencode.jsonc"
@@ -209,7 +209,7 @@ ok() { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
 fail() { printf 'FAIL: %s (artifacts kept at %s)\n' "$1" "$TMP" >&2; FAILED=1; exit 1; }
 skip() { printf 'skip: %s\n' "$1" >&2; }
 
-TMP=$(mktemp -d /tmp/opencode/pipeline-models-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
+TMP=$(mktemp -d /tmp/opencode/agents-models-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 # C04's split moved sections VERBATIM out of the boards body into references/,
@@ -353,7 +353,7 @@ if n(f1) != n(f2):
     print("frontmatter drift between source and generated mirror"); sys.exit(1)
 PY
 
-# --- M1: pipeline-models local-mapping contracts (AC1–AC3) -----------------------
+# --- M1: agents-models local-mapping contracts (AC1–AC3) -----------------------
 if want m1; then
   for f in "$PM_SRC" "$PM_GEN"; do
     [ -f "$f" ] || fail "M1[AC1]: $f missing"
@@ -400,7 +400,7 @@ if want m1; then
       && fail "M1[AC1]: $f still carries the pre-ruling route string 'assume Qwen Flash Next: gpu-ai/qwen3.8-flash-next-strata' — the owner ruling 2026-11-09 re-keyed the default to -strata-q4, and 2026-11-22 (D4/D16) moved it again to -radiance"
     grep -qF 'assume Qwen Flash Next: `gpu-ai/qwen3.8-flash-next-strata-q4`' "$f" \
       && fail "M1[AC1 re-pinned cf-radiance C02]: $f still ROUTES Flash+Local to gpu-ai/qwen3.8-flash-next-strata-q4 — the 2026-11-22 ruling moves the default to gpu-ai/qwen3.8-flash-next-radiance; strata-q4 survives as the documented ALTERNATE sentence, never as the route string"
-    # AC2 documented-alternate (pipeline-models only, PM pair only): the
+    # AC2 documented-alternate (agents-models only, PM pair only): the
     # alternate sentence must co-locate q3 with its explicit-request escape —
     # windowed, not bare grep, so a stray mention elsewhere cannot satisfy it.
     python3 "$TMP/win.py" --ci "$f" 300 'qwen3.8-flash-next-q3' 'explicit' \
@@ -438,7 +438,7 @@ if want m1; then
     # Tasks-2: superseded, same lane same `xhigh` byte), so the key is read
     # era-tolerantly — the bare M1..M7 set holds green across the rewrite
     # window, and the same served-lane law grades both eras. Asserting the id
-    # here is locality-legal — pipeline-models is the ONE file AC1 allows an id in.
+    # here is locality-legal — agents-models is the ONE file AC1 allows an id in.
     if ! python3 - "$f" <<'PY'
 import re, sys
 import yaml
@@ -594,10 +594,10 @@ if first_local > first_or:
 PY
     then fail "M1[AC4 cf-106 C02]: $f's favorited-models table does not lead with the local rows (ids and verification notes unchanged — only the order moves)"; fi
   done
-  ok "M1[AC1–AC4, re-pinned cf-radiance C02]: pipeline-models carries the four-option picker with Qwen Dense replacing Qwen 27b (no fifth option, no stale 27b label, stale q6 routes still gone), BOTH tier rows and the Local-only/blank defaults on gpu-ai/qwen3.8-flash-next-radiance, the D20 Dense+Local route to gpu-ai/qwen3.8-27b-radiance with its unless-escape and accepted-502 sentence, the pinned combination bullet routing Flash+Local to radiance with the strata-q4/q3 route strings gone and both ids documented as alternates, an explicit Dense check still mapping to openrouter, the favorited inventory without the stale default claims, and a favorited table that still leads with the local rows"
+  ok "M1[AC1–AC4, re-pinned cf-radiance C02]: agents-models carries the four-option picker with Qwen Dense replacing Qwen 27b (no fifth option, no stale 27b label, stale q6 routes still gone), BOTH tier rows and the Local-only/blank defaults on gpu-ai/qwen3.8-flash-next-radiance, the D20 Dense+Local route to gpu-ai/qwen3.8-27b-radiance with its unless-escape and accepted-502 sentence, the pinned combination bullet routing Flash+Local to radiance with the strata-q4/q3 route strings gone and both ids documented as alternates, an explicit Dense check still mapping to openrouter, the favorited inventory without the stale default claims, and a favorited table that still leads with the local rows"
 fi
 
-# --- M2: pipeline-kickoff — four options, cites, strata derivation (AC1–AC3) -----
+# --- M2: agents-kickoff — four options, cites, strata derivation (AC1–AC3) -----
 if want m2; then
   for f in "$PK_SRC" "$PK_GEN"; do
     [ -f "$f" ] || fail "M2[AC2]: $f missing"
@@ -612,45 +612,45 @@ if want m2; then
     grep -qF '`Local (gpu-ai)`' "$f" || fail "M2[AC2]: $f lost the Local option"
     grep -qF '`Qwen Flash Next`' "$f" && fail "M2[AC2]: $f gained a 'Qwen Flash Next' option — Q6 veto"
     grep -qF '`Qwen 27b`' "$f" && fail "M2[AC1,AC3 cf-106 C02]: $f still offers the retired 'Qwen 27b' label — the picker's only dense row must read Qwen Dense (OQ-6)"
-    grep -qF 'pipeline-models' "$f" || fail "M2[AC2]: $f no longer cites pipeline-models as the mapping authority"
+    grep -qF 'agents-models' "$f" || fail "M2[AC2]: $f no longer cites agents-models as the mapping authority"
     # Derivation reads as the Kickoff picker mapping CITATION + the inherit case
     # (cf-267 C02 re-pin, 2026-12-14: the route:flash-local / route:dense-local
     # aliases retired 2026-12-13, D-P34, and C02 removed those literals from
     # this file by ruling — the superseded needle positively pinned the retired
-    # shape). ids and rules live in pipeline-models alone; this file cites the
+    # shape). ids and rules live in agents-models alone; this file cites the
     # mapping section. Co-windowed so the citation and the inherit case read as
     # one derivation passage rather than scattered hits (min span 547 B at the
     # re-pin; the window keeps the era's ~600).
     python3 "$TMP/win.py" --ci "$f" 600 'kickoff picker mapping' 'inherit' \
-      || fail "M2[AC2 re-pinned cf-267 C02]: $f's derivation does not carry the Kickoff picker mapping citation beside the inherit case (blank Model(s) → pass no \`model\`; the combos route through pipeline-models' picker-mapping rules, the aliases retired 2026-12-13 D-P34) — pipeline-models owns the ids and the rules, this file cites them"
+      || fail "M2[AC2 re-pinned cf-267 C02]: $f's derivation does not carry the Kickoff picker mapping citation beside the inherit case (blank Model(s) → pass no \`model\`; the combos route through agents-models' picker-mapping rules, the aliases retired 2026-12-13 D-P34) — agents-models owns the ids and the rules, this file cites them"
     # Locality teeth (AC1/R1 law, asserted here so this arm cannot drift back to
     # the retired shape unnoticed): a served-id literal on the kickoff pair is a
     # second authority, which is what R1 exists to prevent.
     grep -qF 'gpu-ai/qwen3.8-' "$f" \
-      && fail "M2[AC1 cf-178 C04]: $f carries a gpu-ai/qwen3.8- id literal — the derivation must name the alias route, ids belong to pipeline-models only"
+      && fail "M2[AC1 cf-178 C04]: $f carries a gpu-ai/qwen3.8- id literal — the derivation must name the alias route, ids belong to agents-models only"
     # Single-authority bars, radiance era: the alternates and the retired
-    # default ids live in pipeline-models only. strata-q4 was the route until
+    # default ids live in agents-models only. strata-q4 was the route until
     # 2026-11-22 and is now exactly one documented alternate sentence THERE;
-    # qwen3.8-27b-q4 survives only as pipeline-models' 10+/background row.
+    # qwen3.8-27b-q4 survives only as agents-models' 10+/background row.
     grep -qF 'qwen3.8-flash-next-strata-q4' "$f" \
-      && fail "M2[AC1 re-pinned cf-radiance C02]: $f names gpu-ai/qwen3.8-flash-next-strata-q4 — the Strata lane is one documented alternate in the pipeline-models combination bullet (single-authority, same law as the q3 bar below)"
+      && fail "M2[AC1 re-pinned cf-radiance C02]: $f names gpu-ai/qwen3.8-flash-next-strata-q4 — the Strata lane is one documented alternate in the agents-models combination bullet (single-authority, same law as the q3 bar below)"
     grep -qF 'qwen3.8-27b-q4' "$f" \
-      && fail "M2[AC1 re-pinned cf-radiance C02]: $f still defaults a Local/blank answer to gpu-ai/qwen3.8-27b-q4 — D20/D4 move every kickoff route into the radiance family; the 27b-q4 id stays ONLY in pipeline-models' 10+/background class row"
+      && fail "M2[AC1 re-pinned cf-radiance C02]: $f still defaults a Local/blank answer to gpu-ai/qwen3.8-27b-q4 — D20/D4 move every kickoff route into the radiance family; the 27b-q4 id stays ONLY in agents-models' 10+/background class row"
     phrased 'route both tiers to the local dense route' "$f" \
       && fail "M2[AC2 re-pinned cf-radiance C02]: $f's Local option still routes a no-model answer to 'the local dense route' — the blank default is the radiance MoE lane now"
-    # Single-authority (Q1): kickoff cites pipeline-models for the quants and
+    # Single-authority (Q1): kickoff cites agents-models for the quants and
     # "never restates its table" — the cf-83 change there is a pure route-id
     # swap, so zero q3 text (and zero strix text, Q3) may exist on this pair.
     grep -qF 'qwen3.8-flash-next-q3' "$f" \
-      && fail "M2[AC2]: $f names qwen3.8-flash-next-q3 — the named alternate lives only in the pipeline-models bullet (red before C01)"
+      && fail "M2[AC2]: $f names qwen3.8-flash-next-q3 — the named alternate lives only in the agents-models bullet (red before C01)"
     grep -qF 'qwen3.8-flash-next-q4' "$f" \
-      && fail "M2[AC2 owner ruling 2026-11-09]: $f names qwen3.8-flash-next-q4 as a route — the routed id is flash-next-strata-q4; named alternates live only in the pipeline-models bullet"
+      && fail "M2[AC2 owner ruling 2026-11-09]: $f names qwen3.8-flash-next-q4 as a route — the routed id is flash-next-strata-q4; named alternates live only in the agents-models bullet"
     grep -qF 'strix' "$f" \
-      && fail "M2[AC3]: $f names strix — only the pipeline-models strata row clause may name it (Q3)"
+      && fail "M2[AC3]: $f names strix — only the agents-models strata row clause may name it (Q3)"
     grep -qF 'qwen3.8-27b-q6' "$f" && fail "M2[AC2]: $f still cites qwen3.8-27b-q6 as the Local default (stale after C06)"
     grep -qF 'qwen3.8-flash-q6' "$f" && fail "M2[AC2]: $f still cites the dropped flash-q6 mapping"
   done
-  ok "M2[AC1–AC3, re-pinned cf-radiance C02 + cf-267 C02]: kickoff keeps the four pinned options, cites pipeline-models, and its derivation cites the Kickoff picker mapping beside the inherit case, with no served-id, strata-q4/q3/q4/strix/27b-q4 restatement and no stale q6 claims"
+  ok "M2[AC1–AC3, re-pinned cf-radiance C02 + cf-267 C02]: kickoff keeps the four pinned options, cites agents-models, and its derivation cites the Kickoff picker mapping beside the inherit case, with no served-id, strata-q4/q3/q4/strix/27b-q4 restatement and no stale q6 claims"
 fi
 
 # --- M3: gpu-ai provider catalog — presence HOLD (DECISIONS D5 re-base) --------
@@ -836,7 +836,7 @@ fi
 # --- M5: boards skill — Model(s) line + routing clauses (AC1, AC3) --------------------
 # Re-pin note (cf-178 C02, DECISIONS D18, 2026-12-06): boards carries no Model(s)
 # `Default selection: Qwen Dense` and this arm does not ask for one. The owner's
-# ruling removed the pre-check instruction, and `pipeline-models`' own
+# ruling removed the pre-check instruction, and `agents-models`' own
 # blank-Model(s) answer is the Flash Next radiance lane, so that sentence
 # contradicted the routing authority it cited. The arm pins the landed
 # "NOTHING arrives checked" posture and treats the old literal as a defect.
@@ -847,7 +847,7 @@ if want m5; then
       || fail "M5[AC1,AC3 cf-106 C02]: $f's Model(s) checklist option line is not 'Qwen Large | Qwen Dense | Qwen Flash | Local' — the middle label renames per the cf-106 OQ-6 ruling (still exactly four options; red before C02 lands the rename)"
     # DECISIONS D18 (cf-178 C02, on the owner's ruling): the pre-check
     # instruction is GONE. The rule provisions four UNCHECKED options and the
-    # blank-Model(s) route is `pipeline-models`' own answer (the Flash Next
+    # blank-Model(s) route is `agents-models`' own answer (the Flash Next
     # radiance lane), so the sentence this arm used to require contradicted the
     # very routing authority it cited. The arm now pins the landed posture and
     # REJECTS the retired default-check literal.
@@ -884,7 +884,7 @@ PY
     # is the inherit case. The superseded needle demanded the
     # 'flash-next-radiance' + 'assume' clause, i.e. an id literal in a second
     # file — precisely the shape AC1/R1 retired (boards is id-free by design;
-    # 'assume' is pipeline-models' phrasing and M1 pins it there). The cf-267
+    # 'assume' is agents-models' phrasing and M1 pins it there). The cf-267
     # needle set replaces the retired alias literals (D-P34, 2026-12-13) with
     # the Kickoff picker mapping citation + the lane descriptors the combos
     # resolve to; boards stays id-free and the min span measures 254 B.
@@ -895,32 +895,32 @@ PY
     # case and its "pass no model" wording must be one passage, not scattered
     # mentions.
     python3 "$TMP/win.py" --ci "$f" 250 'qwen dense' 'q27 lane' 'inherit' 'pass no' \
-      || fail "M5[AC1 re-pinned cf-267 C02]: $f's Local-only answer is not the inherit case beside the dense row (blank/Local-only → pass no \`model\`, per pipeline-models D35c; the Dense+Local route is the q27-lane citation now — the alias retired 2026-12-13, D-P34)"
+      || fail "M5[AC1 re-pinned cf-267 C02]: $f's Local-only answer is not the inherit case beside the dense row (blank/Local-only → pass no \`model\`, per agents-models D35c; the Dense+Local route is the q27-lane citation now — the alias retired 2026-12-13, D-P34)"
     # Locality teeth: boards carries NO served-id literal (R1 scans it too;
     # asserted here so a re-introduced literal is named by this arm as well).
     grep -qF 'gpu-ai/qwen3.8-' "$f" \
-      && fail "M5[AC1 cf-178 C04]: $f carries a gpu-ai/qwen3.8- id literal — boards cites pipeline-models, it never duplicates its ids"
+      && fail "M5[AC1 cf-178 C04]: $f carries a gpu-ai/qwen3.8- id literal — boards cites agents-models, it never duplicates its ids"
     # Single-authority (Q1/Q3): boards "references it, never duplicates its
     # table" — the generic escape names no ids, so zero alternate-lane text
     # lives on this pair (strata-q4 joins the q3/strix bars now that the route
     # moved to radiance).
     grep -qF 'qwen3.8-flash-next-strata-q4' "$f" \
-      && fail "M5[AC1 re-pinned cf-radiance C02]: $f names qwen3.8-flash-next-strata-q4 — the Strata alternate is documented in the pipeline-models combination bullet only (single-authority, same law as the q3 bar)"
+      && fail "M5[AC1 re-pinned cf-radiance C02]: $f names qwen3.8-flash-next-strata-q4 — the Strata alternate is documented in the agents-models combination bullet only (single-authority, same law as the q3 bar)"
     grep -qF 'qwen3.8-flash-next-q3' "$f" \
-      && fail "M5[AC2]: $f names qwen3.8-flash-next-q3 — the named alternate lives only in the pipeline-models bullet (red before C01)"
+      && fail "M5[AC2]: $f names qwen3.8-flash-next-q3 — the named alternate lives only in the agents-models bullet (red before C01)"
     grep -qF 'strix' "$f" \
-      && fail "M5[AC3]: $f names strix — only the pipeline-models strata row clause may name it (Q3)"
+      && fail "M5[AC3]: $f names strix — only the agents-models strata row clause may name it (Q3)"
     # cf-267 C02 re-pin: same D20 ruling, citation shape — boards cites the q27
     # lane through the Kickoff picker mapping (the route:dense-local alias
     # retired 2026-12-13, D-P34) and keeps its unless-another-quant escape. The
-    # id itself is pipeline-models' to carry (AC1/R1 locality: boards is id-free
+    # id itself is agents-models' to carry (AC1/R1 locality: boards is id-free
     # by design). Min span measures 67 B at the re-pin.
     python3 "$TMP/win.py" --ci "$f" 400 'dense' 'local' 'q27 lane' 'unless' \
       || fail "M5[AC2 re-pinned cf-267 C02]: $f's routing paragraph lacks the Dense + Local → q27-lane unless-another-quant escape (owner ruling 2026-11-22 D20 stands; the alias retired 2026-12-13, D-P34 — the citation is the Kickoff picker mapping)"
     grep -qF 'qwen3.8-27b-q4' "$f" \
-      && fail "M5[AC2 re-pinned cf-radiance C02]: $f still routes a Local answer to qwen3.8-27b-q4 — every boards route string moves into the radiance family (D4/D16/D20); the class table's background leg lives in pipeline-models alone"
+      && fail "M5[AC2 re-pinned cf-radiance C02]: $f still routes a Local answer to qwen3.8-27b-q4 — every boards route string moves into the radiance family (D4/D16/D20); the class table's background leg lives in agents-models alone"
     # The blank-Model(s) card default: either it names the radiance lane or it
-    # cites pipeline-models for the default — both are legal readings of the
+    # cites agents-models for the default — both are legal readings of the
     # cite-don't-restate law, a stale 27b-q4/strata sentence is not (the plan
     # does not settle which of the two shapes boards takes: recorded as a test
     # deviation, TEST_SPEC §4, so the leg accepts either).
@@ -931,13 +931,13 @@ m = re.search(r"no item is checked.{0,400}", text)
 if not m:
     print("no 'if NO item is checked' default sentence in the models bullet"); sys.exit(1)
 win = m.group(0)
-if 'radiance' not in win and 'pipeline-models' not in win:
-    print(f"blank-Model(s) default names neither a radiance lane nor the pipeline-models authority: {win[:200]!r}"); sys.exit(1)
+if 'radiance' not in win and 'agents-models' not in win:
+    print(f"blank-Model(s) default names neither a radiance lane nor the agents-models authority: {win[:200]!r}"); sys.exit(1)
 PY
-    then fail "M5[AC2 re-pinned cf-radiance C02]: $f's blank-Model(s) card default resolves to nothing current (red until C02: it must name a radiance lane or cite pipeline-models)"; fi
+    then fail "M5[AC2 re-pinned cf-radiance C02]: $f's blank-Model(s) card default resolves to nothing current (red until C02: it must name a radiance lane or cite agents-models)"; fi
     grep -qF 'qwen3.8-27b-q6' "$f" && fail "M5[AC2]: $f still routes only-Local to qwen3.8-27b-q6 (stale default after C06)"
   done
-  ok "M5[AC1–AC3, re-pinned cf-radiance C02 + cf-178 C02/D18 + cf-267 C02]: boards Model(s) line names the canonical four with NOTHING arriving checked (no fifth, no default-check literal); the temporary alias sentence binds a live Qwen 27b check and is the retired label's only survivor on the pair; the routing paragraph carries the Kickoff-picker-mapping combination citations and the D20 Dense+Local unless-clause with no strata/q3/strix/27b-q4 restatement, and the blank-card default resolves through a radiance lane or the pipeline-models citation"
+  ok "M5[AC1–AC3, re-pinned cf-radiance C02 + cf-178 C02/D18 + cf-267 C02]: boards Model(s) line names the canonical four with NOTHING arriving checked (no fifth, no default-check literal); the temporary alias sentence binds a live Qwen 27b check and is the retired label's only survivor on the pair; the routing paragraph carries the Kickoff-picker-mapping combination citations and the D20 Dense+Local unless-clause with no strata/q3/strix/27b-q4 restatement, and the blank-card default resolves through a radiance lane or the agents-models citation"
 fi
 
 # --- M6: mirror integrity + regeneration contract (AC5) ----------------------------
@@ -973,14 +973,14 @@ fi
 # The board's Priority NUMBER custom field becomes a first-class kickoff
 # answer (D11): the boards roster gains the second field + the D12 carve-out,
 # the card-driven kickoff gains the priority bullet + the launch-prompt value,
-# pipeline-kickoff gains the board-scoped record slot (the live Questions list
-# keeps exactly its two questions), and pipeline-models publishes the
+# agents-kickoff gains the board-scoped record slot (the live Questions list
+# keeps exactly its two questions), and agents-models publishes the
 # single-authority class table. None of the needles exists yet, so M7 reds
 # naming C04; C04 is the last chunk to touch these skills, so nothing is
 # designed-red after it (cf-83 posture). Checked on source AND generated twin
 # (a half-regenerate cannot pass).
 # Re-pin note (cf-83 precedent): C04's edits are additive at every pinned
-# location — M1's pipeline-models pins and M5's boards routing pins sit
+# location — M1's agents-models pins and M5's boards routing pins sit
 # adjacent to the new text but no pinned phrase changes, so NO M1..M6 arm
 # needed a C04 re-pin (they stay byte-untouched above); the only M1..M6
 # re-pins in this suite are M3's two vLLM catalog rows + shadow-free bar and
@@ -1060,12 +1060,12 @@ open(sys.argv[2], "w").write(m.group(0))
     python3 "$TMP/win.py" --ci "$TMP/lp.md" 400 'Sessions' 'cardnumber' \
       || fail "M7[AC3]: $f's launch-prompt block does not name the Priority value alongside the slug value and cardNumber"
     # Single-authority guard (cite-don't-restate): the background leg's
-    # literal '10+' marker is pipeline-models' text alone — a bare absence
+    # literal '10+' marker is agents-models' text alone — a bare absence
     # grep (the contract's "grep must be empty"), the same discipline as the
     # q3/strix bars. The word "background" itself is allowed: the D12
     # carve-out sentence names the background leg without the marker.
     grep -qF '10+' "$f" \
-      && fail "M7[AC4]: $f carries the literal '10+' marker — the class table's background leg lives ONLY in pipeline-models"
+      && fail "M7[AC4]: $f carries the literal '10+' marker — the class table's background leg lives ONLY in agents-models"
   done
   for f in "$PK_SRC" "$PK_GEN"; do
     [ -f "$f" ] || fail "M7[AC3]: $f missing"
@@ -1085,9 +1085,9 @@ low = m.group(0).lower()
 assert "slug" in low and "models" in low, "the two questions must be the slug and the models questions"
 ' "$f" || fail "M7[AC3]: $f's live Questions list no longer carries exactly its two questions (slug + models)"
     # Single-authority guard (kickoff half): the literal '10+' marker is
-    # pipeline-models' text alone — same bare absence bar as the boards half.
+    # agents-models' text alone — same bare absence bar as the boards half.
     grep -qF '10+' "$f" \
-      && fail "M7[AC4]: $f carries the literal '10+' marker — the class table's background leg lives ONLY in pipeline-models"
+      && fail "M7[AC4]: $f carries the literal '10+' marker — the class table's background leg lives ONLY in agents-models"
   done
   for f in "$PM_SRC" "$PM_GEN"; do
     [ -f "$f" ] || fail "M7[AC4]: $f missing"
@@ -1140,7 +1140,7 @@ assert "vllm" not in (svc.get("charts") or {}), "cf-143 C01: charts.vllm still l
     && fail "M7[AC5 re-pinned AD-437]: qwen3.8-27b-q4 is a LIVE string in charts/llama-swap/values.yaml — the 27b family left the fleet with the card's drops; the background rung serves nothing now (the class table keeps its row as dated ledger history only)"
   grep -qF 'qwen3.8-27b-q4' services/gpu-ai/prod/values.yaml \
     && fail "M7[AC5 re-pinned AD-437]: qwen3.8-27b-q4 is a LIVE string in services/gpu-ai/prod/values.yaml — the 27b family left the fleet with the card's drops; the background rung serves nothing now (the class table keeps its row as dated ledger history only)"
-  ok "M7[cf-105 C04, re-pinned cf-105-vllm-followup C02, retired the vllm cells at cf-143 C01]: boards roster names both fields + the D12 carve-out with the retired semantics intact, the priority kickoff bullet and launch-prompt value are present, the kickoff slot is board-scoped with the two-question list intact, the class table's background leg lives in pipeline-models alone, the vllm era is parse-absent in the gpu-ai values, the background rung is serving-absent with its family (AD-437 re-pin), and no 10+/background leg text leaks into boards/kickoff"
+  ok "M7[cf-105 C04, re-pinned cf-105-vllm-followup C02, retired the vllm cells at cf-143 C01]: boards roster names both fields + the D12 carve-out with the retired semantics intact, the priority kickoff bullet and launch-prompt value are present, the kickoff slot is board-scoped with the two-question list intact, the class table's background leg lives in agents-models alone, the vllm era is parse-absent in the gpu-ai values, the background rung is serving-absent with its family (AD-437 re-pin), and no 10+/background leg text leaks into boards/kickoff"
 fi
 
 # --- M8: cf-143 radiance catalog + priority-coherence legs (C05; designed-red ---
@@ -1160,7 +1160,7 @@ fi
 # provider at its own 0 —, and the retirement-footnote shape of the vllm class
 # rows in the favorited table ("live-inventory convention; test needle decides
 # exact shape":
-# vllm ids stay named in pipeline-models prose, never as live table rows).
+# vllm ids stay named in agents-models prose, never as live table rows).
 # Cross-file legs additionally wait on C02 (chart scalars/polarity comment) and
 # C04 (peers.radiance — the hop that leg cited, retired by cf-178 D35) — both
 # predecessors of C05's wave, so C05's bar is full
@@ -1784,20 +1784,20 @@ if not favrow("qwen3.8-flash-next-strata-q4", providers=("gpu-ai", "gpu-llama"))
     errs.append("favorited models: the strata-q4 row vanished — Q5 says it STAYS, and D-P47 says it STAYS under its flipped provider (gpu-ai pre-T1, gpu-llama post-flip)")
 vllm_rows = [ln for ln in lines if "qwen3.8-27b-vllm" in ln]
 if vllm_rows:
-    errs.append(f"the vllm rows are still live TABLE rows in pipeline-models ({len(vllm_rows)} lines) — retirement footnotes must sit outside the tables")
+    errs.append(f"the vllm rows are still live TABLE rows in agents-models ({len(vllm_rows)} lines) — retirement footnotes must sit outside the tables")
 if "qwen3.8-27b-vllm" not in low_t:
-    errs.append("the vllm ids vanished from pipeline-models prose entirely — the retirement footnote is required (dormant-by-owner-ruling, not deleted, echoes Q3/D6)")
+    errs.append("the vllm ids vanished from agents-models prose entirely — the retirement footnote is required (dormant-by-owner-ruling, not deleted, echoes Q3/D6)")
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
     # M8-F (FLIPPED by 2026-11-feat-radiance-multi-instance C02): cf-143's leg
     # KEPT strata-q4 as the DEFAULT route on every surface. The 2026-11-22
     # rulings demote it, so the arm now pins the NEW shape:
-    #   - pipeline-models: the id SURVIVES (documented alternate + inventory
+    #   - agents-models: the id SURVIVES (documented alternate + inventory
     #     row) and the ROUTED form is the defect (M1 bars the routed string,
     #     M1 window-pins the alternate sentence — this leg re-pins both so the
     #     flip is visible inside the arm that used to demand the old KEEP);
-    #   - pipeline-kickoff / boards: single-authority, so the id must be GONE
+    #   - agents-kickoff / boards: single-authority, so the id must be GONE
     #     (the same bar the q3 alternate has always had);
     #   - the catalog/serving side keeps the lane live and served via M3's HOLD
     #     rows and M4's serving-authority loop — demoted, never deleted.
@@ -1810,7 +1810,7 @@ text = re.sub(r"\s+", " ", open(path).read())
 # with the old row shape. The id-survives law reads the ROW: a provider cell
 # (gpu-ai pre-T1, gpu-llama post-flip) beside the strata id.]
 if not re.search(r"gpu-(?:ai|llama)`?\s*\|\s*`?qwen3\.8-flash-next-strata-q4", text):
-    print("the strata-q4 id vanished from pipeline-models — the 2026-11-22 ruling DEMOTES the Strata default to one documented alternate; deleting the lane's inventory is not part of that ruling (D-P47 moves only its gpu-llama/ prefix)"); sys.exit(1)
+    print("the strata-q4 id vanished from agents-models — the 2026-11-22 ruling DEMOTES the Strata default to one documented alternate; deleting the lane's inventory is not part of that ruling (D-P47 moves only its gpu-llama/ prefix)"); sys.exit(1)
 if re.search(r"assume Qwen Flash Next: `gpu-(?:ai|llama)/qwen3\.8-flash-next-strata-q4`", text):
     print("strata-q4 is still the ROUTED form — the combination rule must route gpu-ai/qwen3.8-flash-next-radiance (D4/D16); the provider prefix of the barred literal is era data"); sys.exit(1)
 PY
@@ -2111,11 +2111,11 @@ PY
   ok "M8[cf-205 C05 + C11]: the class-lane table carries the five tiers + the background leg in order with the Option-A rung arithmetic on source AND mirror, four planted drifts redden it, the grammar-section ladder addresses the tiers per role through the composed rows (C11/D-P34, five planted drifts redden it), and the urgency design note states the queue laws, the buy/never-buy pair, Option B and the pending levers"
   python3 -c '
 import re, sys
-for f in (".rulesync/skills/pipeline-kickoff/SKILL.md", ".rulesync/skills/boards/SKILL.md"):
+for f in (".rulesync/skills/agents-kickoff/SKILL.md", ".rulesync/skills/boards/SKILL.md"):
     t = re.sub(r"\s+", " ", open(f).read())
     if "gpu-ai/qwen3.8-flash-next-strata-q4" in t:
-        print(f"{f}: still routes Flash+Local to gpu-ai/qwen3.8-flash-next-strata-q4 — the 2026-11-22 ruling moves the route to the radiance lane and the Strata alternate lives ONLY in the pipeline-models combination bullet (single-authority, the same law as the q3 bar)"); sys.exit(1)
-' || fail "M8[cf-radiance C02]: the strata route string survives in pipeline-kickoff/boards — M8-F's KEEP flipped to a single-authority BAR when D4/D16 moved the default to radiance"
+        print(f"{f}: still routes Flash+Local to gpu-ai/qwen3.8-flash-next-strata-q4 — the 2026-11-22 ruling moves the route to the radiance lane and the Strata alternate lives ONLY in the agents-models combination bullet (single-authority, the same law as the q3 bar)"); sys.exit(1)
+' || fail "M8[cf-radiance C02]: the strata route string survives in agents-kickoff/boards — M8-F's KEEP flipped to a single-authority BAR when D4/D16 moved the default to radiance"
   # M8-G: the chart polarity comment (AC4's fourth surface — one unit with the
   # catalog rows, the floor and the class table).
   python3 - <<'PY' || fail "M8[AC4]: the charts/radiance priority comment block does not complete the four-surface coherence unit"
@@ -2924,7 +2924,7 @@ PY
      || grep -qE "${ban_a}_${ban_b}" services/gpu/prod/values.yaml services/gpu-ai/prod/values.yaml; then
     fail "M9[cf-161 C03 AC3]: a retired U-6 dtype-era token sits on a serving authority — the strings are barred from every live surface"
   fi
-  # M9-F: the pipeline-models opt-in sentence on source AND generated twin.
+  # M9-F: the agents-models opt-in sentence on source AND generated twin.
   # [AD-437 re-pin: the 27b-TP2 id left with the drops — the 502-while-idle
   # needle moves to the shipped resting-lane sentences: the flash-TP1 row's
   # never-a-default + loud-502 pairing, and the dense-local row's 502 law.]
@@ -2955,7 +2955,7 @@ import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 m = re.search(r"(?ms)^#{1,4}[^\n]*Board routing dropdowns[^\n]*\n(.*?)(?=^#{1,4} |\Z)", text)
 if not m:
-    print("no 'Board routing dropdowns' section in pipeline-models — designed red until C03 dev lands it")
+    print("no 'Board routing dropdowns' section in agents-models — designed red until C03 dev lands it")
     sys.exit(1)
 open(sys.argv[2], "w", encoding="utf-8").write(m.group(0))
 PY
@@ -3177,4 +3177,4 @@ if want m15; then
   ok "M15[cf-259 C03 AC6/AC11]: the dated 77-row era sentence, the route:review-full Used-by note and the 7 alias rows are pinned; the freeze leg rides FREEZE_REF"
 fi
 
-printf 'PASS: pipeline-models contract checks (%d ok)\n' "$checks"
+printf 'PASS: agents-models contract checks (%d ok)\n' "$checks"

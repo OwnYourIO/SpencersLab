@@ -924,7 +924,11 @@ function payloadOf(result: any): any {
 // here instead of silently resolving to whichever copy happens to match.
 function sanctionedStopText(): string {
   const dir = path.join(".rulesync", "skills", "boards");
+  // C05 split: the flat boards-* siblings are first-class homes too.
   const docs = [path.join(dir, "SKILL.md")];
+  for (const name of readdirSync(path.join(".rulesync", "skills")).filter((n) => n.startsWith("boards-")).sort()) {
+    docs.push(path.join(".rulesync", "skills", name, "SKILL.md"));
+  }
   const refDir = path.join(dir, "references");
   if (existsSync(refDir)) {
     for (const name of readdirSync(refDir).filter((n) => n.endsWith(".md")).sort()) {
@@ -1298,6 +1302,9 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
       // the last fetch of the pass.
       writeGitFixture(path.join(o.env.runtimeDir, "wt-a"), "cf-9-xa-feat-x", "https://git.spencerslab.com/CuratedForest/SpencersLab.git");
       writeGitFixture(path.join(o.env.runtimeDir, "wt-b"), "cf-9-xb-feat-x", "https://git.spencerslab.com/CuratedForest/SpencersLab.git");
+      // AD-478 C09: the lookup needs an explicit forge config to fetch at
+      // all — the null defaults answer unknown without a transport call.
+      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ forge: { baseUrl: "https://git.spencerslab.com", owner: "CuratedForest", repo: "SpencersLab" } }));
       const fetchStub = stubFetch((url: string, init: any) => {
         if (url.includes("/pulls/")) throw new Error("blackholed forge");
         return activeProbeResponder(null)(url, init);
@@ -1534,7 +1541,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
     }
   });
 
-  it("every cardLink is https://wekan.spencerslab.com/b/<board_id>/ai-dev/<card_id> — branch==slug, remote from the .git fixture, prUrl from the forge leg, and no /cards/ URL ever appears (C01 AC6)", async () => {
+  it("every cardLink is <configured board baseUrl>/b/<board_id>/ai-dev/<card_id> — branch==slug, remote from the .git fixture, prUrl from the forge leg, and no /cards/ URL ever appears (C01 AC6; AD-478 C09: the host comes from explicit config)", async () => {
     const o = await makeEnv();
     try {
       mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
@@ -1545,7 +1552,9 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
       // The transport stub answers only the PR leg and the active-map probes —
       // everything else is a 404, so a stray board call could not fake success;
       // the mcpListCalls guard below is AC2's zero-board-call pin.
-      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardId } }));
+      // AD-478 C09: boardId alone no longer links — the baseUrl and the
+      // forge surface ride explicit config now (null defaults, config wins).
+      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardId, baseUrl: "https://wekan.spencerslab.com" }, forge: { baseUrl: "https://git.spencerslab.com", owner: "CuratedForest", repo: "SpencersLab" } }));
       const fetchStub = stubFetch((url: string) => (url.includes("/pulls/main/") ? { json: { state: "open", url: prUrl } } : { status: 404, json: null }));
       try {
         const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, mcpList: () => [{ name: "dev-boards", url: "http://boards.invalid/mcp" }] });
@@ -1584,7 +1593,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
       // never reaches the board (the m2 ruling), so the slug-override half seeds
       // an id and the degrade half removes it — reachability plays no role here,
       // board-reachability behaviour belongs to the write-leg suites.
-      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardSlug: "custom-board", boardId: "BOARDID" } }));
+      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardSlug: "custom-board", boardId: "BOARDID", baseUrl: "https://wekan.spencerslab.com" } }));
       const mcpList = () => [{ name: "dev-boards", url: "http://boards.invalid/mcp" }];
       const fetchStub = stubFetch(activeProbeResponder(null));
       try {
@@ -1619,6 +1628,39 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         assert.equal(((ctx.__logs ?? []) as string[]).filter((n: string) => /no board id/.test(n)).length, 1, "the degrade announces itself with exactly one logNote");
       } finally {
         reachStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("an absent board.baseUrl (board id present) degrades cardLink to null with one log note and the rest of the read intact (AD-478 C09)", async () => {
+    const o = await makeEnv();
+    try {
+      mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
+      // The id alone must not mint a link against an unconfigured host:
+      // with board.baseUrl unset the read answers cardLink null and says
+      // so, while the row and the rest of the read stand (fail-open).
+      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardSlug: "custom-board", boardId: "BOARDID" } }));
+      const mcpList = () => [{ name: "dev-boards", url: "http://boards.invalid/mcp" }];
+      const fetchStub = stubFetch(activeProbeResponder(null));
+      try {
+        const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, mcpList });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const now = Date.now();
+        writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", "cardZ.json"), JSON.stringify({
+          cardId: "cardZ", slug: "cf-9-feat-z", sessionID: null, variant: null, modelTier: null,
+          board: "AI-Dev", stage: null, stageStatus: null, location: null, lastEvent: "claim",
+          lastHeartbeat: null, handoffAt: null, abandonedAt: null, releasedAt: null, startedAt: now, sessionLink: null,
+        }));
+        const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
+        assert.equal(r.cards[0].cardLink, null, "an absent board.baseUrl answers cardLink null — never a link minted against an unconfigured host");
+        assert.equal(r.cards[0].cardId, "cardZ", "the row still answers");
+        assert.equal(seen.mcpListCalls, 0, "zero board calls on the link leg (the m2 ruling)");
+        assert.equal(((ctx.__logs ?? []) as string[]).filter((n: string) => /no board baseUrl/.test(n)).length, 1, "the baseUrl degrade announces itself with exactly one logNote");
+      } finally {
+        fetchStub.restore();
       }
     } finally {
       await o.cleanup();
@@ -2287,11 +2329,11 @@ describe("g20: pipeline_reconcile_state re-point — the AD-351 session-override
 describe("g19: doctrine sync — the THREE→FOUR flip and the canonical card-link form (C04)", () => {
   it("no literal \"THREE pipeline_* tools\"/\"three tools\" survives in the .rulesync sources or the regenerated surfaces, and the boards skill names the new verb", () => {
     const files = [
-      ".rulesync/skills/boards/SKILL.md",
+      ".rulesync/skills/boards-reconcile/SKILL.md",
       ".rulesync/rules/overview.md",
       ".rulesync/subagents/agent-card-reconcile.md",
       "AGENTS.md",
-      ".opencode/skills/boards/SKILL.md",
+      ".opencode/skills/boards-reconcile/SKILL.md",
     ];
     for (const f of files) {
       const text = readFileSync(f, "utf8");
@@ -2301,7 +2343,7 @@ describe("g19: doctrine sync — the THREE→FOUR flip and the canonical card-li
       );
     }
     assert.ok(
-      readFileSync(".rulesync/skills/boards/SKILL.md", "utf8").includes("pipeline_reconcile_state"),
+      readFileSync(".rulesync/skills/boards-reconcile/SKILL.md", "utf8").includes("pipeline_reconcile_state"),
       "the boards Reconcile section names pipeline_reconcile_state as the per-tick read and write-leg home",
     );
     assert.ok(
@@ -2311,7 +2353,7 @@ describe("g19: doctrine sync — the THREE→FOUR flip and the canonical card-li
   });
 
   it("the boards skill carries the canonical /b/<board_id>/ai-dev/<card_id> form and bans the short /cards/ form", () => {
-    const text = readFileSync(".rulesync/skills/boards/SKILL.md", "utf8");
+    const text = readFileSync(".rulesync/skills/boards-reconcile/SKILL.md", "utf8");
     assert.ok(text.includes("/b/<board_id>/ai-dev/"), "the canonical WeKan card-link form is written into the single authority");
     assert.ok(
       /\/cards\/.*(wrong|banned|never|not\b)/i.test(text),
@@ -2327,8 +2369,8 @@ describe("g19: doctrine sync — the THREE→FOUR flip and the canonical card-li
     // re-point leg so the shipped verb and the doctrine agree (AC3's mutual
     // consistency; the never-claims wording survives beside it, not against it).
     const files = [
-      ".rulesync/skills/boards/SKILL.md",
-      ".opencode/skills/boards/SKILL.md",
+      ".rulesync/skills/boards-reconcile/SKILL.md",
+      ".opencode/skills/boards-reconcile/SKILL.md",
       ".rulesync/rules/overview.md",
       "AGENTS.md",
       ".rulesync/subagents/agent-card-reconcile.md",

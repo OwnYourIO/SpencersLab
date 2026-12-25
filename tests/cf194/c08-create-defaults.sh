@@ -218,7 +218,7 @@ grep -q 'wekan-mcp:v162' services/dev/prod/values.yaml 2>/dev/null \
 ok "w7: no services/** or charts/** path moved; the deployed pods still sit on the pinned image (source-only, inert until the owner's legs)"
 
 # --- w8: the skill documents the map and its own evidence stamp ----------
-python3 - skills/wekan-mcp/SKILL.md <<'PY' || fail "w8: the skill does not document the map, the override rule and the source-only evidence stamp"
+python3 - skills/wekan/wekan-mcp/SKILL.md <<'PY' || fail "w8: the skill does not document the map, the override rule and the source-only evidence stamp"
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 assert "WEKAN_CREATE_DEFAULTS_JSON" in text, "the env var is undocumented"
@@ -227,7 +227,7 @@ assert re.search(r"CHECKLIST_SPEC", text), "the skill never cites the spec as th
 assert re.search(r"source[- ]only|not (yet )deployed|until the owner", text, re.I), "the row is stamped as if it were live (the deployed-build-lag law runs the other way: say what is source-only)"
 assert re.search(r"checked.{0,40}missing.{0,40}failed", text, re.S), "the caller's duty to read the outcome buckets is not documented"
 PY
-ok "w8: skills/wekan-mcp/SKILL.md documents the map, the override, the buckets and its own source-only status"
+ok "w8: skills/wekan/wekan-mcp/SKILL.md documents the map, the override, the buckets and its own source-only status"
 
 # --- w9: the malformed-env import leg (needs the container's deps) ------
 if python3 -c "import fastmcp" >/dev/null 2>&1; then
