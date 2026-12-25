@@ -1,12 +1,12 @@
 dependencies:
 - name: argo-cd
   repository: https://argoproj.github.io/argo-helm
-  version: 10.20.13
+  version: 10.20.14
 - name: cert-manager
   repository: https://charts.jetstack.io
   version: v1.22.0
 - name: gateway-api-crds
   repository: https://charts.christianhuth.de
   version: 1.3.1
-digest: sha256:29ff9b9d77d12c9b41dd605f95c0f0f1cfc0b45ad8f039e689d499f862d9daf8
-generated: "2026-12-23T06:29:03.863362118Z"
+digest: sha256:df02b0d626142ecc79f733939f560d9203d9f364505c5223e1dfb90acd620888
+generated: "2026-12-25T06:27:01.934828303Z"
