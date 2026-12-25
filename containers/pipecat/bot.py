@@ -9,9 +9,11 @@ tools come from its streamable HTTP MCP endpoint.
 import os
 import secrets
 from collections.abc import Iterator
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, WebSocket
+from fastapi.responses import FileResponse
 from loguru import logger
 
 from pipecat.audio.turn.smart_turn.local_smart_turn_v3 import LocalSmartTurnAnalyzerV3
@@ -266,20 +268,38 @@ async def run_bot(websocket: WebSocket) -> None:
 
 app = FastAPI()
 
+# Resolved from this file, not the working directory, so the same
+# route serves from /app in the image and from a dev checkout.
+INDEX_HTML = Path(__file__).resolve().parent / "static" / "index.html"
+
 
 @app.get("/health")
 async def health():
     return {"status": "ok"}
 
 
+@app.get("/")
+async def index():
+    return FileResponse(INDEX_HTML)
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
     token = shared_auth_token()
     if token:
+        # Header first: a present header stays authoritative, so a
+        # wrong header fails even when a query token is also given.
+        # Browsers cannot set upgrade headers, so ?token= is the
+        # fallback only when no header is present.
         presented = websocket.headers.get("authorization", "")
-        if not secrets.compare_digest(presented, f"Bearer {token}"):
-            # A wrong token must not reach the pipeline at all.
-            await websocket.close(code=4401)
-            return
+        if presented:
+            if not secrets.compare_digest(presented, f"Bearer {token}"):
+                await websocket.close(code=4401)
+                return
+        else:
+            query_token = websocket.query_params.get("token", "")
+            if not secrets.compare_digest(query_token, token):
+                await websocket.close(code=4401)
+                return
     await websocket.accept()
     await run_bot(websocket)

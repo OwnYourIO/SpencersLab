@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice — Pipecat client</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 42rem; padding: 0 1rem; }
+  label { display: block; margin: 1rem 0 0.25rem; }
+  input { width: 100%; padding: 0.5rem; box-sizing: border-box; }
+  button { margin: 1rem 0.5rem 0 0; padding: 0.5rem 1rem; }
+  #status { font-weight: bold; }
+  #log { border: 1px solid #ccc; height: 16rem; overflow-y: auto; padding: 0.5rem; white-space: pre-wrap; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "@pipecat-ai/client-js": "./vendor/client-js-1.20.0.js",
+    "@pipecat-ai/websocket-transport": "./vendor/websocket-transport-1.9.1.js"
+  }
+}
+</script>
+</head>
+<body>
+<h1>Voice</h1>
+<p id="status">Disconnected</p>
+
+<label for="token">Auth token</label>
+<input id="token" name="token" type="password" autocomplete="off"
+       placeholder="Token for /ws">
+
+<button id="connect" type="button">Connect</button>
+<button id="disconnect" type="button" disabled>Disconnect</button>
+
+<audio id="bot-audio" autoplay></audio>
+<div id="log" aria-live="polite"></div>
+
+<script type="module">
+import { PipecatClient } from "@pipecat-ai/client-js";
+import {
+  ProtobufFrameSerializer,
+  WebSocketTransport,
+} from "@pipecat-ai/websocket-transport";
+
+const TOKEN_KEY = "pipecat-token";
+const tokenInput = document.getElementById("token");
+const connectButton = document.getElementById("connect");
+const disconnectButton = document.getElementById("disconnect");
+const statusElement = document.getElementById("status");
+const logElement = document.getElementById("log");
+const botAudio = document.getElementById("bot-audio");
+
+// Session-scoped only: a refresh keeps the token for this tab, a new
+// tab starts empty, so the credential is not left in persistent storage.
+tokenInput.value = sessionStorage.getItem(TOKEN_KEY) || "";
+tokenInput.addEventListener("input", () => {
+  sessionStorage.setItem(TOKEN_KEY, tokenInput.value);
+});
+
+function setStatus(text) {
+  statusElement.textContent = text;
+}
+
+function log(text) {
+  logElement.textContent += `${text}\n`;
+  logElement.scrollTop = logElement.scrollHeight;
+}
+
+const client = new PipecatClient({
+  transport: new WebSocketTransport({
+    serializer: new ProtobufFrameSerializer(),
+    recorderSampleRate: 16000,
+    playerSampleRate: 24000,
+  }),
+  enableMic: true,
+  enableCam: false,
+  callbacks: {
+    onTransportStateChanged: (state) => {
+      setStatus(state === "connected" || state === "ready"
+        ? "Connected" : state === "disconnected" ? "Disconnected" : state);
+    },
+    onConnected: () => {
+      setStatus("Connected");
+      connectButton.disabled = true;
+      disconnectButton.disabled = false;
+    },
+    onBotReady: () => log("Bot is ready."),
+    onDisconnected: () => {
+      setStatus("Disconnected");
+      connectButton.disabled = false;
+      disconnectButton.disabled = true;
+    },
+    onError: (error) => {
+      const message = String(error?.message || error);
+      if (message.includes("4401") || message.toLowerCase().includes("auth")) {
+        setStatus("Auth rejected (4401)");
+      } else {
+        setStatus(`Error: ${message}`);
+      }
+      log(`Error: ${message}`);
+    },
+    onUserStartedSpeaking: () => log("User started speaking."),
+    onUserStoppedSpeaking: () => log("User stopped speaking."),
+    onBotStartedSpeaking: () => log("Bot started speaking."),
+    onBotStoppedSpeaking: () => log("Bot stopped speaking."),
+    onUserTranscript: (transcript) => {
+      if (transcript?.final) log(`User: ${transcript.text}`);
+    },
+    onBotOutput: (data) => {
+      if (data?.text) log(`Bot: ${data.text}`);
+    },
+    onTrackStarted: (track, participant) => {
+      if (!participant?.local && track.kind === "audio") {
+        botAudio.srcObject = new MediaStream([track]);
+      }
+    },
+  },
+});
+
+// Ask for the microphone before opening the socket, so a denied
+// permission is reported instead of surfacing as a failed connect.
+// The stream is released at once; the client acquires its own on connect.
+async function requestMicrophone() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  stream.getTracks().forEach((track) => track.stop());
+}
+
+connectButton.addEventListener("click", async () => {
+  const token = tokenInput.value.trim();
+  if (!token) {
+    setStatus("Enter an auth token first");
+    return;
+  }
+  connectButton.disabled = true;
+  setStatus("Connecting…");
+  try {
+    await requestMicrophone();
+    await client.initDevices();
+    const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${scheme}//${location.host}/ws`;
+    // The transport appends the token as ?token= on the upgrade;
+    // browsers cannot set an Authorization header on a WebSocket.
+    await client.connect({ wsUrl, token });
+  } catch (error) {
+    const message = String(error?.message || error);
+    if (message.includes("4401") || message.toLowerCase().includes("auth")) {
+      setStatus("Auth rejected (4401)");
+    } else {
+      setStatus(`Disconnected: ${message}`);
+    }
+    log(`Connect failed: ${message}`);
+    connectButton.disabled = false;
+  }
+});
+
+disconnectButton.addEventListener("click", async () => {
+  await client.disconnect();
+});
+</script>
+</body>
+</html>

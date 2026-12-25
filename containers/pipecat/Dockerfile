@@ -26,6 +26,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY bot.py .
+COPY static/ ./static/
 
 # The local-smart-turn and mcp extras bundle their ONNX weights, so
 # nothing is fetched at runtime; the process only needs a writable
