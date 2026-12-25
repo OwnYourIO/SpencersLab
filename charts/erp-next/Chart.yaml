@@ -4,5 +4,5 @@ version: 2026.12.5
 appVersion: v16.34.2
 dependencies:
 - name: erpnext
-  version: 8.0.97
+  version: 8.0.98
   repository: https://helm.erpnext.com
