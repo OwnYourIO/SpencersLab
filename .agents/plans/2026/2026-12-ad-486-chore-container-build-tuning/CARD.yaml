@@ -1,0 +1,100 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-23T22:12:00-07:00, from get_card_details via agent-board-coord (ses_d59b215bbffepm7fGEVn5ZZkgB)
+# writer: agent-board-coord   role: claimed card of this run
+# note: deployed get_card_details build (:v162) predates the cf-169 comments join — the
+# comments block below was read via list_comments (rule 9: created_at null on the pinned
+# server); attachments not read (tool source-only on this build), rendered empty.
+id: uD7yoqhBYwRBABp5d
+card_number: 486
+title: "chore(ci): raise build-release timeout to 60m + fix slow container builds (cache backend, GC alignment, dind limits)"
+description: |
+  Container builds take 30+ minutes and hit the job timeout on a 28-core node. Owner-scoped 2026-12-23 — the scope below is the ruling; everything outside it is out.
+
+  ## Scope (owner-ruled)
+  1. TIMEOUT: .forgejo/workflows/build-containers.yaml build-release timeout-minutes 45 -> 60. build-pr stays 30 (owner-frozen).
+  2. REGISTRY CACHE BACKEND (adopted): replace/augment the inline --cache-from <img>:main with --cache-to type=registry,ref=<registry>/<img>:cache,mode=max + --cache-from (pull cache image first per moby#39003). Inline :main may stay as a secondary source.
+  3. STORAGE + GC (adopted, amended): docker-data PVC 10 -> 30 GiB; REMOVE the docuum sidecar entirely (owner: "I don't think docuum is working" — it never fires: its 20 GiB threshold can never trigger on a 10 GiB volume). Reconcile builder.gc keep-storage against the new 30 GiB volume.
+  4. DIND LIMITS (adopted, amended): dind sidecar cpu limit 2 -> 4 vCPU (owner's number; memory stays 4Gi unless evidence says otherwise). Runner container limits unchanged.
+
+  ## OUT of scope (owner: "don't worry about this")
+  - Empirical pre-checks (containerd image-store verification, MTU check, cgroup nr_throttled measurement).
+  - apt cache mounts / pre-baked base images.
+
+  ## Side investigation (separate track)
+  Owner ask: would Harbor, or better utilizing Forgejo's own container registry, be an improvement over the current Forgejo-registry-only setup? An agent-research round is running; findings land as a card comment. Do NOT block the scope work on it.
+
+  ## Background (investigation findings, 2026-12-23, agent-board + agent-research)
+  Measured: node gpu 28 CPU / 225 GiB; 6 runner pods (gpu-forgejo-runner-gpu-*), each capacity-1; dind sidecar was cpu:2/mem:4Gi (charts/forgejo-runner/values.yaml). Root causes ranked: (1) inline cache is the weakest shape for multi-stage builds (Docker docs; moby#39003), cold pods + apt drift = full re-execution (workflow-header forensics runs 607-609); (2) GC config fought itself: 10 GiB PVC vs keep-storage 10GB vs docuum 20 GiB (unreachable); (3) 2-CPU cap throttles BuildKit parallel steps; (4) MTU and (5) capacity-1 notes — informational only, out of scope now.
+
+  Evidence: run #3440 cold release containers (pipecat) cell; four overnight PR-lane runs failed at ~30m19s (30-min ceiling pattern; queue wait contaminates the signal).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -55
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": "[ad-486-chore-container-build-tuning](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d59b215bbffepm7fGEVn5ZZkgB)"
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: FMwfD8mwZ4ps3ED8P
+    title: "Model(s)"
+    items: []
+  - id: KDk8FjzfxCHLbBPLi
+    title: "Services"
+    items: []
+  - id: WaBnWGwdGzpJ6gCLB
+    title: "Type"
+    items: []
+  - id: PhSLmSbiDzbiug9Mr
+    title: "Lifecycle"
+    items: []
+  - id: NEyod576zBWraBjRF
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items:
+    - id: atCpmGrYKzeZ7zi4F
+      comment: "**CLAIMED** — agent-board-coord run registered (2026-12-23T21:29). Session ad-486-chore-container-build-tuning; tiers inherit; provider Local; checklists blank → default loop; type chore; plan folder .agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/ (full body on the card)."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: bzXiMXbmLZsR3hL6M
+      comment: "Side investigation DONE (Harbor vs Forgejo registry, agent-research 2026-12-23). Recommendation: STAY FORGE-ONLY. ... RISK FLAG for this card's cache-backend work: Forgejo issue #13359 reports buildx --cache-to type=registry pushes failing even with image-manifest=true — resolution state UNVERIFIED. The coord's cache-push verification is the go/no-go test; if it reproduces, pin Forgejo/BuildKit versions and check that issue before designing around :buildcache. (Full body on the card.)"
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: 6c3tn7JqJYgJ2aHrW
+      comment: "**PLAN APPROVED (no HITL pause)** + batched question round Q1–Q9 with best guesses ticked-able on the card (full body on the card)."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 3
+  overflow: 0
+  timestamps: unavailable
+attachments: []

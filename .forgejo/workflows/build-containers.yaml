@@ -115,8 +115,10 @@
 # slice — D57), so matrix cells spread across pods while every job
 # still lands alone in one pod. A build-release cell gets 60 minutes. The
 # owner fail-early ruling 2026-12-04 ("I'd rather it fail early and I can
-# raise it as needed") set 10; both raises since are that ruling's own
-# raise-as-needed leg, exercised the same day. Runs 607/608 died at 600 s
+# raise it as needed") set 10; the raises since are that ruling's own
+# raise-as-needed leg — to 30, then to 45 on 2026-12-08, then to 60 on
+# 2026-12-23 (AD-486 C01, a cold release cell that needs the full hour was
+# cut at 45). Runs 607/608 died at 600 s
 # mid-upload; run 609 spent the full 30 and still died at 1800 s: the cold
 # coder-workspace cell needs ~3 min to the first upload (~1½ build, ~1
 # export), then a ghcr leg that had pushed 9 fresh blobs (2 to 11 min each
@@ -528,38 +530,48 @@ jobs:
           while IFS= read -r base; do
             build_args+=(-t "$base/$CELL:$month.$n" -t "$base/$CELL:latest" -t "$base/$CELL:main")
           done < <(jq -r '.[].base' "$PUSH_CONTAINER_FLEET_FILE")
-          # Inline layer cache, sourced from :main on the instance registry:
-          # the cache PULL rides the LAN instead of the constrained WAN
-          # uplink that made cold builds slow. The probe target is the
-          # fleet's instance-registry destination when one is configured
-          # (the forge-form base), else the first destination — a WAN probe
-          # miss keeps the plain-build path, and drift between :main tags
-          # costs hit-rate, never correctness. Cells spread across the
-          # release's pods and each pod's docker-data store starts empty;
-          # without a cache source every fan re-runs every RUN, apt mirror
-          # drift included, and re-uploads every blob, while with it
-          # unchanged instructions keep their published digests even on a
-          # cold pod. The manifest-inspect probe keeps a cell's first fan
-          # plain — a cache source that does not exist is a build error
-          # there, not a warning — and the inline export rides the pushed
-          # image's own config: no new registry tag, no cache image, no
-          # retention surface. The probe reads through the logins the belt
-          # step established.
+          # Two-tier BuildKit cache, both tiers on the instance registry:
+          # the primary :cache image (mode=max keeps intermediate-stage
+          # state the inline :main export cannot carry) and the secondary
+          # inline :main source, which is the only cache a first :cache fan
+          # can read from the previous publish. The cache PULL rides the
+          # LAN instead of the constrained WAN uplink that made cold builds
+          # slow. The probe target is the fleet's instance-registry
+          # destination when one is configured (the forge-form base), else
+          # the first destination — and drift between :main tags costs
+          # hit-rate, never correctness. Cells spread across the release's pods and each
+          # pod's docker-data store starts empty; without a cache source
+          # every fan re-runs every RUN, apt mirror drift included, and
+          # re-uploads every blob, while with it unchanged instructions
+          # keep their published digests even on a cold pod. Buildx on the
+          # docker driver loads the built image into the dind store, so the
+          # fleet push and ledger mint below stay byte-unchanged — no
+          # --push or --load. --cache-to is unconditional: a first fan
+          # creates the :cache image the next fan reads. Each --cache-from
+          # leg is probe-gated instead, because a cache source that does
+          # not exist is a build error, not a warning, and a failed probe
+          # removes only its own leg. The :cache pull precedes the build
+          # (moby#39003) and tolerates failure — the probe already decided
+          # the import flag. The inline export rides the pushed image's
+          # own config: no new registry tag for the secondary tier. The
+          # probes read through the logins the belt step established.
           inst_host=${FORGE_SERVER_URL#https://}
           inst_host=${inst_host%/}
           probe_base=$(jq -r --arg h "$inst_host" '([.[] | select(.base == $h + "/curatedforest")] | .[0] // .[0]).base' "$PUSH_CONTAINER_FLEET_FILE")
-          # The registry cache export rides every build whose instance
-          # base resolves, first fan included: it seeds the :buildcache
-          # ref the inline-only import cannot, and it costs nothing when
-          # the ref is new. The :main import stays probe-gated — a
-          # missing :main is a plain build, not a build error. No
-          # --push: the image stays local for the fleet push below.
+          # Reuse the named builder on a repeat fire in the same pod; create
+          # it on the docker driver otherwise, so the build lands in the
+          # dind store the push step reads.
+          docker buildx create --use --driver docker --name release-cache || docker buildx use release-cache
           cache_flags=()
           if [ -n "$probe_base" ] && [ "$probe_base" != "null" ]; then
-            cache_flags+=(--cache-to type=registry,ref=$probe_base/$CELL:buildcache,mode=max)
+            if docker manifest inspect "$probe_base/$CELL:cache" >/dev/null 2>&1; then
+              docker pull "$probe_base/$CELL:cache" || true
+              cache_flags+=(--cache-from "type=registry,ref=$probe_base/$CELL:cache")
+            fi
             if docker manifest inspect "$probe_base/$CELL:main" >/dev/null 2>&1; then
               cache_flags+=(--cache-from "$probe_base/$CELL:main" --build-arg BUILDKIT_INLINE_CACHE=1)
             fi
+            cache_flags+=(--cache-to "type=registry,ref=$probe_base/$CELL:cache,mode=max")
           fi
           docker buildx build "${cache_flags[@]}" "${build_args[@]}" "containers/${{ matrix.container }}"
           # The push is the fleet fan-out (owner rulings 2026-12-09/10): the

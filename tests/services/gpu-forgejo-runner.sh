@@ -292,9 +292,7 @@ try:
     vcts = {(v.get('metadata') or {}).get('name'): (v.get('spec') or {}) for v in (spec.get('volumeClaimTemplates') or [])}
     if set(vcts) != {'data', 'docker-data'}:
         bad(f'g2: volumeClaimTemplates named {sorted(vcts)}, expected exactly [data, docker-data]')
-    # AD-485 C04: docker-data 10Gi -> 20Gi, paired with the builder.gc
-    # 10GB -> 15GB cap (dev-forgejo-runner.sh t22).
-    for name, size in (('data', '2Gi'), ('docker-data', '20Gi')):
+    for name, size in (('data', '2Gi'), ('docker-data', '30Gi')):
         vspec = vcts[name]
         if (vspec.get('resources') or {}).get('requests', {}).get('storage') != size:
             bad(f'g2: VCT {name} requests {(vspec.get("resources") or {}).get("requests", {}).get("storage")!r}, expected {size}')
@@ -304,7 +302,7 @@ try:
         # default needs no per-cluster override.
         if vspec.get('storageClassName') != 'local-path':
             bad(f'g2: VCT {name} storageClassName is {vspec.get("storageClassName")!r}, expected local-path')
-    ok('g2: replicas 6 via the services slice (AD-402 owner ruling 2026-12-20/21 amends D57), VCTs data 2Gi + docker-data 20Gi (AD-485 C04), both RWO local-path (gpu default StorageClass) — the per-pod shape did not scale, the pod count did')
+    ok('g2: replicas 6 via the services slice (AD-402 owner ruling 2026-12-20/21 amends D57), VCTs data 2Gi + docker-data 30Gi, both RWO local-path (gpu default StorageClass) — the per-pod shape did not scale, the pod count did; AD-486 C03 grew the dind store 10Gi->30Gi for the warm BuildKit cache')
 
     # AD-485 C03: the dind sidecar's CPU limit 2 -> 4 as insurance
     # (batched-round Q3, 2026-12-24); request and memory stay put. The
@@ -750,13 +748,21 @@ fi
 # block lines stay byte-context, and a revert, a half swap, a duplicate, or
 # a foreign position stays red — a fresh ruling re-arms, never a silent
 # hunk (the render pins t2/g2 and the slice pins t18/g8 carry the content
-# law). SEVENTH class (disk-hygiene mitigation bundle, owner
-# ruling 2026-12-05): the exact 29-line initContainers.docuum image-store
-# sidecar block added under charts/forgejo-runner/values.yaml alone — LRU
-# image-only eviction of the quota-free dind image stores, the fleet's
-# dominant disk writer (.agents/notes/2026-12-05-forgejo-disk-hygiene.md
-# §3.1); value-exact, file-scoped, add-side only, the docker_host/MTU/C22
-# precedent. EIGHTH class (same bundle, §3.2): the exact two-line
+# law). SEVENTH class (disk-hygiene mitigation bundle, owner ruling
+# 2026-12-05, INVERTED by AD-486 C03 2026-12-23, D4): the initContainers.docuum
+# image-store sidecar is REMOVED whole from charts/forgejo-runner/values.yaml
+# alone — its 20 GiB threshold could never fire on the old 10 GiB store, and
+# the 30 GiB store + builder.gc cap replaces its hygiene role. The sanction is
+# a whole-block removal derived from the BASE file (the stale add-side tag pin
+# died with the set, never re-armed — Q4); a partial removal or any docuum-line
+# addition reddens. AD-486 C03 also sanctions three exactly-once value swap
+# pairs in the chart values (the ninth/tenth-class shape): builder.gc ->20GB
+# (D3), docker-data size ->30Gi and dind CPU limit ->4 (D8 — the cpu: 2 text
+# is shared with the runner container, so the dev t2 render pin holds
+# placement). The removed halves track the merge base in force: after the
+# AD-485 merge they are AD-485's intermediate 15GB/20Gi (the AD-486 pair
+# supersedes it); pre-AD-485 they were 10GB/10Gi.
+# EIGHTH class (same bundle, §3.2): the exact two-line
 # statefulset.persistentVolumeClaimRetentionPolicy (whenScaled: Delete)
 # block in the chart values, so a replicas slice shrink stops leaking
 # data+docker-data pairs. NINTH class (run524 stuck-tail dossier
@@ -766,19 +772,14 @@ fi
 # SIGKILL) as an exactly-once -/+ pair in templates/secret-runner.yaml,
 # plus the exact two-line maxUnavailable: 1 podDisruptionBudget block in
 # the chart values (voluntary-eviction floor, dossier thread 4 Leg B).
-# TENTH class (runner job-cap raise, owner 2026-12-09, re-pinned by
-# AD-485 C01): the config-template timeout swap (45m -> 60m — act_runner
-# ends jobs at runner.timeout whatever the workflow's timeout-minutes asks,
-# so the cap sits level with the 60m build-release file ceiling; at 45m
-# the raised build lanes would still die at the runner bound) as an
-# exactly-once -/+ pair in templates/secret-runner.yaml, the ninth-class
-# drain-swap shape. ELEVENTH class (AD-485 C03): the dind CPU-limit swap
-# (cpu: 2 -> 4) under charts/forgejo-runner/values.yaml alone, exactly
-# once — the render pins t2/g2 carry the container-specific content law
-# (the byte-identical runner-container cpu: 2 line is not this class).
-# TWELFTH class (AD-485 C04): the storage pair under values.yaml alone —
-# docker-data size 10Gi -> 20Gi and builder_gc_keep_storage 10GB -> 15GB,
-# each exactly once; the render pins (t2/t22/g2) carry the content law.
+# TENTH class (runner job-cap raise, owner 2026-12-09, re-armed AD-486 C01
+# 2026-12-23): the config-template timeout swap (45m -> 60m — act_runner ends
+# jobs at runner.timeout whatever the workflow's timeout-minutes asks, so the
+# cap sits level with the 60m build-release file ceiling; the 2026-12-08
+# ladder raised 30m->45m after runs 609/622 died at exactly 1800 s, and AD-486
+# raises 45m->60m for the cold release cell that needs the full hour) as
+# an exactly-once -/+ pair in templates/secret-runner.yaml, the ninth-class
+# drain-swap shape.
 # A partial hunk, a second occurrence, foreign indent, or
 # the shape under any other top-level block stays red. The original hazards (a
 # shared-chart fork, a cross-instance or rolling ref, gpu-attributed wiring
@@ -990,6 +991,34 @@ try:
         bad(f'g7: docker_host socket-share line added outside the config template: {stray[:2]} — the cf-6 sanction is the ONE line in templates/secret-runner.yaml; an identical addition in any other chart file is unsanctioned content (the review-r1 compound shape)')
     if sanctioned:
         nonlab = [l for l in nonlab if not (l.startswith('+') and l[1:].strip() == SOCKET_LINE)]
+    # AD-486 C03: derive the base docuum block BEFORE the MTU walk. The
+    # sanctioned whole-block removal legitimately removes an 'args:' line
+    # whose text the MTU pair also uses, so the MTU removal guard below
+    # exempts exactly the sanctioned docuum args: removals (counted: an extra
+    # args: removal — a dind revert — still trips, and - --mtu=1450 removal is
+    # never exempted). DOCUUM_CONTENT / dc_rm / docuum_whole are reused by the
+    # seventh class further down.
+    base_vals = git('show', '%s:charts/forgejo-runner/values.yaml' % base)
+    docuum_block, in_block = [], False
+    for bl in base_vals.splitlines():
+        if bl == '        docuum:':
+            in_block = True
+            docuum_block.append(bl)
+            continue
+        if in_block:
+            if bl.strip() and not bl.startswith('         '):
+                break
+            docuum_block.append(bl)
+    DOCUUM_CONTENT = [bl for bl in docuum_block
+                      if bl.strip() and not bl.lstrip().startswith('#')]
+    dc_rm, cur = [], None
+    for l in diff_text.splitlines():
+        if l.startswith('+++ b/'):
+            cur = l[6:]
+        elif l.startswith('-') and l[1:].strip() and cur == 'charts/forgejo-runner/values.yaml' and l[1:] in DOCUUM_CONTENT:
+            dc_rm.append(l[1:])
+    docuum_whole = bool(DOCUUM_CONTENT) and sorted(dc_rm) == sorted(DOCUUM_CONTENT)
+    docuum_args_exempt = sum(1 for bl in DOCUUM_CONTENT if bl.strip() == 'args:') if docuum_whole else 0
     # run-3 D33 re-arm (owner ruling 2026-11-23, family (c)): the FOURTH
     # sanctioned class — the dind MTU pair that keeps the documented TLS-35
     # egress class (lane dispatch #215's death) from recurring fleet-wide.
@@ -1004,7 +1033,10 @@ try:
             cur = l[6:]
         elif l[:1] in '+-' and l[1:].strip() in MTU_LINES:
             if l.startswith('-'):
-                mtu_removed.append(f'{cur}: {l.strip()}')
+                if l[1:].strip() == 'args:' and cur == 'charts/forgejo-runner/values.yaml' and docuum_args_exempt > 0:
+                    docuum_args_exempt -= 1
+                else:
+                    mtu_removed.append(f'{cur}: {l.strip()}')
             elif cur == 'charts/forgejo-runner/values.yaml':
                 mtu_added.append(l)
             else:
@@ -1033,10 +1065,8 @@ try:
     # compound-shape lesson) — with one AD-402 re-arm: the daemon.json line
     # may be REMOVED only as the half of its -old/+new swap pair
     # (DEBUG_CM_OLD below), the tenth-class drain-swap precedent.
-    GC_KEY = '    builder_gc_keep_storage: 10GB'
-    # The twelfth class (AD-485 C04) owns the GC cap swap 10GB -> 15GB;
-    # those two lines must not be read as C22 debug-switch removals here.
-    GC_NEW_15 = '    builder_gc_keep_storage: 15GB'
+    GC_KEY = '    builder_gc_keep_storage: 20GB'
+    GC_KEY_OLD = '    builder_gc_keep_storage: 15GB'
     DEBUG_VALUES = {'  dind:', '    debug: false', GC_KEY,
                     '    dind-config:', '      type: configMap',
                     '      name: "{{ .Release.Name }}-dind-config"',
@@ -1063,11 +1093,7 @@ try:
             cur = l[6:]
         elif l[:1] in '+-' and l[1:].strip():
             t = l[1:]
-            if t == GC_KEY and l.startswith('+') and cur == 'charts/forgejo-runner/values.yaml':
-                dbg_vals.add(t)  # AD-402 add-side shape, exempted below as before
-            elif t in (GC_KEY, GC_NEW_15):
-                pass  # twelfth class (AD-485 C04) sanctions the 10GB -> 15GB swap below
-            elif t in DEBUG_VALUES or t in DEBUG_CM or t in DEBUG_GATE or t == DEBUG_CM_OLD:
+            if t in DEBUG_VALUES or t in DEBUG_CM or t in DEBUG_GATE or t == DEBUG_CM_OLD:
                 if t == DEBUG_CM_OLD:
                     if l.startswith('-') and (cur or '').endswith('templates/configmap-dind-config.yaml'):
                         dbg_cm_old_rm.append(l)
@@ -1110,53 +1136,115 @@ try:
             ok('g7: AD-402 re-arm (owner ruling 2026-12-20/21 amends the C22 MINIMAL law) — the daemon.json render swapped to the builder.gc line (enabled fixed true, cap from runner.dind.builder_gc_keep_storage) as the exactly-once pair in templates/configmap-dind-config.yaml; builder.gc is NOT in the SIGHUP-reload subset, so a dockerd restart (owner-run pod delete) applies it')
         else:
             bad(f'g7: the C22 daemon.json swap is HALF-present (removed-old x{len(dbg_cm_old_rm)}, added-new x{len(dbg_cm_new_add)}) — the AD-402 sanction is the whole exactly-once pair; retiring builder.gc is a fresh ruling with a suite amendment (the tenth-class drain-swap precedent)')
-    # SEVENTH class (disk-hygiene mitigation bundle, owner ruling
-    # 2026-12-05): the docuum image-store sidecar — the exact 29-line
-    # initContainers.docuum block added under charts/forgejo-runner/values.yaml
-    # alone. Docuum evicts images LRU-only against the quota-free dind image
-    # stores, the fleet's dominant disk writer
-    # (.agents/notes/2026-12-05-forgejo-disk-hygiene.md §3.1). Value-exact,
-    # file-scoped, add-side only — the docker_host/MTU/C22 precedent: a
-    # partial or stray copy is not exempted and the nonlab fence reddens it
-    # by name; a removal reddens explicitly (retiring the sidecar is a fresh
-    # ruling with a suite amendment, and a docuum-tag bump re-arms here the
-    # way the dind/runner pins do).
-    DOCUUM_VALUES = {'        docuum:', '          image:',
-                     '            repository: docker.io/stephanmisc/docuum',
-                     '            tag: 0.27.4',
-                     '          dependsOn: dind', '          restartPolicy: Always',
-                     '          args:', '            - --threshold', '            - 20 GiB',
-                     '            - --min-age', '            - 24h',
-                     '          env:', '            DOCKER_HOST: unix:///var/run/docker.sock',
-                     '            XDG_DATA_HOME: /data/docuum',
-                     '          resources:', '            requests:', '              cpu: 10m',
-                     '              memory: 32Mi', '            limits:', '              cpu: 100m',
-                     '              memory: 128Mi',
-                     '          securityContext:', '            allowPrivilegeEscalation: false',
-                     '            readOnlyRootFilesystem: true', '            runAsUser: 1000',
-                     '            runAsGroup: 1000', '            capabilities:',
-                     '              drop:', '                - ALL'}
-    dc_vals, dc_rm, dc_stray, cur = set(), [], set(), None
+    # AD-486 C03 (2026-12-23, D3): the builder.gc cap swap to 20GB in
+    # values.yaml — the exactly-once -/+ pair, the ninth/tenth-class shape.
+    # GC_KEY (20GB) is the sixth class's current add-side member; GC_KEY_OLD
+    # is the removed half this sanction carries — AD-485's 15GB after the
+    # AD-485 merge (its 15GB/20Gi pair superseded), 10GB before it. The cap
+    # reconciles with the 30Gi dind store (~two-thirds, ~10Gi image headroom);
+    # builder.gc is NOT SIGHUP-reloadable, so a dockerd restart applies it
+    # (owner leg).
+    gc_old, gc_new, gc_wrong, gc_stray, cur = [], [], [], [], None
     for l in diff_text.splitlines():
         if l.startswith('+++ b/'):
             cur = l[6:]
         elif l[:1] in '+-' and l[1:].strip():
             t = l[1:]
-            if t in DOCUUM_VALUES:
-                if l.startswith('-'):
-                    dc_rm.append(f'{cur}: {t.strip()}')
-                elif cur == 'charts/forgejo-runner/values.yaml':
-                    dc_vals.add(t)
+            if t in (GC_KEY_OLD, GC_KEY):
+                if cur != 'charts/forgejo-runner/values.yaml':
+                    gc_stray.append(f'{cur}: {t.strip()}')
+                elif l.startswith('-') and t == GC_KEY_OLD:
+                    gc_old.append(cur)
+                elif l.startswith('+') and t == GC_KEY:
+                    gc_new.append(cur)
                 else:
-                    dc_stray.add(f'{cur}: {t.strip()}')
-    if dc_rm:
-        bad(f'g7: the charts/forgejo-runner diff REMOVES docuum-sidecar lines: {dc_rm[:4]} — the seventh class is add-side only (docker_host/MTU precedent); retiring the sidecar is a fresh ruling with a suite amendment, not a silent hunk')
+                    gc_wrong.append(f'{cur}: {l[:1]} {t.strip()}')
+    if gc_stray:
+        bad(f'g7: builder_gc_keep_storage cap lines moved outside charts/forgejo-runner/values.yaml: {gc_stray[:2]} — the AD-486 C03 sanction is the swap pair in the chart values alone')
+    if gc_wrong:
+        bad(f'g7: builder.gc cap swap moved the wrong way ({gc_wrong[:2]}) — the AD-486 C03 class is exactly -{GC_KEY_OLD.strip().split(": ")[1]}/+20GB; a revert is a fresh ruling with a suite amendment')
+    if len(gc_old) != len(gc_new):
+        bad(f'g7: builder.gc cap swap is half-present (removed {GC_KEY_OLD.strip().split(": ")[1]} x{len(gc_old)}, added 20GB x{len(gc_new)}) — the AD-486 C03 class sanctions only the whole pair, exactly once each')
+    if gc_old and gc_new and len(gc_old) == len(gc_new) == 1:
+        nonlab = [l for l in nonlab if not (l[:1] in '+-' and l[1:] in (GC_KEY_OLD, GC_KEY))]
+        ok(f'g7: AD-486 C03 (D3) — the builder.gc cap swap ({GC_KEY_OLD.strip().split(": ")[1]} -> 20GB against the 30Gi dind store) as the exactly-once pair in charts/forgejo-runner/values.yaml alone; a dockerd restart applies it (builder.gc is not SIGHUP-reloadable)')
+    elif gc_old:
+        bad(f'g7: builder.gc cap swap occurs {len(gc_old)}x — the AD-486 C03 class sanctions exactly one swap')
+    # AD-486 C03 (D4/D8): the docker-data VCT size swap to 30Gi and the
+    # dind CPU-limit swap to 4, each an exactly-once -/+ pair in values.yaml
+    # (the ninth/tenth-class shape). The size line is unique to docker-data
+    # (the data VCT is 2Gi). The cpu: 2 line text is SHARED by the dind and
+    # runner containers — the exactly-once count sanctions ONE move, and the
+    # dev t2 render pin holds the placement (dind 4, runner still 2); a second
+    # pair (the runner touched too) reddens here.
+    SIZE_OLD = '            size: 20Gi'
+    SIZE_NEW = '            size: 30Gi'
+    CPU_OLD = '              cpu: 2'
+    CPU_NEW = '              cpu: 4'
+    for OLD, NEW, label in ((SIZE_OLD, SIZE_NEW, f'docker-data VCT size {SIZE_OLD.strip().split(": ")[1]} -> 30Gi'),
+                            (CPU_OLD, CPU_NEW, f'dind CPU limit {CPU_OLD.strip().split(": ")[1]} -> 4')):
+        v_old, v_new, v_wrong, v_stray, cur = [], [], [], [], None
+        for l in diff_text.splitlines():
+            if l.startswith('+++ b/'):
+                cur = l[6:]
+            elif l[:1] in '+-' and l[1:].strip():
+                t = l[1:]
+                if t in (OLD, NEW):
+                    if cur != 'charts/forgejo-runner/values.yaml':
+                        v_stray.append(f'{cur}: {t.strip()}')
+                    elif l.startswith('-') and t == OLD:
+                        v_old.append(cur)
+                    elif l.startswith('+') and t == NEW:
+                        v_new.append(cur)
+                    else:
+                        v_wrong.append(f'{cur}: {l[:1]} {t.strip()}')
+        if v_stray:
+            bad(f'g7: {label} lines moved outside charts/forgejo-runner/values.yaml: {v_stray[:2]} — the AD-486 C03 sanction is the swap pair in the chart values alone')
+        if v_wrong:
+            bad(f'g7: {label} swap moved the wrong way ({v_wrong[:2]}) — a revert is a fresh ruling with a suite amendment')
+        if len(v_old) != len(v_new):
+            bad(f'g7: {label} swap is half-present (removed x{len(v_old)}, added x{len(v_new)}) — the AD-486 C03 class sanctions only the whole pair, exactly once each')
+        if v_old and v_new and len(v_old) == len(v_new) == 1:
+            nonlab = [l for l in nonlab if not (l[:1] in '+-' and l[1:] in (OLD, NEW))]
+            ok(f'g7: AD-486 C03 — the {label} swap as the exactly-once pair in charts/forgejo-runner/values.yaml alone')
+        elif v_old:
+            bad(f'g7: {label} swap occurs {len(v_old)}x — the AD-486 C03 class sanctions exactly one swap')
+    # SEVENTH class, INVERTED by AD-486 C03 (owner ruling 2026-12-23, D4):
+    # the docuum image-store sidecar is REMOVED whole, not re-tuned — its
+    # 20 GiB threshold could never fire on the old 10 GiB store, and the
+    # 30 GiB store + builder.gc cap replaces its hygiene role. The sanction
+    # is a whole-block removal: every content line of the BASE file's
+    # initContainers.docuum block must vanish from values.yaml, exactly once
+    # each, and NO docuum-named line may be added anywhere under the chart.
+    # The expected block derives from the base values.yaml (git show), so the
+    # stale hardcoded tag: 0.27.4 pin dies with the old add-side set and is
+    # never re-armed (Q4) — the fence matches whatever the base carries
+    # (0.27.5 today). A partial removal, a re-add or a stray copy reddens by
+    # name; comment lines ride the nonlab comment exemption.
+    # DOCUUM_CONTENT, dc_rm and docuum_whole derive early (before the MTU
+    # walk, which exempts the sanctioned docuum args: removal). This adds the
+    # addition/stray bans; the whole-block sanction below reuses docuum_whole.
+    dc_add, dc_stray, cur = [], set(), None
+    for l in diff_text.splitlines():
+        if l.startswith('+++ b/'):
+            cur = l[6:]
+        elif l[:1] in '+-' and l[1:].strip():
+            t = l[1:]
+            if l.startswith('+') and 'docuum' in t.lower():
+                dc_add.append(f'{cur}: {t.strip()}')
+            elif l.startswith('-') and 'docuum' in t.lower() and cur != 'charts/forgejo-runner/values.yaml':
+                dc_stray.add(f'{cur}: {t.strip()}')
+    if dc_add:
+        bad(f'g7: the charts/forgejo-runner diff ADDS docuum lines: {dc_add[:4]} — AD-486 C03 retired the sidecar whole (D4); re-adding it in any form (the block, a re-tuned threshold) is a fresh owner ruling with a suite amendment, not a silent hunk')
     if dc_stray:
-        bad(f'g7: docuum-sidecar line text outside charts/forgejo-runner/values.yaml: {sorted(dc_stray)[:3]} — the seventh-class permission is the exact line in the chart values alone; a copy elsewhere is unsanctioned content (the review-r1 compound-shape lesson)')
-    if DOCUUM_VALUES.issubset(dc_vals):
-        nonlab = [l for l in nonlab
-                  if not (l.startswith('+') and l[1:] in DOCUUM_VALUES)]
-        ok('g7: seventh class (disk-hygiene bundle 2026-12-05) — the docuum image-store sidecar added as the exact 29-line set under charts/forgejo-runner/values.yaml alone (image-only LRU eviction against the quota-free dind stores; note §3.1)')
+        bad(f'g7: docuum-named lines removed outside charts/forgejo-runner/values.yaml: {sorted(dc_stray)[:3]} — the seventh-class removal sanction is the block in the chart values alone')
+    if dc_rm:
+        if not docuum_whole:
+            missing = [x for x in DOCUUM_CONTENT if x not in dc_rm]
+            extra = [x for x in dc_rm if x not in DOCUUM_CONTENT]
+            bad(f'g7: the docuum removal is not the WHOLE base block exactly once (missing {len(missing)}: {[m.strip() for m in missing[:3]]}; unexpected {len(extra)}: {[e.strip() for e in extra[:3]]}) — AD-486 C03 sanctions the whole-block removal; a partial hunk leaves a half-sidecar and reddens')
+        nonlab = [l for l in nonlab if not (l.startswith('-') and l[1:] in DOCUUM_CONTENT)]
+        ok('g7: seventh class inverted (AD-486 C03, D4) — the docuum image-store sidecar removed as the WHOLE base block, exactly once, from charts/forgejo-runner/values.yaml alone (the 20 GiB threshold could never fire on the 10 GiB store; the 30 GiB store + builder.gc cap is the replacement hygiene; the stale add-side tag pin died with the set, never re-armed — Q4)')
     # EIGHTH class (same bundle, §3.2): the scale-down PVC reclaim — the
     # exact two-line statefulset.persistentVolumeClaimRetentionPolicy block
     # (whenScaled: Delete) added under charts/forgejo-runner/values.yaml
@@ -1244,12 +1332,13 @@ try:
     if PDB_LINES.issubset(pdb_add):
         nonlab = [l for l in nonlab if not (l.startswith('+') and l[1:] in PDB_LINES)]
         ok('g7: ninth class (run524 dossier drain hygiene 2026-12-05) — the maxUnavailable: 1 podDisruptionBudget pair added as the exact two-line set under charts/forgejo-runner/values.yaml alone (voluntary-eviction floor; dossier thread 4 Leg B)')
-    # TENTH class (runner job-cap raise, owner ruling 2026-12-09, re-pinned
-    # by AD-485 C01): the config-template timeout swap 45m -> 60m.
+    # TENTH class (runner job-cap raise, owner ruling 2026-12-09, re-armed
+    # AD-486 C01 2026-12-23): the config-template timeout swap 45m -> 60m.
     # act_runner ends a job at runner.timeout whatever the workflow's
-    # timeout-minutes asks, so the cap must sit at or above the file-side
-    # 60m build-release ceiling; at 45m the raised build lanes would still
-    # die at the runner bound. Value-exact, file-scoped, its own removal
+    # timeout-minutes asks, so the cap must sit at or above the file-side 60m
+    # build-release ceiling (the 2026-12-08 #189/#190 ladder raised 30m->45m;
+    # AD-486 raises 45m->60m so a cold release cell that needs the full hour
+    # is cut by neither ceiling). Value-exact, file-scoped, its own removal
     # half — the ninth-class drain-swap precedent: the 45m line may vanish
     # only as one half of the exactly-once swap pair in
     # templates/secret-runner.yaml; a reversed or half hunk and any stray
@@ -1279,84 +1368,11 @@ try:
         bad(f'g7: timeout swap pair is half-present (removed 45m x{len(tmo_old)}, added 60m x{len(tmo_new)}) — the tenth class sanctions only the whole pair, exactly once each')
     if tmo_old and tmo_new and len(tmo_old) == len(tmo_new) == 1:
         nonlab = [l for l in nonlab if not (l[:1] in '+-' and l[1:] in (TMO_OLD, TMO_NEW))]
-        ok('g7: tenth class (runner job-cap raise, re-pinned by AD-485 C01) — the config-template timeout swap (45m -> 60m, level with the 60m build-release file ceiling) as the exact pair in templates/secret-runner.yaml alone')
+        ok('g7: tenth class (runner job-cap raise 2026-12-09, re-armed AD-486 C01 2026-12-23) — the config-template timeout swap (45m -> 60m, level with the 60m build-release file ceiling) as the exact pair in templates/secret-runner.yaml alone')
     elif tmo_old:
         bad(f'g7: timeout swap pair occurs {len(tmo_old)}x — the tenth class sanctions exactly one swap')
-    # ELEVENTH class (AD-485 C03): dind CPU limit 2 -> 4, values.yaml
-    # alone, exactly once. The byte-identical runner-container `cpu: 2`
-    # line makes a diff-only fence ambiguous between the two containers,
-    # so this class sanctions one exactly-once pair in values.yaml and
-    # the container-specific content law lives in the render pins
-    # (dev-forgejo-runner.sh t2 / gpu g2) — a second pair reddens here.
-    CPU_OLD = '              cpu: 2'
-    CPU_NEW = '              cpu: 4'
-    cpu_old, cpu_new, cpu_wrong, cpu_stray, cur = [], [], [], [], None
-    for l in diff_text.splitlines():
-        if l.startswith('+++ b/'):
-            cur = l[6:]
-        elif l[:1] in '+-' and l[1:] in (CPU_OLD, CPU_NEW):
-            if cur != 'charts/forgejo-runner/values.yaml':
-                cpu_stray.append(f'{cur}: {l[1:].strip()}')
-            elif l.startswith('-') and l[1:] == CPU_OLD:
-                cpu_old.append(cur)
-            elif l.startswith('+') and l[1:] == CPU_NEW:
-                cpu_new.append(cur)
-            else:
-                cpu_wrong.append(f'{cur}: {l[:1]} {l[1:].strip()}')
-    if cpu_stray:
-        bad(f'g7: dind CPU-limit lines moved outside charts/forgejo-runner/values.yaml: {cpu_stray[:2]} — the eleventh-class permission is the swap pair in the chart values alone')
-    if cpu_wrong:
-        bad(f'g7: dind CPU swap pair moved the wrong way ({cpu_wrong[:2]}) — the eleventh class is exactly -2/+4; a revert is a fresh owner ruling with a suite amendment')
-    if len(cpu_old) != len(cpu_new):
-        bad(f'g7: dind CPU swap pair is half-present (removed 2 x{len(cpu_old)}, added 4 x{len(cpu_new)}) — the eleventh class sanctions only the whole pair, exactly once each')
-    if cpu_old and cpu_new and len(cpu_old) == len(cpu_new) == 1:
-        nonlab = [l for l in nonlab if not (l[:1] in '+-' and l[1:] in (CPU_OLD, CPU_NEW))]
-        ok('g7: eleventh class (AD-485 C03) — the dind CPU-limit swap (2 -> 4, insurance; request and memory unchanged) as the exact pair in charts/forgejo-runner/values.yaml alone')
-    elif cpu_old:
-        bad(f'g7: dind CPU swap pair occurs {len(cpu_old)}x — the eleventh class sanctions exactly one swap')
-    # TWELFTH class (AD-485 C04): the storage pair, values.yaml alone.
-    # docker-data size 10Gi -> 20Gi and builder_gc_keep_storage 10GB ->
-    # 15GB, each exactly once; raising either alone is incoherent at the
-    # old 10Gi/10GB equality, so a half pair reddens by name here.
-    PVC_OLD, PVC_NEW = '            size: 10Gi', '            size: 20Gi'
-    GC_OLD, GC_NEW = '    builder_gc_keep_storage: 10GB', '    builder_gc_keep_storage: 15GB'
-    pvc_old, pvc_new, pvc_wrong, pvc_stray = [], [], [], []
-    gc_old, gc_new, gc_wrong, gc_stray = [], [], [], []
-    cur = None
-    for l in diff_text.splitlines():
-        if l.startswith('+++ b/'):
-            cur = l[6:]
-        elif l[:1] in '+-' and l[1:] in (PVC_OLD, PVC_NEW):
-            if cur != 'charts/forgejo-runner/values.yaml':
-                pvc_stray.append(f'{cur}: {l[1:].strip()}')
-            elif l.startswith('-') and l[1:] == PVC_OLD:
-                pvc_old.append(cur)
-            elif l.startswith('+') and l[1:] == PVC_NEW:
-                pvc_new.append(cur)
-            else:
-                pvc_wrong.append(f'{cur}: {l[:1]} {l[1:].strip()}')
-        elif l[:1] in '+-' and l[1:] in (GC_OLD, GC_NEW):
-            if cur != 'charts/forgejo-runner/values.yaml':
-                gc_stray.append(f'{cur}: {l[1:].strip()}')
-            elif l.startswith('-') and l[1:] == GC_OLD:
-                gc_old.append(cur)
-            elif l.startswith('+') and l[1:] == GC_NEW:
-                gc_new.append(cur)
-            else:
-                gc_wrong.append(f'{cur}: {l[:1]} {l[1:].strip()}')
-    if pvc_stray or gc_stray:
-        bad(f'g7: storage lines moved outside charts/forgejo-runner/values.yaml: {(pvc_stray + gc_stray)[:2]} — the twelfth-class permission is the storage pair in the chart values alone')
-    if pvc_wrong or gc_wrong:
-        bad(f'g7: storage pair moved the wrong way ({(pvc_wrong + gc_wrong)[:2]}) — the twelfth class is exactly -10Gi/+20Gi and -10GB/+15GB')
-    if len(pvc_old) != len(pvc_new) or len(gc_old) != len(gc_new):
-        bad(f'g7: storage pair is half-present (PVC removed 10Gi x{len(pvc_old)}, added 20Gi x{len(pvc_new)}; GC removed 10GB x{len(gc_old)}, added 15GB x{len(gc_new)}) — the twelfth class sanctions both whole pairs, exactly once each, together')
-    if pvc_old and pvc_new and gc_old and gc_new and len(pvc_old) == len(pvc_new) == len(gc_old) == len(gc_new) == 1:
-        nonlab = [l for l in nonlab if not (l[:1] in '+-' and l[1:] in (PVC_OLD, PVC_NEW, GC_OLD, GC_NEW))]
-        ok('g7: twelfth class (AD-485 C04) — the storage pair (docker-data 10Gi -> 20Gi, builder_gc 10GB -> 15GB) as the exact pairs in charts/forgejo-runner/values.yaml alone')
-    elif pvc_old or gc_old:
-        bad('g7: storage pair occurs more than once — the twelfth class sanctions exactly one PVC pair and one GC pair')
     if nonlab:
-        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets, docuum sidecar block, PVC retention pair, drain swap + PDB pair, timeout swap, dind CPU swap, storage pair); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
+        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets, docuum whole-block removal + builder.gc cap swap + docker-data size swap + dind CPU swap (AD-486 C03), PVC retention pair, drain swap + PDB pair, timeout swap); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
     ok(f'g7: charts/forgejo-runner diff is a bounded edit set ({len(imgs)} docker:// lines at cap 8, infra-instance calendar refs in / superseded pins out, ubuntu-22.04 stable, {len(sanctioned)}/1 sanctioned docker_host line, nothing else moved)')
 
     # C16/D57 fifth class, gpu leg (AD-402 re-arm): the replicas swap pair is

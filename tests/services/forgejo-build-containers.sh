@@ -3408,11 +3408,7 @@ def _code(s):
                      if not ln.strip().startswith('#'))
 
 
-# AD-485 C04: the release build step is `docker buildx build` (registry
-# --cache-to); the plain-`docker build` spelling is the PR lane's, which
-# this leg does not stage. Match either spelling here — t31 pins which.
-# (`docker buildx version` in the diag probe is not a build invocation.)
-build = [s for s in steps if re.search(r'docker buildx? (build|")', _code(s))]
+build = [s for s in steps if re.search(r'docker buildx build|docker build(?!x)', _code(s))]
 need(len(build) == 1, f'{len(build)} build steps, expected one')
 gates = sum('left the changed set between attempts' in str(s.get('run') or '') for s in build + mint)
 need(gates == 2,
@@ -3431,8 +3427,13 @@ PY
 #!/usr/bin/env bash
 printf 'DOCKER %s\n' "$*" >> "$ORDER_LOG"
 case "$*" in
-  *'manifest inspect'*) [ "${DOCKER_MANIFEST_RC:-0}" -eq 0 ] || exit "$DOCKER_MANIFEST_RC" ;;
-  *build*) [ "${DOCKER_BUILD_RC:-0}" -eq 0 ] || exit "$DOCKER_BUILD_RC" ;;
+  *'manifest inspect'*)
+    case "$*" in
+      *':cache'*) [ "${DOCKER_CACHE_MANIFEST_RC:-0}" -eq 0 ] || exit "$DOCKER_CACHE_MANIFEST_RC" ;;
+      *) [ "${DOCKER_MANIFEST_RC:-0}" -eq 0 ] || exit "$DOCKER_MANIFEST_RC" ;;
+    esac ;;
+  *'pull'*) [ "${DOCKER_PULL_RC:-0}" -eq 0 ] || exit "$DOCKER_PULL_RC" ;;
+  *'buildx build'*|'build '*) [ "${DOCKER_BUILD_RC:-0}" -eq 0 ] || exit "$DOCKER_BUILD_RC" ;;
 esac
 exit 0
 STUB
@@ -3549,7 +3550,7 @@ STUB
   # entered the set announced and the ledger step seeded STAMP.1 (executed at
   # t21-A); this walks that seeded entry through the shipped belt and build —
   # free N=1 on an empty registry, the trio published at .1, plain build.
-  t29_chain first-fire-green expect-zero '{"alpha":"'"$(date +%Y.%m)"'.1"}' '["alpha"]' alpha DOCKER_MANIFEST_RC=1 \
+  t29_chain first-fire-green expect-zero '{"alpha":"'"$(date +%Y.%m)"'.1"}' '["alpha"]' alpha DOCKER_MANIFEST_RC=1 DOCKER_CACHE_MANIFEST_RC=1 \
     || return 1
   grep -q 'belt free N=1' "$T29_OUT" \
     || { printf 'FAIL: t29/first-fire-green: the belt did not answer free N=1 for the seeded first-fire entry\n' >&2; return 1; }
@@ -3845,8 +3846,17 @@ leg_t22() {
 #!/usr/bin/env bash
 printf 'DOCKER %s\n' "$*" >> "$ORDER_LOG"
 case "$*" in
-  *'manifest inspect'*) [ "${DOCKER_MANIFEST_RC:-0}" -eq 0 ] || exit "$DOCKER_MANIFEST_RC" ;;
-  *build*) [ "${DOCKER_BUILD_RC:-0}" -eq 0 ] || exit "$DOCKER_BUILD_RC" ;;
+  *'manifest inspect'*)
+    # AD-486 C02: the :cache probe answers separately from :main so the
+    # first-fan scenario can fail both independently.
+    case "$*" in
+      *':cache'*) [ "${DOCKER_CACHE_MANIFEST_RC:-0}" -eq 0 ] || exit "$DOCKER_CACHE_MANIFEST_RC" ;;
+      *) [ "${DOCKER_MANIFEST_RC:-0}" -eq 0 ] || exit "$DOCKER_MANIFEST_RC" ;;
+    esac ;;
+  *'pull'*) [ "${DOCKER_PULL_RC:-0}" -eq 0 ] || exit "$DOCKER_PULL_RC" ;;
+  # DOCKER_BUILD_RC gates the BUILD alone — buildx create/use (builder
+  # management) fall through to exit 0, so red-build dies at the build line.
+  *'buildx build'*|'build '*) [ "${DOCKER_BUILD_RC:-0}" -eq 0 ] || exit "$DOCKER_BUILD_RC" ;;
 esac
 exit 0
 STUB
@@ -3954,49 +3964,78 @@ STUB
   [ "$today_reg" != "$prevy" ] || { printf 'FAIL: t21 harness: prev-month equals today-month (clock seam), cannot prove the pairing law\n' >&2; return 1; }
   grep -F "${today_reg}." <<<"$pushes" \
     && { printf 'FAIL: t22: the cell pushed a calendar tag dated TODAY while the nmap entry carries the previous month — the registry tag derives from the nmap entry (lossless 20yy reformat, C26-D3 one-date law), never a second date read\n' >&2; return 1; }
-  # INLINE-CACHE wiring: the build line carries the instance-registry :main
-  # as the cache source (LAN pull) plus the inline export arg, and the
-  # existence probe ran before the build. A missing :main must reach the
-  # plain shape — the FIRST-FAN scenario below covers that answer.
-  local buildline probe_at build_at
-  # The stub logs `DOCKER <args>`, so a buildx invocation reads
-  # `DOCKER buildx build ...` — the prefix grep matches either spelling.
-  buildline=$(grep -m1 '^DOCKER build' "$log" | sed 's/^DOCKER //' || true)
-  grep -Fq 'buildx build' <<<"$buildline" \
-    || { printf 'FAIL: t22: the release build line is not `docker buildx build` — AD-485 C04 switched the release lane to buildx for the registry --cache-to (build: %s)\n' "$buildline" >&2; return 1; }
+  # TWO-TIER CACHE wiring (AD-486 C02 AC1/AC2): the build line is
+  # `docker buildx build` carrying the registry :cache export (mode=max,
+  # unconditional) plus BOTH import legs when their probes succeed —
+  # registry :cache (primary) then inline :main (secondary) — and no
+  # --push/--load (the docker driver loads into the dind store, so the fleet
+  # push + mint stay byte-unchanged). The :cache/:main probes and the :cache
+  # pull all precede the build.
+  local buildline build_at cache_probe_at main_probe_at pull_at
+  buildline=$(grep -m1 '^DOCKER buildx build ' "$log" | sed 's/^DOCKER buildx build //' || true)
+  [ -n "$buildline" ] \
+    || { printf 'FAIL: t22: no `docker buildx build` line — the release build must ride buildx to express --cache-to (plain docker build cannot; AD-486 C02 AC1). log: %s\n' "$(tail -5 "$log")" >&2; return 1; }
+  grep -Fq -- '--cache-to type=registry,ref=forge.invalid/curatedforest/alpha:cache,mode=max' <<<"$buildline" \
+    || { printf 'FAIL: t22: no --cache-to type=registry,...:cache,mode=max — the registry export is unconditional (a first fan creates the cache the next fan reads; mode=max keeps intermediate stages; AD-486 C02 AC1). build: %s\n' "$buildline" >&2; return 1; }
+  grep -Fq -- '--cache-from type=registry,ref=forge.invalid/curatedforest/alpha:cache' <<<"$buildline" \
+    || { printf 'FAIL: t22: no registry --cache-from on :cache — the primary import leg rides when the :cache probe succeeds (AD-486 C02 AC1). build: %s\n' "$buildline" >&2; return 1; }
   grep -Fq -- '--cache-from forge.invalid/curatedforest/alpha:main' <<<"$buildline" \
-    || { printf 'FAIL: t22: no --cache-from on the forge :main — the inline layer cache is the cold-pod answer, pulled from the instance registry over LAN, and must ride every build whose :main exists (build: %s)\n' "$buildline" >&2; return 1; }
+    || { printf 'FAIL: t22: no inline --cache-from on :main — the secondary inline source stays (the only cache a first :cache fan can read from the previous publish; AD-486 C02 AC1). build: %s\n' "$buildline" >&2; return 1; }
   grep -Fq -- '--build-arg BUILDKIT_INLINE_CACHE=1' <<<"$buildline" \
-    || { printf 'FAIL: t22: the build line exports no inline cache — a fan whose cache never lands leaves the next cold pod re-shipping every blob (build: %s)\n' "$buildline" >&2; return 1; }
-  # AD-485 C04: the registry cache export rides the same build line, pointed
-  # at the instance registry (forge.invalid in this fixture, LAN) — never
-  # ghcr — and carries no --push (the fleet script owns the publish).
-  grep -Fq -- '--cache-to type=registry,ref=forge.invalid/curatedforest/alpha:buildcache,mode=max' <<<"$buildline" \
-    || { printf 'FAIL: t22: the build line carries no instance-registry --cache-to type=registry,...,mode=max — AD-485 C04 registry cache export (build: %s)\n' "$buildline" >&2; return 1; }
-  case "$buildline" in
-    *ghcr*|*--push*) printf 'FAIL: t22: the build line names ghcr or --push — the registry cache is LAN-only and the fleet script owns the publish (build: %s)\n' "$buildline" >&2; return 1 ;;
-  esac
-  probe_at=$(grep -n '^DOCKER manifest inspect forge.invalid/curatedforest/alpha:main' "$log" | head -1 | cut -d: -f1 || true)
-  build_at=$(grep -n '^DOCKER build' "$log" | head -1 | cut -d: -f1 || true)
-  [ -n "$probe_at" ] && [ -n "$build_at" ] && [ "$probe_at" -lt "$build_at" ] \
-    || { printf 'FAIL: t22: the :main cache-source probe did not precede the build (probe=%s build=%s)\n' "${probe_at:-none}" "${build_at:-none}" >&2; return 1; }
-  # FIRST-FAN: a cell whose instance-registry :main does not exist yet (the
-  # probe answers nonzero) builds plain — no cache source to fail on — and
-  # still publishes the six-tag mirror.
+    || { printf 'FAIL: t22: the build line exports no inline cache — BUILDKIT_INLINE_CACHE=1 rides the :main import (AD-486 C02 AC1). build: %s\n' "$buildline" >&2; return 1; }
+  grep -Eq -- '--push|--load' <<<"$buildline" \
+    && { printf 'FAIL: t22: the build line carries --push/--load — the docker driver loads into the dind store so the fleet push + mint stay byte-unchanged (AD-486 C02 AC4). build: %s\n' "$buildline" >&2; return 1; }
+  # Flag order: registry --cache-from first, inline --cache-from second,
+  # --cache-to last (the C02 Tasks flag-array law), by byte offset.
+  local i_reg i_inline i_to
+  i_reg=$(printf '%s' "$buildline" | grep -bo -- '--cache-from type=registry' | head -1 | cut -d: -f1 || true)
+  i_inline=$(printf '%s' "$buildline" | grep -bo -- '--cache-from forge.invalid/curatedforest/alpha:main' | head -1 | cut -d: -f1 || true)
+  i_to=$(printf '%s' "$buildline" | grep -bo -- '--cache-to' | head -1 | cut -d: -f1 || true)
+  [ -n "$i_reg" ] && [ -n "$i_inline" ] && [ -n "$i_to" ] && [ "$i_reg" -lt "$i_inline" ] && [ "$i_inline" -lt "$i_to" ] \
+    || { printf 'FAIL: t22: cache flag order is not registry-from < inline-from < cache-to (reg=%s inline=%s to=%s; the C02 Tasks flag-array law). build: %s\n' "${i_reg:-none}" "${i_inline:-none}" "${i_to:-none}" "$buildline" >&2; return 1; }
+  build_at=$(grep -n '^DOCKER buildx build ' "$log" | head -1 | cut -d: -f1 || true)
+  cache_probe_at=$(grep -n '^DOCKER manifest inspect forge.invalid/curatedforest/alpha:cache' "$log" | head -1 | cut -d: -f1 || true)
+  main_probe_at=$(grep -n '^DOCKER manifest inspect forge.invalid/curatedforest/alpha:main' "$log" | head -1 | cut -d: -f1 || true)
+  pull_at=$(grep -n '^DOCKER pull forge.invalid/curatedforest/alpha:cache' "$log" | head -1 | cut -d: -f1 || true)
+  [ -n "$build_at" ] && [ -n "$cache_probe_at" ] && [ -n "$main_probe_at" ] && [ -n "$pull_at" ] \
+    && [ "$cache_probe_at" -lt "$build_at" ] && [ "$main_probe_at" -lt "$build_at" ] && [ "$pull_at" -lt "$build_at" ] \
+    || { printf 'FAIL: t22: the :cache/:main probes and the :cache pull must all precede the build (cache=%s main=%s pull=%s build=%s; AD-486 C02 AC2)\n' "${cache_probe_at:-none}" "${main_probe_at:-none}" "${pull_at:-none}" "${build_at:-none}" >&2; return 1; }
+  # FIRST-FAN (AD-486 C02 AC3): BOTH probes fail (:main and :cache absent) —
+  # no --cache-from of either form and no :cache pull, but --cache-to STILL
+  # present (the export creates the cache the next fan reads), the six-tag
+  # mirror publishes intact, exit 0.
   rm -f "$log"; : > "$log"
   local rc4=0
-  ( cd "$fx" && env GITHUB_OUTPUT="$TMP/t22-out4" ORDER_LOG="$log" DOCKER_BUILD_RC=0 DOCKER_MANIFEST_RC=1 \
+  ( cd "$fx" && env GITHUB_OUTPUT="$TMP/t22-out4" ORDER_LOG="$log" DOCKER_BUILD_RC=0 DOCKER_MANIFEST_RC=1 DOCKER_CACHE_MANIFEST_RC=1 \
       CURL_TAKEN='' PATH="$stubs:$PATH" GITHUB_SHA="$sha" "${ENVS[@]}" bash "$body" ) \
     || rc4=$?
   [ "$rc4" -eq 0 ] \
-    || { printf 'FAIL: t22: the first-fan scenario exited %d — an absent :main must degrade to the plain build, not die (order log: %s)\n' "$rc4" "$(tail -5 "$log")" >&2; return 1; }
+    || { printf 'FAIL: t22: the first-fan scenario exited %d — absent probes must degrade to a cache-to-only build, not die (order log: %s)\n' "$rc4" "$(tail -5 "$log")" >&2; return 1; }
   grep -Fq -- '--cache-from' "$log" \
-    && { printf 'FAIL: t22: the first-fan scenario still passed --cache-from — the probe answer decides the cache wiring, not the flag list\n' >&2; return 1; }
+    && { printf 'FAIL: t22: the first-fan scenario passed --cache-from although both probes answered no — the probe answer decides the import legs (AD-486 C02 AC3)\n' >&2; return 1; }
+  grep -q '^DOCKER pull ' "$log" \
+    && { printf 'FAIL: t22: the first-fan scenario pulled :cache although the :cache probe failed — the pull rides only behind a successful probe (AD-486 C02 AC2)\n' >&2; return 1; }
+  grep -Fq -- '--cache-to type=registry,ref=forge.invalid/curatedforest/alpha:cache,mode=max' "$log" \
+    || { printf 'FAIL: t22: the first-fan scenario carries no --cache-to — the export is unconditional so the first fan creates the cache the second fan hits (AD-486 C02 AC3/D7)\n' >&2; return 1; }
   local npush4; npush4=$(grep -c '^DOCKER push ' "$log" || true)
   [ "$npush4" -eq 6 ] \
-    || { printf 'FAIL: t22: the first-fan scenario pushed %d tags, expected the six-tag mirror (the cache probe is its only difference from the green path)\n' "$npush4" >&2; return 1; }
-  # RED-BUILD: a failed docker build must fail the STEP (no silencer between
-  # the build and the mint — the mint step never runs because this step dies).
+    || { printf 'FAIL: t22: the first-fan scenario pushed %d tags, expected the six-tag mirror (the cache probes are its only difference from the green path)\n' "$npush4" >&2; return 1; }
+  # PULL-TOLERANCE (AD-486 C02 Tasks, moby#39003): the :cache probe succeeds
+  # but the :cache pull fails — the sanctioned `|| true` silencer keeps the
+  # build alive with the registry --cache-from leg the probe already decided.
+  rm -f "$log"; : > "$log"
+  local rc5=0
+  ( cd "$fx" && env GITHUB_OUTPUT="$TMP/t22-out5" ORDER_LOG="$log" DOCKER_BUILD_RC=0 DOCKER_PULL_RC=1 \
+      CURL_TAKEN='' PATH="$stubs:$PATH" GITHUB_SHA="$sha" "${ENVS[@]}" bash "$body" ) \
+    || rc5=$?
+  [ "$rc5" -eq 0 ] \
+    || { printf 'FAIL: t22: a failed :cache pull killed the step (exit %d) — the pull is tolerated-failure (|| true), the probe already decided the import flag (AD-486 C02 Tasks; moby#39003). log: %s\n' "$rc5" "$(tail -5 "$log")" >&2; return 1; }
+  grep -Fq -- '--cache-from type=registry,ref=forge.invalid/curatedforest/alpha:cache' "$log" \
+    || { printf 'FAIL: t22: the registry --cache-from leg dropped although its probe succeeded — a failed pull must not remove the flag the probe decided (AD-486 C02 AC2)\n' >&2; return 1; }
+  # RED-BUILD (AD-486 C02 AC6): a failed build must fail the STEP (no silencer
+  # between the build and the mint — the mint step never runs because this
+  # step dies), and the failure lands at the buildx build line, not at builder
+  # management (DOCKER_BUILD_RC gates the build alone).
   rm -f "$log"; : > "$log"
   local rc2=0
   ( cd "$fx" && env GITHUB_OUTPUT="$TMP/t22-out2" ORDER_LOG="$log" DOCKER_BUILD_RC=1 \
@@ -4004,6 +4043,8 @@ STUB
     || rc2=$?
   [ "$rc2" -ne 0 ] \
     || { printf 'FAIL: t22: a FAILED docker build still exited 0 — a silencer between build and push turns an unpublished calendar tag into a green lie (and the mint step would then bank credit for nothing)\n' >&2; return 1; }
+  grep -q '^DOCKER buildx build ' "$log" \
+    || { printf 'FAIL: t22: the red-build scenario died before the buildx build line — DOCKER_BUILD_RC must gate the build, not buildx create/use (AD-486 C02 AC6). log: %s\n' "$(tail -5 "$log")" >&2; return 1; }
   ! grep -q '^DOCKER push ' "$log" \
     || { printf 'FAIL: t22: pushes ran although docker build failed — set -euo pipefail must stop the leg at the build\n' >&2; return 1; }
   # MISSING-ENTRY: a touched object with no nmap entry (unreachable/ahead
@@ -4021,7 +4062,7 @@ STUB
     || { printf 'FAIL: t22: the cell published although alpha had NO nmap entry — a touched object without a resolved ledger N dies LOUD at the cell (chunk Notes-for-dev: the nmap entry for a touched object with an unreachable ledger dies at the cell, never silently at N=1)\n' >&2; return 1; }
   ! grep -q '^DOCKER push ' "$log" \
     || { printf 'FAIL: t22: pushes ran although alpha had NO nmap entry — the die-LOUD must precede any publish\n' >&2; return 1; }
-  ok "t22: executed belt+order on stub shims — belt walks finish before the first push, both sides walked (the ledger N advanced 20prev.5 -> pushed prev.6), the six pushes are the byte-frozen :yy.mm.N/:latest/:main trio per registry in alphabetical NAME order (acme before forge — the last-pushed name carries the gap), the calendar tag pairs the nmap entry (no second clock read), the build is `docker buildx build` carrying the inline-cache wiring behind a :main probe (probe-before-build, absent on the first fan, which still publishes the six-tag mirror) plus the AD-485 C04 instance-registry --cache-to type=registry,...,mode=max export with no --push, a failed build fails the step with zero pushes, and a cell without its nmap entry dies LOUD [C26-D2/D3; AC2; order law; 2026-12-10 enumeration-only; AD-485 C04]"
+  ok "t22: executed belt+order on stub shims — belt walks finish before the first push, both sides walked (the ledger N advanced 20prev.5 -> pushed prev.6), the six pushes are the byte-frozen :yy.mm.N/:latest/:main trio per registry in alphabetical NAME order (acme before forge — the last-pushed name carries the gap), the calendar tag pairs the nmap entry (no second clock read), the buildx build carries the two-tier registry cache (AD-486 C02: --cache-to type=registry,...:cache,mode=max unconditional, registry :cache --cache-from primary + inline :main --cache-from secondary with BUILDKIT_INLINE_CACHE=1 when their probes succeed, flag order registry-from<inline-from<cache-to, no --push/--load, the :cache/:main probes and :cache pull all before the build; a failed :cache pull is tolerated; the first fan with both probes failing carries --cache-to alone and still publishes the six-tag mirror), a failed build fails the step at the buildx line with zero pushes, and a cell without its nmap entry dies LOUD [C26-D2/D3; AD-486 C02 AC1-AC6; order law; 2026-12-10 enumeration-only]"
 }
 
 # stage_c26_chain <job> <body-out> <env-out> <nmap> <changed> <cell> <server> <sha>
@@ -4371,7 +4412,10 @@ PYEOF
 # BUILD_CONTAINERS_WF mutation override can bite the timeout shape. The
 # {10,60,60,10} job map — the owner fail-early ruling 2026-12-04 set
 # build-release at 10 and its raise-as-needed clause moved it to 30, then
-# to 45, on 2026-12-08: runs 607/608 died mid-upload at 600 s and run 609
+# to 45, on 2026-12-08, then to 60 on 2026-12-23 (AD-486 C01: a cold release
+# cell that needs the full hour is cut at 45 by neither ceiling — the runner's
+# own runner.timeout moves level with it, g7's tenth class): runs 607/608 died
+# mid-upload at 600 s and run 609
 # spent the full 30 and died at 1800 s (the cold coder-workspace rebuild
 # is a ~30 min WAN upload; run 454's six kills at the old workflow-wide 30
 # stand as the lane's older evidence, and the per-object ledger re-covers
@@ -4431,7 +4475,7 @@ PY
   then
     return 1
   fi
-  ok "t19: the timeout grid on this lane — job timeouts exactly {detect-changes 10, build-release 60, build-pr 60, lane-complete 10} (the C26 fold changes no job count; owner fail-early ruling 2026-12-04 set the release lane at 10, its raise-as-needed clause moved it to 30 then 45 on 2026-12-08 — runs 607/608 died mid-upload at 600 s, run 609 spent the full 30 and died at 1800 s, the cold coder-workspace rebuild being a ~30 min WAN upload — run 454's six mid-transfer kills at the old workflow-wide 30 stand as the lane's older evidence, the per-object ledger re-covers every early cancel — AD-485 raised both build lanes to 60, superseding the PR-lane byte-frozen 30), step-level 3 lands on exactly the 3 diag + 2 leg-guard steps, and the C26 nmap-ledger and tag-mint steps wear no step bound (pattern-detected, C17-A3) [C17 AC4; C18 grid-only; C26 re-aim; 2026-12-08 raise legs; AD-485 C01]"
+  ok "t19: the timeout grid on this lane — job timeouts exactly {detect-changes 10, build-release 60, build-pr 60, lane-complete 10} (the C26 fold changes no job count; owner fail-early ruling 2026-12-04 set the release lane at 10, its raise-as-needed clause moved it to 30 then 45 on 2026-12-08 and to 60 on 2026-12-23 (AD-486 C01, level with the runner's own runner.timeout) — runs 607/608 died mid-upload at 600 s, run 609 spent the full 30 and died at 1800 s, the cold coder-workspace rebuild being a ~30 min WAN upload — run 454's six mid-transfer kills at the old workflow-wide 30 stand as the lane's older evidence, the per-object ledger re-covers every early cancel — AD-485 raised both build lanes to 60, superseding the PR-lane byte-frozen 30), step-level 3 lands on exactly the 3 diag + 2 leg-guard steps, and the C26 nmap-ledger and tag-mint steps wear no step bound (pattern-detected, C17-A3) [C17 AC4; C18 grid-only; C26 re-aim; 2026-12-08 raise legs; AD-486 C01 AC1; AD-485 C01]"
 }
 
 # --- t30: no stale 45/30 ceiling survives AD-485 C01 (AC3 grep shape) -----------
@@ -4474,11 +4518,13 @@ PY
   ok "t30: no stale 45/30 ceiling remains — build-containers header and grid read 60, secret-runner timeout is 60m (shutdown_timeout 240s untouched), renovate/builder-bootstrap prose reads 60 with no timeout-minutes added [AD-485 C01 AC3]"
 }
 
-# --- t31: release lane is `docker buildx build` with the registry cache (C04) --
-# The release build step carries --cache-to type=registry,...,mode=max on an
-# instance-registry (LAN) ref and keeps the probe-gated :main --cache-from;
-# no --push anywhere in build-release (the fleet script publishes). build-pr
-# stays plain `docker build -t` with no cache flags at all.
+# --- t31: release lane is `docker buildx build` with the two-tier registry
+# cache (AD-486 C02) --
+# The release build step carries the unconditional --cache-to type=registry,...
+# :cache,mode=max export, the probe-gated :cache --cache-from (primary) and the
+# inline :main --cache-from (secondary); no --push anywhere in build-release
+# (the fleet script publishes). build-pr stays plain `docker build -t` with no
+# cache flags at all.
 leg_t31() {
   [ -f "$WF" ] || { printf 'FAIL: t31: %s does not exist\n' "$WF" >&2; return 1; }
   if ! python3 - "$WF" <<'PY'
@@ -4500,17 +4546,17 @@ def steps_of(job):
 
 rel = steps_of('build-release')
 build_steps = [s for s in rel if 'docker buildx build' in code(s)]
-need(len(build_steps) == 1, f'{len(build_steps)} build-release steps run `docker buildx build`, expected exactly one (AD-485 C04)')
+need(len(build_steps) == 1, f'{len(build_steps)} build-release steps run `docker buildx build`, expected exactly one (AD-486 C02)')
 rel_code = '\n'.join(code(s) for s in rel)
 need(not re.search(r'(?<!\S)docker build(?!x)', rel_code),
-     'build-release still runs a plain `docker build` — the release lane is buildx-only after AD-485 C04')
-need(re.search(r'--cache-to type=registry,ref=[^\s"\']*:buildcache,mode=max', rel_code),
-     'build-release carries no `--cache-to type=registry,ref=...:buildcache,mode=max`')
+     'build-release still runs a plain `docker build` — the release lane is buildx-only for the registry cache (AD-486 C02)')
+need(re.search(r'--cache-to ["\']?type=registry,ref=[^\s"\']*:cache,mode=max', rel_code),
+     'build-release carries no `--cache-to type=registry,ref=...:cache,mode=max`')
 cache_to_lines = [ln for ln in rel_code.splitlines() if '--cache-to' in ln]
 need(cache_to_lines and all('$' in ln and 'ghcr' not in ln for ln in cache_to_lines),
      f'--cache-to ref must derive from the instance-registry variable ($probe_base/$inst_host), never a ghcr literal: {cache_to_lines}')
-need('--cache-from' in rel_code and ':main' in rel_code,
-     'build-release lost the probe-gated :main --cache-from inline import')
+need(re.search(r'--cache-from ["\']?type=registry,ref=[^\s"\']*:cache', rel_code) and ':main' in rel_code,
+     'build-release lost the probe-gated :cache --cache-from registry import or the inline :main import')
 need('docker manifest inspect' in rel_code,
      'build-release lost the :main existence probe gating the --cache-from import')
 need('--push' not in rel_code,
@@ -4526,7 +4572,7 @@ PY
   then
     return 1
   fi
-  ok "t31: release lane is `docker buildx build` with instance-registry --cache-to type=registry,...,mode=max, probe-gated :main --cache-from retained, no --push; build-pr stays plain `docker build -t` with no cache flags [AD-485 C04]"
+  ok "t31: release lane is `docker buildx build` with instance-registry --cache-to type=registry,...:cache,mode=max, probe-gated :cache --cache-from (primary) and inline :main --cache-from (secondary) retained, no --push; build-pr stays plain `docker build -t` with no cache flags [AD-486 C02; AD-485 C04 spelling]"
 }
 
 run_leg x4 leg_x4

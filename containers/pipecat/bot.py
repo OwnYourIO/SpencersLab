@@ -15,7 +15,7 @@ import httpx
 from fastapi import FastAPI, WebSocket
 from fastapi.responses import FileResponse
 from loguru import logger
-
+from mcp.client.session_group import StreamableHttpParameters
 from pipecat.audio.turn.smart_turn.local_smart_turn_v3 import LocalSmartTurnAnalyzerV3
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
@@ -42,7 +42,6 @@ from pipecat.turns.user_start import (
 from pipecat.turns.user_stop import TurnAnalyzerUserTurnStopStrategy
 from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
-from mcp.client.session_group import StreamableHttpParameters
 
 PORT = 7860
 
@@ -111,9 +110,7 @@ class HAOAuthPKCEAuth(httpx.Auth):
         self._access_token = response.json()["access_token"]
         return self._access_token
 
-    def sync_auth_flow(
-        self, request: httpx.Request
-    ) -> Iterator[httpx.Request]:
+    def sync_auth_flow(self, request: httpx.Request) -> Iterator[httpx.Request]:
         if not self._access_token:
             self._access_token = self._refresh()
         request.headers["Authorization"] = f"Bearer {self._access_token}"

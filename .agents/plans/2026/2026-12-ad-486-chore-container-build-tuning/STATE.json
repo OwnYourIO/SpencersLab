@@ -1,0 +1,200 @@
+{
+  "feature": "2026/2026-12-ad-486-chore-container-build-tuning",
+  "plan_status": "complete",
+  "coord_session": "ses_d59b215bbffepm7fGEVn5ZZkgB",
+  "test_session": "ses_d5987c8f3ffezxvN7Cpe4Qp0su",
+  "test_handoff": {
+    "status": "DONE",
+    "chunk": "plan (test session — all chunks C01/C02/C03)",
+    "files_changed": [
+      "tests/services/forgejo-build-containers.sh",
+      "tests/services/forgejo-main-sync.sh",
+      "tests/services/dev-forgejo-runner.sh",
+      "tests/services/gpu-forgejo-runner.sh",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/chunks/C01.md",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/chunks/C02.md",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/chunks/C03.md",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/test_results.json"
+    ],
+    "deviations": "C01 re-pinned a fourth cap pin (dev t2 rendered runner.timeout); C03 added g7 size+CPU swap classes, base-derived docuum whole-block-removal sanction (Q4) and the counted-args MTU-interaction fix; C02 added a pull-tolerance scenario; mechanically repaired main-sync t23 IndentationError (whitespace only). No implementation file edited; no commits/push.",
+    "friction": [
+      "write/edit tool denied for /tmp/opencode scratch paths — mutation drivers created via shell heredoc instead",
+      "two pre-existing roster reds (build-containers t9/t18 ubuntu-26.04 renovate #80; dev t9 snapcast AD-403 #508) fail-fast their suites; out of scope, reported under open_questions"
+    ],
+    "open_questions": "Chunk ACs' 'full suite green' unreachable until the two pre-existing roster reds are ruled; coord to accept per-leg gates (t19/t22/t25/t29/g7 + dev t2) as the chunk proof surface — best guess: accept per-leg gates, record the roster reds as out-of-scope friction (reversible; own lanes' rulings).",
+    "next_suggested": "coord commits the four test files + ticket records, launches dev wave 1 (C01, then C03 — writers never overlap)"
+  },
+  "current_wave": 1,
+  "updated_at": "2026-12-23T22:05:00-07:00",
+  "plan_handoff": {
+    "status": "DONE",
+    "chunk": "plan",
+    "files_changed": [
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/2026-12-23-chore-ad-486-chore-container-build-tuning.md",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/STATE.json",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/DECISIONS.md",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/FRICTION.md",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/QUESTIONS.md",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/chunks/C01.md",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/chunks/C02.md",
+      ".agents/plans/2026/2026-12-ad-486-chore-container-build-tuning/chunks/C03.md"
+    ],
+    "commands_run": [
+      "python3 -m json.tool STATE.json => pass",
+      "find ticket folder => pass (9 files incl. EXPLORE.md)",
+      "grep timeout-minutes: 45 / timeout: 45m / builder_gc_keep_storage / size: 10Gi / cpu: 2 pins => pass (all cited line numbers verified against checkout)"
+    ],
+    "deviations": "none — plan_status left \"draft\" for the batched approval round; no implementation, no `question` call",
+    "friction": [
+      "gpu g7 DOCUUM_VALUES pins tag 0.27.4 vs chart 0.27.5 (diff-based, add-side-only fence reddens on docuum removal) — handled as Q4 whole-block-removal sanction in C03",
+      ".agents/notes/2026-12-05-forgejo-disk-hygiene.md cited by values.yaml:315 does not exist in this checkout — plan cites the values/g7 prose instead"
+    ],
+    "open_questions": [
+      "Q1 Type blank — guess chore (title prefix chore(ci)), impact naming only",
+      "Q2 slug — guess ad-486-chore-container-build-tuning on all surfaces (spawn metadata said …-build-speed), impact none functionally",
+      "Q3 keep-storage target — guess 20GB against new 30 GiB PVC (~⅔, ~10 GiB headroom), reversible",
+      "Q4 docuum test-set stale tag 0.27.4 — guess set dies with the block, seventh class becomes whole-block-removal sanction",
+      "Q5 cache mechanism — guess docker buildx build on the docker driver (plain docker build cannot do --cache-to; push+mint stay byte-unchanged), fallback docker-container driver stays inside C02",
+      "Q6 cache ref — guess single probe_base/<CELL>:cache on instance registry (LAN), per-destination refs reversible later",
+      "Q7 first fan — guess always --cache-to, only --cache-from legs probe-gated, docker pull :cache first (moby#39003)",
+      "Q8 PVC expansion — guess edit VCT and verify at deployment, recreate claims as fallback",
+      "Q9 runner cap — guess runner.timeout 45m→60m moves with workflow cap (act_runner ends jobs at its own cap)"
+    ],
+    "next_suggested": "coord runs the batched question round on Q1–Q9, then re-launches the plan session with the answers before final approval"
+  },
+  "kickoff": {
+    "slug": "ad-486-chore-container-build-tuning",
+    "card": "AD-486",
+    "card_number": 486,
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-486-chore-container-build-tuning",
+    "branch": "ad-486-chore-container-build-tuning",
+    "branch_base": "0b8c5a099",
+    "type": "chore",
+    "provider": "Local",
+    "session_model": null,
+    "models": {
+      "plan": null,
+      "code": null,
+      "note": "inherit — blank Model(s) checklist, no routing dropdowns; pass no model anywhere"
+    },
+    "resolved_models": {
+      "route": null,
+      "plan": null,
+      "code": null,
+      "context": null
+    },
+    "interactive": "Async",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "local": false,
+    "run_tag": null
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "review_session": "ses_d59619a6effe3nbiinaZlS8PAu",
+      "commit": "d7a7f9b4e",
+      "dev_session": "ses_d59661ca0ffeIqWkSI70FvKaKC",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": [".forgejo/workflows/build-containers.yaml", "charts/forgejo-runner/templates/secret-runner.yaml"],
+          "commands_run": ["python3 yaml.safe_load build-containers.yaml => pass", "helm lint charts/forgejo-runner => pass", "helm template (dep-built copy) => pass (timeout: 60m, shutdown_timeout: 240s)", "forgejo-build-containers.sh => 53 ok / t9+t18 pre-existing red / t22 is C02's leg / t19 PASS", "forgejo-main-sync.sh => pass (t25 PASS)", "dev-forgejo-runner.sh => fail-fast on C03 leg before t2 (isolated t2 render-parse => pass)", "gpu-forgejo-runner.sh => fail-fast on C03 g2 before g7 (isolated g7 tenth-class diff-shape => pass)", "grep fences => pass", "npx aislop ci --changes => pass"],
+          "deviations": "none — remaining 45 occurrences are the historical raise record + the 'asking for 45' evidence sentence (AC3 justified survivors)",
+          "friction": ["helm template fails in raw worktree (app-template dep not built) — dep-built copy under /tmp/opencode, suites' own convention", "dev/gpu suites fail-fast on C03 legs before C01's timeout legs — isolated render-parse + g7 diff-shape checks mirror the suites' assertions"],
+          "open_questions": "full dev/gpu green requires C03 to land first — isolated checks accepted as C01's proof surface; t9/t18 pre-existing, t22 is C02's",
+          "next_suggested": "coord commits the two files, launches C03, then re-runs runner suites combined to close g7/t2 in-suite"
+        },
+        {
+          "role": "review-chunk",
+          "session": "ses_d59619a6effe3nbiinaZlS8PAu",
+          "verdict": "APPROVED",
+          "note": "all three ACs met; reds out-of-chunk by construction (t9/t18 pre-existing, t22 C02, dev/gpu fail-fast C03 legs — isolated t2/g7 equivalents independently re-run); coord re-runs runner suites combined after C03",
+          "commit": "d7a7f9b4e"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "review_session": "ses_d594b3cd0ffeqzDBlRMgVWn5wt",
+      "commit": "b41a7996b",
+      "dev_session": "ses_d5951b935ffeR7IhXR2F6LGc6x",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C02",
+          "files_changed": [".forgejo/workflows/build-containers.yaml"],
+          "commands_run": ["yaml parse => pass", "build-containers t22/t29/t6/t23/t19 => pass (t22 red-first baseline)", "build-containers full => 54 ok / t9+t18 pre-existing reds", "main-sync => pass (t25)", "helm lint/template => pass", "gpu suite => pass (27 ok)", "dev suite => fail only pre-existing t9", "grep fences => pass", "aislop ci --changes => pass"],
+          "deviations": "buildx idempotence via create --use || use (chunk-sanctioned); --cache-to unconditional w.r.t. probes but gated on valid probe_base (empty keeps cache_flags empty)",
+          "friction": ["no docker daemon — stub-executed t22 is the proof surface per chunk"],
+          "open_questions": "#13359: --cache-to rides inside buildx build, a failed registry cache push fails the step under set -e (no silencer, per chunk Notes); docker-driver registry exporter on live dockerd UNVERIFIED — first live fan/PR CI is the go/no-go (coord/owner leg)",
+          "next_suggested": "coord commits, review-chunk C02; first live build-release fan verifies cache push"
+        },
+        {
+          "role": "review-chunk",
+          "session": "ses_d594b3cd0ffeqzDBlRMgVWn5wt",
+          "verdict": "APPROVED",
+          "note": "all six ACs met; D5/D6/D7/D9 honored; #13359 accepted-with-risk per C02 Notes' single-sanctioned-silencer shape, flagged for final report; commit b41a7996b",
+          "commit": "b41a7996b"
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "review_session": "ses_d595acd51ffeoPlbgV3HcvpQ6U",
+      "commit": "96f283da1",
+      "dev_session": "ses_d595e1990ffe3GeEwcluf5DCxm",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C03",
+          "files_changed": ["charts/forgejo-runner/values.yaml"],
+          "commands_run": ["yaml parse => pass", "helm lint+template (dep-built) => pass (30Gi VCT, 20GB gc, zero docuum, dind cpu 4/mem 4Gi, runner cpu 2 unchanged)", "debug-arm render mirror => pass", "grep docuum charts/forgejo-runner => no hits", "dev-forgejo-runner.sh => 50 ok then pre-existing t9 stop (t2 PASS incl. C01 legs; t22 proven directly)", "gpu-forgejo-runner.sh => pass 27 ok (g2/g7 all classes)", "npx aislop ci --changes => pass"],
+          "deviations": "one comment-only fix beyond task list: securityContext VCT-total prose 12->32 GiB to stay truthful",
+          "friction": ["helm template needs dep-built copy (suites' convention)", "dev suite fail-fast stops at pre-existing t9 before t22 — proven directly both debug arms"],
+          "open_questions": "none — PVC expansion + dockerd restart are owner legs, not claimed",
+          "next_suggested": "coord commits values.yaml, launches C02"
+        },
+        {
+          "role": "review-chunk",
+          "session": "ses_d595acd51ffeoPlbgV3HcvpQ6U",
+          "verdict": "APPROVED",
+          "note": "all ACs met, D3/D4/D8 honored; exemption-copy run proved every t9-masked leg green (69 ok); t22 standalone green; commit 96f283da1",
+          "commit": "96f283da1"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "review_full": {
+    "session": "ses_d5945d030ffe3KEZuqBu3u0uoi",
+    "verdict": "APPROVED",
+    "note": "whole diff 0b8c5a099..HEAD reviewed; all ACs hold; cross-chunk invariants check out (timeout pair together, docuum gone w/ MTU guard intact, cache flags release-only, out-of-scope untouched); only FRICTION-documented pre-existing roster reds; #13359 live verification is a first-live-fan leg (D11), not a blocker",
+    "at": "2026-12-23T23:35:00-07:00"
+  }
+}
