@@ -134,3 +134,27 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   after merge — owner legs (plan "Owner legs"), not code.
 - Any `build-pr` cache or timeout work — owner-frozen lane; a
   separate ruling would be needed.
+- 2026-12-25 dev (post-merge debug follow-up, owner-requested): the
+  post-merge release-lane failure (run 3598, all five release cells
+  red) is fixed on the ticket branch with a sanctioned deviation from
+  the test-read-only chunk law — no live test session exists to route
+  a repair through, and the suites needed NO amendment (nothing pins
+  the removed builder-management line; t1/t6/t8/t19/t22/t29/t31 all
+  green after the edit). Root causes, both from the job log: (1) the
+  `docker buildx create --use --driver docker --name release-cache ||
+  docker buildx use release-cache` line AD-486 C02 added — the docker
+  driver refuses additional named instances, the fallback then dies on
+  the never-created instance, killing the step under set -e; dropped
+  entirely (a bare `docker buildx build` rides the default docker
+  driver builder, whose registry --cache-to export is proven working
+  on this dind by the green upstream run 3575). (2) the
+  `PUSH_CONTAINER_FREE_FILE: parameter null or not set` line is
+  pre-existing NOISE, not the killer: the build step's env block never
+  declared the variable (only the belt step does), and a failed ${VAR:?}
+  inside a command substitution does not trip set -e — the same line
+  printed on the green run 3575 too; the union-max loop silently read
+  nothing. Declared in the build-step env so the free-N union actually
+  runs. Alternatives rejected: a named non-docker builder (would need
+  --load plumbing and a builder instance per pod), keeping the line
+  with a guard (a docker-driver named instance is unexpressible at any
+  buildx version).

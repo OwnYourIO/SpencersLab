@@ -490,6 +490,10 @@ jobs:
           CELL: ${{ matrix.container }}
           CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
           PUSH_CONTAINER_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
+          # The union-max loop needs this: a missing ${VAR:?} inside the
+          # command substitution does NOT trip set -e, so without the
+          # declaration the free-N union silently reads nothing.
+          PUSH_CONTAINER_FREE_FILE: ${{ runner.temp }}/container-free.json
         run: |
           set -euo pipefail
           case "$CHANGED" in
@@ -558,10 +562,12 @@ jobs:
           inst_host=${FORGE_SERVER_URL#https://}
           inst_host=${inst_host%/}
           probe_base=$(jq -r --arg h "$inst_host" '([.[] | select(.base == $h + "/curatedforest")] | .[0] // .[0]).base' "$PUSH_CONTAINER_FLEET_FILE")
-          # Reuse the named builder on a repeat fire in the same pod; create
-          # it on the docker driver otherwise, so the build lands in the
-          # dind store the push step reads.
-          docker buildx create --use --driver docker --name release-cache || docker buildx use release-cache
+          # No builder management: the docker driver refuses a second
+          # named instance ("additional instances of driver docker cannot
+          # be created", run 3598), and the default builder IS the docker
+          # driver — its registry --cache-to/--cache-from export works
+          # (run 3575 exported the cache image on dind) and its builds
+          # land in the dind store the push step reads.
           cache_flags=()
           if [ -n "$probe_base" ] && [ "$probe_base" != "null" ]; then
             if docker manifest inspect "$probe_base/$CELL:cache" >/dev/null 2>&1; then
