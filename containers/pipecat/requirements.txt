@@ -9,7 +9,7 @@ pipecat-ai[local-smart-turn,mcp,websocket,openai]==1.19.0
 # own bounds: loguru ~=0.7.3 (0.8.0 is excluded), httpx[http2] <1,>=0.27,
 # mcp[cli] <3,>=2.1.1.
 httpx[http2]==0.29.0
-loguru==0.7.3
+loguru==0.8.0
 mcp[cli]==2.4.1
 uvicorn[standard]==0.58.0
 fastapi==0.168.4
