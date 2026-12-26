@@ -20,10 +20,23 @@
 #                    /research -> mcp-mcp-research-proxy:8000.
 #   t2[C03 AC3]      .opencode/opencode.jsonc carries dev-research with the
 #                    fleet's exact remote-entry shape.
+#                    [AD-503 C15, dated 2026-12-26: the row now carries an
+#                    explicit timeout {catalog: 60000, execution: 1800000}
+#                    — omission was proven to leave a 60.009 s cap (C11),
+#                    so the old "no timeout object" pin is re-pinned.]
 #   t3[C03 AC4]      rulesync generate --check clean (overview.md row edit +
 #                    regeneration committed together).
 #   t4[C03 AC6]      tests/renovate/dockerfile-pins.sh still green with the
 #                    new Dockerfile in its enumeration.
+#   t1[AD-503 C13]  rendered mcp-research carries the writable-/tmp
+#                    fix (TMPDIR=/tmp, tmp emptyDir volume, mcp container
+#                    volumeMount at /tmp). C14's GET / 404 is
+#                    proxy-owned (recorded finding, 2026-12-26) — no
+#                    probe assertion; the stale-ref proof is t5.
+#   t5[AD-503 C14]   stale-reference grep proof: no dev-gptr-mcp /
+#                    mcp-gptr-mcp / /gptr-mcp/mcp (or a gptr-mcp key) in
+#                    services/, .opencode/, .rulesync/, AGENTS.md,
+#                    charts/, custom-values/.
 #
 # t1 renders the hivetools chart from a /tmp COPY after `helm dependency
 # update` (its toolhive-operator deps are OCI; charts/**/charts is gitignored
@@ -149,6 +162,31 @@ else:
     targets = [s.get("targetEnvName") for s in secrets]
     if "OPENAI_API_KEY" not in targets:
         bad.append(f"secrets[] targets {targets}; none is OPENAI_API_KEY")
+# AD-503 C13 (AC1): the read-only-rootfs /tmp fix, mirroring the C10 LDR
+# entry exactly — TMPDIR env, a tmp emptyDir volume, and an mcp container
+# volumeMount at /tmp. No readOnlyRootFilesystem assertion: the LDR fix
+# relies on the operator default, and C13 mirrors it.
+if env.get("TMPDIR") != "/tmp":
+    bad.append(f"env TMPDIR={env.get('TMPDIR')!r}, want '/tmp' (AD-503 C13 AC1)")
+pts_spec = ((spec.get("podTemplateSpec") or {}).get("spec") or {})
+volumes = pts_spec.get("volumes") or []
+if not any(v.get("name") == "tmp" and "emptyDir" in v for v in volumes):
+    bad.append(f"podTemplateSpec volumes={volumes!r} carry no tmp emptyDir volume (AD-503 C13 AC1)")
+mcp_c = next((c for c in (pts_spec.get("containers") or []) if c.get("name") == "mcp"), None)
+if mcp_c is None:
+    bad.append("podTemplateSpec carries no mcp container (AD-503 C13 AC1)")
+else:
+    mounts = mcp_c.get("volumeMounts") or []
+    if not any(m.get("name") == "tmp" and m.get("mountPath") == "/tmp" for m in mounts):
+        bad.append(f"mcp container volumeMounts={mounts!r} carry no tmp mount at /tmp (AD-503 C13 AC1)")
+# AD-503 C14 (AC2, re-scoped 2026-12-26): no probe assertion here.
+# The live pod-spec readback (dev handoff, 2026-12-26) shows
+# mcp-research-0 carries no liveness/readiness/startup probes, and
+# every GET / 404 comes from the proxy pod IP — proxyrunner polling
+# the backend root, not a kubelet probe. The MCPServer CRD has no
+# health-check knob, so a podTemplateSpec probe would not stop the
+# 404s; /health exists upstream but is not a GET / fix. The stale-ref
+# grep proof (t5) is C14's remaining repo-side contract.
 ingress = [d for d in docs if d.get("kind") == "Ingress"
            and "mcp" in d["metadata"]["name"]]
 found_path = False
@@ -165,7 +203,8 @@ if not found_path:
     bad.append("no ingress path /research rendered")
 if bad:
     sys.exit("FAIL: t1: " + "; ".join(bad))
-print("ok: t1: MCPServer mcp-research renders with image/transport/port/env/secrets + ingress path (C03 AC1+AC2)")
+print("ok: t1: MCPServer mcp-research renders with image/transport/port/env/secrets + ingress path "
+      "and the C13 tmp fix (C03 AC1+AC2; AD-503 C13 AC1)")
 PY
       checks=$((checks + 1))
     fi
@@ -178,8 +217,11 @@ if want t2; then
     || fail "t2: $OC_CFG carries no dev-research entry"
   grep -q 'https://mcp.dev.scifi.farm/research/mcp' "$OC_CFG" \
     || fail "t2: dev-research does not point at https://mcp.dev.scifi.farm/research/mcp"
-  # Fleet remote-entry shape: type remote + disabled:false, and NO timeout
-  # object — execution inherits OpenCode's 12 h default (grep the block).
+  # Fleet remote-entry shape: type remote + disabled:false, plus the
+  # AD-503 C15 explicit timeout object. Omission was proven to leave a
+  # 60.009 s cap (C11), so the old "no timeout object" pin is re-pinned
+  # to catalog 60000 / execution 1800000 (30 min, above LDR's worst
+  # case and the measured 3.4 min detailed_research).
   python3 - "$OC_CFG" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
@@ -201,9 +243,14 @@ else:
 for frag in ('"type": "remote"', '"disabled": false'):
     if frag not in block:
         sys.exit(f"FAIL: t2: dev-research entry lacks {frag} (fleet remote-entry shape)")
-if '"timeout"' in block:
-    sys.exit("FAIL: t2: dev-research must NOT pin a timeout object - execution inherits OpenCode's 12 h default so deep_research can outlive the 60 s fleet pair")
-print("ok: t2: dev-research carries the fleet's exact remote-entry shape (C03 AC3)")
+for frag in ('"timeout"', '"catalog": 60000', '"execution": 1800000'):
+    if frag not in block:
+        sys.exit(f"FAIL: t2: dev-research entry lacks {frag} (AD-503 C15 AC1: "
+                 "explicit raised execution; omission leaves a 60.009 s cap)")
+for banned in ('"oauth"', '"headers"'):
+    if banned in block:
+        sys.exit(f"FAIL: t2: dev-research must NOT carry {banned} — the key rides server-side")
+print("ok: t2: dev-research carries the fleet shape + the C15 timeout object (C03 AC3; AD-503 C15 AC1)")
 PY
   checks=$((checks + 1))
 fi
@@ -246,6 +293,43 @@ if want t4; then
     fi
     ok "t4: dockerfile-pins.sh adds no failure beyond baseline (C03 AC6)"
   fi
+fi
+
+# --- t5: no stale dev-gptr-mcp reference survives the C06 rename ----------
+# AD-503 C14 AC1: dev-gptr-mcp / mcp-gptr-mcp / the /gptr-mcp/mcp URL
+# (and a bare gptr-mcp key) appear only in containers/gptr-mcp/,
+# renovate.json, test file names/history, and the historical plan
+# folders — this scope (services/, .opencode/, .rulesync/, AGENTS.md,
+# charts/, custom-values/) must carry none. The sanctioned container
+# path containers/gptr-mcp (a directory mention, not a server name)
+# is deliberately not matched.
+if want t5; then
+  python3 - <<'PY'
+import re, sys
+from pathlib import Path
+pat = re.compile(r'(?:dev-gptr-mcp|mcp-gptr-mcp|/gptr-mcp/mcp|/gptr-mcp["\'])|^\s*gptr-mcp\s*:')
+hits = []
+for base in ("services", ".opencode", ".rulesync", "charts", "custom-values"):
+    for p in sorted(Path(base).rglob("*")):
+        if not p.is_file():
+            continue
+        try:
+            lines = p.read_text(errors="ignore").splitlines()
+        except Exception:
+            continue
+        for i, ln in enumerate(lines, 1):
+            if pat.search(ln):
+                hits.append(f"{p}:{i}: {ln.strip()}")
+for i, ln in enumerate(Path("AGENTS.md").read_text().splitlines(), 1):
+    if pat.search(ln):
+        hits.append(f"AGENTS.md:{i}: {ln.strip()}")
+if hits:
+    sys.exit("FAIL: t5: stale dev-gptr-mcp reference(s) survive the C06 rename (AD-503 C14 AC1):\n"
+             + "\n".join(hits))
+print("ok: t5: no dev-gptr-mcp / mcp-gptr-mcp / /gptr-mcp/mcp reference in services/, "
+      ".opencode/, .rulesync/, AGENTS.md, charts/, custom-values/ (AD-503 C14 AC1)")
+PY
+  checks=$((checks + 1))
 fi
 
 [ "$checks" -gt 0 ] || { echo "fail: no checks ran"; exit 2; }

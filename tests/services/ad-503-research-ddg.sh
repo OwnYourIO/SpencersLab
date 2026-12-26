@@ -12,8 +12,14 @@
 #                names within either server.
 #   t2[C07 AC1]  .opencode/opencode.jsonc carries dev-research and
 #                dev-research-ddg, each with the fleet's exact
-#                remote-entry shape (remote/disabled:false, no
-#                timeout/oauth/headers).
+#                remote-entry shape (remote/disabled:false).
+#                [AD-503 C15, dated 2026-12-26: both rows now carry an
+#                explicit timeout {catalog: 60000, execution: 1800000}
+#                — omission was proven to leave a 60.009 s cap (C11).]
+#   t1[AD-503 C13]  both rendered servers carry the writable-/tmp
+#                fix (TMPDIR=/tmp, tmp emptyDir volume, mcp container
+#                volumeMount at /tmp). C14's GET / 404 is proxy-owned
+#                (recorded finding, 2026-12-26) — no probe assertion.
 #
 # The render follows ad-388-gptr-mcp.sh t1's fixture lift (the dev
 # hivetools slice lifted the way production lifts it); registry-
@@ -134,6 +140,32 @@ for name, spec in servers.items():
     secrets = spec.get("secrets") or []
     if "OPENAI_API_KEY" not in [s.get("targetEnvName") for s in secrets]:
         bad.append(f"{name} secrets[] targets {[s.get('targetEnvName') for s in secrets]}, want the OPENAI_API_KEY seat")
+    # AD-503 C13 (AC1): the read-only-rootfs /tmp fix, mirroring the C10
+    # LDR entry exactly — TMPDIR env, a tmp emptyDir volume, and an mcp
+    # container volumeMount at /tmp.
+    if env.get("TMPDIR") != "/tmp":
+        bad.append(f"{name} env TMPDIR={env.get('TMPDIR')!r}, want '/tmp' (AD-503 C13 AC1)")
+    pts_spec = ((spec.get("podTemplateSpec") or {}).get("spec") or {})
+    volumes = pts_spec.get("volumes") or []
+    if not any(v.get("name") == "tmp" and "emptyDir" in v for v in volumes):
+        bad.append(f"{name} podTemplateSpec volumes={volumes!r} carry no tmp emptyDir volume (AD-503 C13 AC1)")
+    mcp_c = next((c for c in (pts_spec.get("containers") or []) if c.get("name") == "mcp"), None)
+    if mcp_c is None:
+        bad.append(f"{name} podTemplateSpec carries no mcp container (AD-503 C13 AC1)")
+    else:
+        mounts = mcp_c.get("volumeMounts") or []
+        if not any(m.get("name") == "tmp" and m.get("mountPath") == "/tmp" for m in mounts):
+            bad.append(f"{name} mcp container volumeMounts={mounts!r} carry no tmp mount at /tmp (AD-503 C13 AC1)")
+        # AD-503 C14 (AC2, re-scoped 2026-12-26): no probe assertion
+        # here. The live pod-spec readback (dev handoff, 2026-12-26)
+        # shows mcp-research-0 / mcp-research-ddg-0 carry no
+        # liveness/readiness/startup probes, and every GET / 404 comes
+        # from the proxy pod IP — proxyrunner polling the backend
+        # root, not a kubelet probe. The MCPServer CRD has no
+        # health-check knob, so a podTemplateSpec probe would not
+        # stop the 404s; /health exists upstream but is not a GET /
+        # fix. The stale-ref grep proof (ad-388-gptr-mcp.sh t5) is
+        # C14's remaining repo-side contract.
 
 searx_env = {e["name"]: e.get("value") for e in servers["mcp-research"].get("env", [])}
 ddg_env = {e["name"]: e.get("value") for e in servers["mcp-research-ddg"].get("env", [])}
@@ -162,7 +194,8 @@ for path, want_backend in (("/research", "mcp-mcp-research-proxy"),
 if bad:
     sys.exit("FAIL: t1: " + "; ".join(bad))
 print("ok: t1: mcp-research + mcp-research-ddg render with the C05 tuned env, "
-      "RETRIEVER duckduckgo, no SEARX_URL, ingress /research + /research-ddg (C07 AC1)")
+      "RETRIEVER duckduckgo, no SEARX_URL, ingress /research + /research-ddg, "
+      "and the C13 tmp fix (C07 AC1; AD-503 C13 AC1)")
 PY
       checks=$((checks + 1))
     fi
@@ -196,11 +229,17 @@ for key, url in (("dev-research", "https://mcp.dev.scifi.farm/research/mcp"),
     for frag in ('"type": "remote"', '"disabled": false'):
         if frag not in block:
             sys.exit(f"FAIL: t2: {key} entry lacks {frag} (fleet remote-entry shape)")
-    for banned in ('"timeout"', '"oauth"', '"headers"'):
+    # AD-503 C15 (AC1): an explicit timeout object — omission was proven
+    # to leave a 60.009 s cap (C11), so the old "no timeout" pin is
+    # re-pinned to catalog 60000 / execution 1800000.
+    for frag in ('"timeout"', '"catalog": 60000', '"execution": 1800000'):
+        if frag not in block:
+            sys.exit(f"FAIL: t2: {key} entry lacks {frag} (AD-503 C15 AC1: explicit "
+                     "raised execution; omission leaves a 60.009 s cap)")
+    for banned in ('"oauth"', '"headers"'):
         if banned in block:
-            sys.exit(f"FAIL: t2: {key} must NOT carry {banned} — execution inherits the 12 h "
-                    "default and the key rides server-side (fleet shape)")
-print("ok: t2: dev-research + dev-research-ddg carry the fleet's exact remote-entry shape (C07 AC1)")
+            sys.exit(f"FAIL: t2: {key} must NOT carry {banned} — the key rides server-side (fleet shape)")
+print("ok: t2: dev-research + dev-research-ddg carry the fleet shape + the C15 timeout object (C07 AC1; AD-503 C15 AC1)")
 PY
   checks=$((checks + 1))
 fi

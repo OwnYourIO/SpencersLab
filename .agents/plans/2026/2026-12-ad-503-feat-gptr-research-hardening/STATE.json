@@ -6,10 +6,10 @@
     "session": "ses_d50d58b0dffeXh0CJ3p94v7C2x",
     "head": "a0f07500ed0062b85ddbab5325d8fc54f26d8bd7",
     "open_deploy_legs": [
-      "C09 CI build job 22101 (Forgejo run 3677) — pending at review-full read-back, re-read by step-10 deploy watcher",
-      "C08 live verification — deferred to deploy (merge PR #612 + ArgoCD resync + pod restart)",
-      "C11 live verification — deferred to deploy (same, plus C09 build green)",
-      "C03 AC4 Quick live receipt — deferred to deploy (post-resync)"
+      "C09 CI build job 22101 (Forgejo run 3677) \u2014 pending at review-full read-back, re-read by step-10 deploy watcher",
+      "C08 live verification \u2014 deferred to deploy (merge PR #612 + ArgoCD resync + pod restart)",
+      "C11 live verification \u2014 deferred to deploy (same, plus C09 build green)",
+      "C03 AC4 Quick live receipt \u2014 deferred to deploy (post-resync)"
     ]
   },
   "coord_session": "ses_d51e0d929ffe9Q1zE1o24IgBnX",
@@ -21,12 +21,12 @@
       "branch": "ad-503-feat-gptr-research-hardening",
       "opened_by": "agent-test",
       "head_sha": "2f7f9b9ea",
-      "ci": "quality-gate + drift + gptr-mcp green on 2f7f9b9ea; LDR build job 22111 still running at watcher hand-back (not green, not red) — depth NOT VERIFIED",
+      "ci": "quality-gate + drift + gptr-mcp green on 2f7f9b9ea; LDR build job 22111 still running at watcher hand-back (not green, not red) \u2014 depth NOT VERIFIED",
       "watcher": "ses_d50cff311ffej4PrVX4YqeZyZN"
     }
   ],
-  "current_wave": 1,
-  "updated_at": "2026-12-25T11:58:30-07:00",
+  "current_wave": 5,
+  "updated_at": "2026-12-26T12:55:59-07:00",
   "kickoff": {
     "slug": "ad-503-feat-gptr-research-hardening",
     "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-503-feat-gptr-research-hardening",
@@ -80,14 +80,16 @@
           "session": "ses_d515d673effezlAOmjlydFJiHX",
           "status": "DONE",
           "commit": "dd58a5018832c6aec673c968277ad7661b66f5ff",
-          "files_changed": ["containers/gptr-mcp/Dockerfile"],
-          "summary": "git v3.8.1 ARG pin ece1e756…, explicit ddgs; g1–g8 pass, g9 C04 expected-red"
+          "files_changed": [
+            "containers/gptr-mcp/Dockerfile"
+          ],
+          "summary": "git v3.8.1 ARG pin ece1e756\u2026, explicit ddgs; g1\u2013g8 pass, g9 C04 expected-red"
         },
         {
           "agent": "agent-review",
           "session": "ses_d515121d5ffe4JRkLGIg3OUd8A",
           "status": "APPROVED",
-          "summary": "Re-review at head 6aec9937c after test re-pin; AC1–AC4 met"
+          "summary": "Re-review at head 6aec9937c after test re-pin; AC1\u2013AC4 met"
         },
         {
           "agent": "agent-test",
@@ -111,7 +113,9 @@
           "session": "ses_d514ec9b0ffe7wNBiwyNvzf1EF",
           "status": "DONE",
           "commit": "e73580a4ce15b5824ba9dd5e10bdf98b73450765",
-          "files_changed": ["charts/searxng/templates/secret-searxng.yaml"],
+          "files_changed": [
+            "charts/searxng/templates/secret-searxng.yaml"
+          ],
           "summary": "4 piracy + 3 dictionary-utility disables, hackernews enable; parity test pass; live after-state deferred to C08"
         },
         {
@@ -136,7 +140,9 @@
           "session": "ses_d5149d775ffeQcGg9hgn0PNiKS",
           "status": "DONE",
           "commit": "ff4d476cdcf8994c715460b5da507f4081f8c2ae",
-          "files_changed": ["charts/litellm/values.yaml"],
+          "files_changed": [
+            "charts/litellm/values.yaml"
+          ],
           "summary": "Quick row: swift-tp1 clone, reasoning_effort none, internal-only; AC4 live receipt deferred to deploy leg"
         },
         {
@@ -144,6 +150,12 @@
           "session": "ses_d5142e101ffeccX4g3FSI5wQac",
           "status": "APPROVED",
           "summary": "Re-review at f2804ba04; litellm suite 117 passed; AC4 open"
+        },
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4c1ad4b1ffeupBV3Yr9UYoG2D",
+          "status": "DONE",
+          "summary": "AC4 live receipt PROVED post-merge: Quick omitted reasoning_tokens=0 (Small 87), explicit high on Quick=87, /v1/responses omitted=0, no reasoning item"
         }
       ]
     },
@@ -163,7 +175,11 @@
           "session": "ses_d51365bf3fferMEyR7nzxHOPj2",
           "status": "DONE",
           "commit": "0a06a0a579964f8fe689bd12bbacd3c802472196",
-          "files_changed": ["containers/gptr-mcp/Dockerfile", "containers/gptr-mcp/server.patch", "containers/gptr-mcp/patch-deep-research.py"],
+          "files_changed": [
+            "containers/gptr-mcp/Dockerfile",
+            "containers/gptr-mcp/server.patch",
+            "containers/gptr-mcp/patch-deep-research.py"
+          ],
           "summary": "Overlay: research_observer + report_type=deep; nested-observer forward justified; gptr-mcp.sh 10/10 pass"
         },
         {
@@ -191,7 +207,9 @@
           "session": "ses_d512d11f3ffeQpKCmy83xzN9Hc",
           "status": "DONE",
           "commit": "184099b6cc7cfeb02b6e0113a8a4f469b4f346a1",
-          "files_changed": ["services/dev/prod/values.yaml"],
+          "files_changed": [
+            "services/dev/prod/values.yaml"
+          ],
           "summary": "16 env tuples byte-exact incl. DEEP_RESEARCH_CONCURRENCY; suites red only on C06 rename"
         },
         {
@@ -218,7 +236,20 @@
           "session": "ses_d511c1fc2ffeCLYpaq6nj26llE",
           "status": "DONE",
           "commit": "d1cf4d740b1556e9b79cafd969ec0d7e44a3c695",
-          "files_changed": ["services/dev/prod/values.yaml", ".opencode/opencode.jsonc", ".rulesync/subagents/agent-board.md", ".rulesync/subagents/agent-research.md", ".rulesync/skills/boards-intake/SKILL.md", ".rulesync/skills/agents-sync/references/permissions.md", ".rulesync/rules/overview.md", ".opencode/agents/agent-board.md", ".opencode/agents/agent-research.md", ".opencode/skills/boards-intake/SKILL.md", ".opencode/skills/agents-sync/references/permissions.md", "AGENTS.md"],
+          "files_changed": [
+            "services/dev/prod/values.yaml",
+            ".opencode/opencode.jsonc",
+            ".rulesync/subagents/agent-board.md",
+            ".rulesync/subagents/agent-research.md",
+            ".rulesync/skills/boards-intake/SKILL.md",
+            ".rulesync/skills/agents-sync/references/permissions.md",
+            ".rulesync/rules/overview.md",
+            ".opencode/agents/agent-board.md",
+            ".opencode/agents/agent-research.md",
+            ".opencode/skills/boards-intake/SKILL.md",
+            ".opencode/skills/agents-sync/references/permissions.md",
+            "AGENTS.md"
+          ],
           "summary": "Server+client rename, env byte-identical, image/container unchanged; all suites green"
         },
         {
@@ -247,7 +278,10 @@
           "session": "ses_d510aee8fffepFQs5uXJJXs6qE",
           "status": "DONE",
           "commit": "d9abf7ff54c1ebd4a6cd7e40975a44cfb2af52b1",
-          "files_changed": ["services/dev/prod/values.yaml", ".opencode/opencode.jsonc"],
+          "files_changed": [
+            "services/dev/prod/values.yaml",
+            ".opencode/opencode.jsonc"
+          ],
           "summary": "research-ddg: research env minus SEARX_URL, RETRIEVER=duckduckgo; t11 green; AC3 live proof deferred to C08"
         },
         {
@@ -259,7 +293,7 @@
       ]
     },
     "C08": {
-      "status": "blocked",
+      "status": "done",
       "wave": 4,
       "depends_on": [
         "C02",
@@ -267,16 +301,22 @@
         "C05",
         "C07"
       ],
-      "dev_rounds": 1,
+      "dev_rounds": 2,
       "review_rounds": 0,
-      "last_verdict": "DEFERRED-TO-DEPLOY",
-      "dev_session": "ses_d51018f3affemx7Rn0WvEnNOH3",
+      "last_verdict": "DONE (live)",
+      "dev_session": "ses_d4c558766ffeGQLcY070XQZWkR",
       "handoffs": [
         {
           "agent": "agent-dev",
           "session": "ses_d51018f3affemx7Rn0WvEnNOH3",
           "status": "BLOCKED",
-          "summary": "All live legs deferred: PR #612 unmerged, live mcp-research/ddg 404, origin/main has no C01/C02/C04/C05 changes; repo suites green. Re-run after merge + ArgoCD resync + pod restart"
+          "summary": "Pre-merge attempt: all live legs deferred (PR #612 unmerged, live 404s)"
+        },
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4c558766ffeGQLcY070XQZWkR",
+          "status": "DONE",
+          "summary": "Post-merge live proof: SearXNG 81/180, 7 disables + hackernews on, dict hits 0/5; dev-research scraped 619/619, context 110,768 chars; dev-research-ddg scraped 289/289, context 136,322 chars; pod logs corroborate"
         }
       ]
     },
@@ -294,14 +334,16 @@
           "session": "ses_d513ffd23ffeHBB0uXeuyed7vd",
           "status": "DONE",
           "commit": "5c201b590dcf8264bd8b75db5de71b3ff133d237",
-          "files_changed": ["containers/local-deep-research-mcp/Dockerfile"],
-          "summary": "Thin FROM upstream 2.1.1 + [mcp]; UID 65532 build-time proof; l1–l5 pass; CI build proof owed on push"
+          "files_changed": [
+            "containers/local-deep-research-mcp/Dockerfile"
+          ],
+          "summary": "Thin FROM upstream 2.1.1 + [mcp]; UID 65532 build-time proof; l1\u2013l5 pass; CI build proof owed on push"
         },
         {
           "agent": "agent-review",
           "session": "ses_d51398262ffeGtnKD1h0Wpu49l",
           "status": "APPROVED",
-          "summary": "AC1–AC3 met; CI build-containers proof still owed"
+          "summary": "AC1\u2013AC3 met; CI build-containers proof still owed"
         }
       ]
     },
@@ -321,14 +363,17 @@
           "session": "ses_d51242e00ffeCUXo2ND9Tt3ETp",
           "status": "DONE",
           "commit": "b746b8b40303104a3d63bbb788da8e4a87c70828",
-          "files_changed": ["services/dev/prod/values.yaml", ".opencode/opencode.jsonc"],
+          "files_changed": [
+            "services/dev/prod/values.yaml",
+            ".opencode/opencode.jsonc"
+          ],
           "summary": "hivetools stdio entry + dev client; UID 65532 fsGroup /data; live smoke deferred to C11"
         },
         {
           "agent": "agent-review",
           "session": "ses_d51200913ffeftkzVZV6WDPXrc",
           "status": "APPROVED",
-          "summary": "AC1–AC3 met; t11 red is pending C06/C07 only"
+          "summary": "AC1\u2013AC3 met; t11 red is pending C06/C07 only"
         },
         {
           "agent": "agent-dev",
@@ -346,26 +391,132 @@
       ]
     },
     "C11": {
-      "status": "blocked",
+      "status": "done",
       "wave": 4,
       "depends_on": [
         "C10"
       ],
-      "dev_rounds": 1,
+      "dev_rounds": 2,
       "review_rounds": 0,
-      "last_verdict": "DEFERRED-TO-DEPLOY",
-      "dev_session": "ses_d50eb3149ffexfCQcODU5TJzFj",
+      "last_verdict": "DONE (live, legs 1\u20135; leg 6 auth-gated)",
+      "dev_session": "ses_d4c25d529ffewyu3nIPuRIPEEn",
       "handoffs": [
         {
           "agent": "agent-dev",
           "session": "ses_d50eb3149ffexfCQcODU5TJzFj",
           "status": "BLOCKED",
-          "summary": "All live legs deferred: LDR client not deployed (main-only ArgoCD), namespace empty, /v1/embeddings 401-gated; repo tests pass. Re-run after merge + resync"
+          "summary": "Pre-merge attempt: all live legs deferred"
+        },
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4c25d529ffewyu3nIPuRIPEEn",
+          "status": "DONE",
+          "summary": "Post-merge live proof: 8 tools, searxng engine, openai_endpoint/Medium, search 10.4s; detailed_research langgraph-agent success (242 sources, ~3.4 min server-side, proved via pod logs after 60s client timeout); quick_research success; /v1/embeddings 401-gated (credentialed probe owed)"
+        }
+      ]
+    },
+    "C12": {
+      "status": "done",
+      "wave": 6,
+      "depends_on": [
+        "C13",
+        "C14"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d4bc0a0ddffeyUKCSx3UOO0xoB",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4bc0a0ddffeyUKCSx3UOO0xoB",
+          "status": "DONE",
+          "commit": "907562bc5815a714aefb83df6cf5df36cfe01643",
+          "summary": "research-swift = post-C13 research entry, SMART_LLM=openai:Small only; client mirrors dev-research with C15 timeout; AC3 live proof deferred per owner STOP"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d4bbbfa09ffe6WXEsGoFoiwI7j",
+          "status": "APPROVED",
+          "summary": "AC met; YAML diff research vs research-swift byte-equal except SMART_LLM"
+        }
+      ]
+    },
+    "C13": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d4c069b5affef5FcgcZ0XDJN22",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4c069b5affef5FcgcZ0XDJN22",
+          "status": "DONE",
+          "commit": "3efab4e4bf2d832adb39d0f6d88f5e89aecb4fe5",
+          "summary": "readOnlyRootFilesystem readback confirmed operator-injected; tmp emptyDir + TMPDIR on research/research-ddg; C14 probes pending"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d4c0223ceffefT60tiGyiEK7j1",
+          "status": "APPROVED",
+          "summary": "C13 assertions pass; only C14 probe assertions red"
+        }
+      ]
+    },
+    "C14": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "last_verdict": "DONE (proxy-owned finding; grep-proof green)",
+      "dev_session": "ses_d4bfe48e6ffe0Ykb3jgHhfTzQn",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4bfe48e6ffe0Ykb3jgHhfTzQn",
+          "status": "NEEDS_INFO",
+          "summary": "Readback: GET / 404 is proxyrunner polling backend root (proxy pod IP), no CRD/entry knob; /health exists upstream but kubelet probes would not stop it; stale-ref grep: no live hits"
+        },
+        {
+          "agent": "agent-test",
+          "session": "ses_d516ccd4fffe2J5AqUaBHnhWhs",
+          "status": "DONE",
+          "commit": "770ef09662e87c9c9ddb587ff86bcf28b0ed07ca",
+          "summary": "Re-scoped probe assertions out of ad-388 t1 / ad-503-research-ddg t1 (proxy-owned finding recorded); t1 + t5 green"
+        }
+      ]
+    },
+    "C15": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d4bf71ce7ffe7zE3pcaHYeMuVi",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4bf71ce7ffe7zE3pcaHYeMuVi",
+          "status": "DONE",
+          "commit": "49325bd18ad5a9cf940db2f5f07f40b8040c79d4",
+          "summary": "timeout {catalog: 60000, execution: 1800000} on dev-research, dev-research-ddg, dev-local-deep-research; no unbounded sentinel exists; AC3 live proof deferred per owner STOP"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d4bc464d7fferdu4sY4PUhHRqG",
+          "status": "APPROVED",
+          "summary": "AC1+AC2 met; AC3 deferred post-deploy"
         }
       ]
     }
   },
   "blocked": [],
   "deferred": [],
-  "approval_note": "USER-APPROVED 2026-12-25 in the batched round (owner answers Q1-Q8, all first-option except Q5 SearXNG dictionary-utility disables). Planning-stop basis: LARGE (4+ containers/charts/services: 2 containers, 2 charts, 3 hivetools services); Deployment HITL stop by default."
+  "approval_note": "USER-APPROVED 2026-12-25 in the batched round (owner answers Q1-Q8, all first-option except Q5 SearXNG dictionary-utility disables). Planning-stop basis: LARGE (4+ containers/charts/services: 2 containers, 2 charts, 3 hivetools services); Deployment HITL stop by default.",
+  "followup_note": "Post-merge follow-up chunks C12-C15 appended 2026-12-26 (owner direction; landing head d78a391ae, PR #622 merge b004d8d50). Wave 5: C13/C14/C15; wave 6: C12. C01-C11 unchanged (done)."
 }

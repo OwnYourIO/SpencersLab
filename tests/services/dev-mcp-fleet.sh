@@ -933,7 +933,10 @@ try:
                    # mcp-local-deep-research. The pre-AD-503 set was
                    # already stale (it omitted mcp-gptr-mcp); this is the
                    # first exact set that includes the research fleet.
-                   'mcp-research', 'mcp-research-ddg', 'mcp-local-deep-research'])
+                   # AD-503 C12, dated 2026-12-26: the swift sibling
+                   # mcp-research-swift joins (SMART_LLM=Small).
+                   'mcp-research', 'mcp-research-ddg', 'mcp-research-swift',
+                   'mcp-local-deep-research'])
     # Exact set, not just presence of the two defaults: a whole-map `mcp:`
     # replace (instead of the Helm deep-merge) would drop the gates, and an
     # accidental extra key would mean the dev block escaped its intended size.
@@ -942,7 +945,7 @@ try:
     # fourth tier still has to be a decision rather than a slip.
     if names != want:
         bad(f't11: MCPServer set is {names}, expected exactly {want} — the chart-default kubernetes-readonly/admin entries must survive the dev hivetools.mcp merge (C03 AC5)')
-    print('ok: t11: mcp-kubernetes-readonly + mcp-kubernetes-admin render alongside the eight dev servers (exact 10-server set, C03 AC5 + cf-251 C02 + AD-503 C06/C07/C10)')
+    print('ok: t11: mcp-kubernetes-readonly + mcp-kubernetes-admin render alongside the nine dev servers (exact 11-server set, C03 AC5 + cf-251 C02 + AD-503 C06/C07/C10/C12)')
     with open(count_file, 'w') as f:
         f.write('1')
 except SystemExit:

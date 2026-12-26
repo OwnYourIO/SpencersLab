@@ -91,7 +91,11 @@
       "dev-research": {
         "type": "remote",
         "url": "https://mcp.dev.scifi.farm/research/mcp",
-        "disabled": false
+        "disabled": false,
+        "timeout": {
+          "catalog": 60000,
+          "execution": 1800000
+        }
       },
       // Second gptr instance on the DuckDuckGo retriever (AD-503 C07) —
       // same credential-free shape as dev-research above: the key rides
@@ -99,7 +103,23 @@
       "dev-research-ddg": {
         "type": "remote",
         "url": "https://mcp.dev.scifi.farm/research-ddg/mcp",
-        "disabled": false
+        "disabled": false,
+        "timeout": {
+          "catalog": 60000,
+          "execution": 1800000
+        }
+      },
+      // Third gptr instance with SMART_LLM on Small (AD-503 C12) — same
+      // credential-free shape as dev-research above: the key rides the
+      // server side, so no oauth/headers keys here either.
+      "dev-research-swift": {
+        "type": "remote",
+        "url": "https://mcp.dev.scifi.farm/research-swift/mcp",
+        "disabled": false,
+        "timeout": {
+          "catalog": 60000,
+          "execution": 1800000
+        }
       },
       // LearningCircuit/local-deep-research MCP server (AD-503 C10) — the
       // key rides the server side (hivetools secrets[]), so this entry
@@ -107,7 +127,11 @@
       "dev-local-deep-research": {
         "type": "remote",
         "url": "https://mcp.dev.scifi.farm/local-deep-research/mcp",
-        "disabled": false
+        "disabled": false,
+        "timeout": {
+          "catalog": 60000,
+          "execution": 1800000
+        }
       },
       // Actual Budget (wuulf) MCP, both tiers (cf-156) — project-scoped by
       // owner ruling: budget access exists only for this project's sessions,

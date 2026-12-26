@@ -38,12 +38,18 @@ Every chunk names its own commands; the plan-wide gates are:
 | C07 | Second instance `dev-research-ddg` (`RETRIEVER=duckduckgo`) | M | 3 | [C01, C05, C06] | Copies the C05 env shape and C06 naming; needs the C01 `ddgs` proof |
 | C08 | Verification: full-page scraping, scrape counts, SearXNG before/after | M | 4 | [C02, C04, C05, C07] | Live evidence requires the deployed pin, wrapper, env, pruned SearXNG and both instances |
 | C11 | LDR live verification (`detailed_research` through the proxy) | S | 4 | [C10] | Needs the deployed C10 entry; records strategy/tier actually used |
+| C13 | gptr `/tmp` fix (`research` + `research-ddg`: tmp emptyDir + `TMPDIR`) | S | 5 | [] | Post-merge follow-up: same read-only-rootfs `/tmp` problem C10 fixed for LDR; entry-only, image needs nothing |
+| C14 | Stale `dev-gptr-mcp` reference + `GET /` 404 probe | S | 5 | [] | Post-merge follow-up: grep-proof that no live stale ref remains; ground the probe owner from the live pod spec before fixing |
+| C15 | LDR client timeout removal (60.009 s cap) | S | 5 | [] | Post-merge follow-up: omission is proven insufficient (C11); raise `execution` on the three research clients in `.opencode/opencode.jsonc` |
+| C12 | New instance `dev-research-swift` (`SMART_LLM` = Small) | S | 6 | [C13, C14] | Post-merge follow-up: copies the post-C13/C14 `research` entry, so it inherits the fixed tmp/probe shape; only `SMART_LLM` differs |
 
 ## Wave order
 1. C01, C02, C03, C09 (independent; run in id order)
 2. C04, C05, C10
 3. C06, C07
 4. C08, C11
+5. C13, C14, C15 (post-merge follow-ups, owner direction 2026-12-26; independent of each other)
+6. C12 (depends on C13/C14 — copies the fixed `research` entry)
 
 ## Risks / assumptions
 - `v3.8.1` is not on PyPI (its `pyproject.toml` still says 0.17.0): C01 must use a git install with an ARG pin, restructuring the Dockerfile's pip layer — if the git install fails smoke, fall back to proven `==0.17.0` (it already carries #1877/#1952/#2079).

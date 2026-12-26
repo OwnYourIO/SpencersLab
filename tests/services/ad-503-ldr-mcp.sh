@@ -14,10 +14,15 @@
 #                podTemplateSpec (UID 65532 proven or ldruser 1000 —
 #                C09's verdict), plus ingress /local-deep-research.
 #   t2[C10 AC2]  .opencode/opencode.jsonc carries
-#                dev-local-deep-research mirroring the dev-gptr-mcp
-#                fleet shape: remote, disabled:false, no headers, no
-#                timeout; oauth only as an explicit `false` if the
-#                smoke recorded a sticky needs_auth badge.
+#                dev-local-deep-research mirroring the dev-research
+#                fleet shape: remote, disabled:false, no headers;
+#                oauth only as an explicit `false` if the smoke
+#                recorded a sticky needs_auth badge.
+#                [AD-503 C15, dated 2026-12-26: the row now carries an
+#                explicit timeout {catalog: 60000, execution: 1800000}
+#                — omission was proven to kill calls at 60.009 s while
+#                the server completed orphaned (C11), so the old
+#                "no timeout" pin is re-pinned.]
 #
 # The render follows ad-388-gptr-mcp.sh t1's fixture lift; registry-
 # unreachable is skip-with-warning, per that suite.
@@ -194,14 +199,20 @@ if '"url": "https://mcp.dev.scifi.farm/local-deep-research/mcp"' not in block:
 for frag in ('"type": "remote"', '"disabled": false'):
     if frag not in block:
         sys.exit(f"FAIL: t2: dev-local-deep-research entry lacks {frag} (fleet remote-entry shape)")
-for banned in ('"timeout"', '"headers"'):
-    if banned in block:
-        sys.exit(f"FAIL: t2: dev-local-deep-research must NOT carry {banned} "
-                 "(12 h default; key rides server-side)")
+# AD-503 C15 (AC1): an explicit timeout object — omission was proven
+# to leave a 60.009 s cap (C11), so the old "no timeout" pin is
+# re-pinned to catalog 60000 / execution 1800000 (30 min, above LDR's
+# worst-case generate_report and the measured 3.4 min detailed_research).
+for frag in ('"timeout"', '"catalog": 60000', '"execution": 1800000'):
+    if frag not in block:
+        sys.exit(f"FAIL: t2: dev-local-deep-research entry lacks {frag} (AD-503 C15 AC1: "
+                 "explicit raised execution; omission leaves a 60.009 s cap)")
+if '"headers"' in block:
+    sys.exit("FAIL: t2: dev-local-deep-research must NOT carry \"headers\" — the key rides server-side")
 if '"oauth"' in block and '"oauth": false' not in block:
     sys.exit("FAIL: t2: an oauth key other than explicit false — the key rides server-side, "
              "oauth:false is only the recorded needs_auth-badge verdict")
-print("ok: t2: dev-local-deep-research carries the fleet's exact remote-entry shape (C10 AC2)")
+print("ok: t2: dev-local-deep-research carries the fleet shape + the C15 timeout object (C10 AC2; AD-503 C15 AC1)")
 PY
   checks=$((checks + 1))
 fi
