@@ -901,6 +901,11 @@ hivetools:
           value: "Medium"
         - name: LDR_SEARCH_ENGINE_WEB_SEARXNG_DEFAULT_PARAMS_INSTANCE_URL
           value: "http://dev-searxng.default.svc.cluster.local:8080"
+        # The tmp volume below is the only writable /tmp under the
+        # read-only root filesystem; point temp-file creation at it
+        # explicitly instead of relying on the default search order.
+        - name: TMPDIR
+          value: "/tmp"
       secrets:
         # Reuse the gpt-researcher-llm-key seat (single-key Secret) rather
         # than minting a new Bitwarden item: a per-caller virtual-key mint
@@ -931,9 +936,16 @@ hivetools:
                 capabilities:
                   drop:
                     - ALL
+              # The operator default leaves the root filesystem
+              # read-only, so import-time tempfile probes fail without
+              # a writable /tmp; fsGroup above re-owns both mounts.
               volumeMounts:
                 - name: data
                   mountPath: /data
+                - name: tmp
+                  mountPath: /tmp
           volumes:
             - name: data
+              emptyDir: {}
+            - name: tmp
               emptyDir: {}

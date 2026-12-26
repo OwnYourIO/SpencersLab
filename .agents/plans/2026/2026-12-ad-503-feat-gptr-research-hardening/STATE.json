@@ -329,6 +329,19 @@
           "session": "ses_d51200913ffeftkzVZV6WDPXrc",
           "status": "APPROVED",
           "summary": "AC1–AC3 met; t11 red is pending C06/C07 only"
+        },
+        {
+          "agent": "agent-dev",
+          "session": "ses_d51242e00ffeCUXo2ND9Tt3ETp",
+          "status": "DONE",
+          "commit": "ab34b4b53c1da506de5fda26f9c6e5abe6693acf",
+          "summary": "Fix round: writable /tmp emptyDir + TMPDIR=/tmp (deployed import crash: tempfile no usable temp dir on read-only rootfs); pushed, branch recreated after PR #612 merge"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d4c71c345ffeIuLeLWFYIVOlwA",
+          "status": "APPROVED",
+          "summary": "Fix diff is tmp volume only; render assertions pass; live smoke owed post-merge"
         }
       ]
     },
