@@ -121,12 +121,12 @@
           "execution": 1800000
         }
       },
-      // LearningCircuit/local-deep-research MCP server (AD-503 C10) — the
+      // researcher MCP server (LearningCircuit/local-deep-research, AD-503 C10) — the
       // key rides the server side (hivetools secrets[]), so this entry
       // carries no oauth/headers keys, like dev-research above.
-      "dev-local-deep-research": {
+      "dev-researcher": {
         "type": "remote",
-        "url": "https://mcp.dev.scifi.farm/local-deep-research/mcp",
+        "url": "https://mcp.dev.scifi.farm/researcher/mcp",
         "disabled": false,
         "timeout": {
           "catalog": 60000,

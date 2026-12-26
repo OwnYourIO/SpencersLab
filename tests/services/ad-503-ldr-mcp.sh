@@ -2,7 +2,7 @@
 # AD-503 C10 contract (LearningCircuit/local-deep-research MCP wiring),
 # from the chunk's "## Tests" section. AC trace:
 #   t1[C10 AC1]  the dev hivetools slice renders MCPServer
-#                mcp-local-deep-research with transport stdio (no
+#                mcp-researcher with transport stdio (no
 #                mcpPort — the ToolHive proxy serves 8080), the C09
 #                image on :main, the LDR_* env locks (openai_endpoint
 #                at the ai-router front, Medium tier, env-locked
@@ -12,9 +12,12 @@
 #                LDR_LLM_OPENAI_ENDPOINT_API_KEY, the gptr-mcp
 #                resources shape, and a drop-ALL non-root
 #                podTemplateSpec (UID 65532 proven or ldruser 1000 —
-#                C09's verdict), plus ingress /local-deep-research.
+#                C09's verdict), plus ingress /researcher.
+#                [AD-503 C16, dated 2026-12-26: the hivetools key
+#                local-deep-research -> researcher; the image name
+#                local-deep-research-mcp is upstream and unchanged.]
 #   t2[C10 AC2]  .opencode/opencode.jsonc carries
-#                dev-local-deep-research mirroring the dev-research
+#                dev-researcher mirroring the dev-research
 #                fleet shape: remote, disabled:false, no headers;
 #                oauth only as an explicit `false` if the smoke
 #                recorded a sticky needs_auth badge.
@@ -100,9 +103,13 @@ import os, sys, yaml
 docs = [d for d in yaml.safe_load_all(open(os.environ["HIVETOOLS_RENDER"])) if d]
 servers = [d for d in docs
            if d.get("kind") == "MCPServer"
-           and d["metadata"]["name"] == "mcp-local-deep-research"]
+           and d["metadata"]["name"] == "mcp-researcher"]
 if len(servers) != 1:
-    sys.exit(f"FAIL: t1: expected exactly one MCPServer mcp-local-deep-research; found {len(servers)}")
+    sys.exit(f"FAIL: t1: expected exactly one MCPServer mcp-researcher; found {len(servers)}")
+# AD-503 C16 AC1: the old key must not render alongside the new one.
+if any(d.get("kind") == "MCPServer" and d["metadata"]["name"] == "mcp-local-deep-research"
+       for d in docs):
+    sys.exit("FAIL: t1: MCPServer mcp-local-deep-research still renders — the C16 rename did not land")
 spec = servers[0]["spec"]
 bad = []
 if spec.get("image") != "git.spencerslab.com/curatedforest/local-deep-research-mcp:main":
@@ -153,21 +160,21 @@ found = False
 for ing in ingress:
     for rule in ing["spec"].get("rules", []):
         for p in rule.get("http", {}).get("paths", []):
-            if p.get("path") == "/local-deep-research":
+            if p.get("path") == "/researcher":
                 found = True
                 backend = p["backend"]["service"]
-                if backend.get("name") != "mcp-mcp-local-deep-research-proxy":
-                    bad.append(f"ingress /local-deep-research routes to {backend.get('name')!r}, "
-                               "want mcp-mcp-local-deep-research-proxy")
+                if backend.get("name") != "mcp-mcp-researcher-proxy":
+                    bad.append(f"ingress /researcher routes to {backend.get('name')!r}, "
+                               "want mcp-mcp-researcher-proxy")
                 if (backend.get("port") or {}).get("number") != 8080:
-                    bad.append(f"ingress /local-deep-research backend port is "
+                    bad.append(f"ingress /researcher backend port is "
                                f"{(backend.get('port') or {}).get('number')!r}, want 8080 (proxy port)")
 if not found:
-    bad.append("no ingress path /local-deep-research rendered")
+    bad.append("no ingress path /researcher rendered")
 if bad:
     sys.exit("FAIL: t1: " + "; ".join(bad))
-print("ok: t1: MCPServer mcp-local-deep-research renders stdio + LDR_* locks + "
-      "secrets seat + resources + ingress /local-deep-research (C10 AC1)")
+print("ok: t1: MCPServer mcp-researcher renders stdio + LDR_* locks + "
+      "secrets seat + resources + ingress /researcher (C10 AC1)")
 PY
       checks=$((checks + 1))
     fi
@@ -179,9 +186,12 @@ if want t2; then
   python3 - "$OC_CFG" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
-m = re.search(r'"dev-local-deep-research"\s*:\s*\{', text)
+# AD-503 C16 AC2: the old client key must not survive the rename.
+if '"dev-local-deep-research"' in text:
+    sys.exit('FAIL: t2: dev-local-deep-research still appears in .opencode/opencode.jsonc (C16 AC2)')
+m = re.search(r'"dev-researcher"\s*:\s*\{', text)
 if not m:
-    sys.exit("FAIL: t2: no dev-local-deep-research object in the mcp.servers map")
+    sys.exit("FAIL: t2: no dev-researcher object in the mcp.servers map")
 start = m.end() - 1
 depth = 0
 for i in range(start, len(text)):
@@ -193,26 +203,26 @@ for i in range(start, len(text)):
             block = text[start:i + 1]
             break
 else:
-    sys.exit("FAIL: t2: dev-local-deep-research block has unbalanced braces")
-if '"url": "https://mcp.dev.scifi.farm/local-deep-research/mcp"' not in block:
-    sys.exit("FAIL: t2: dev-local-deep-research does not point at https://mcp.dev.scifi.farm/local-deep-research/mcp")
+    sys.exit("FAIL: t2: dev-researcher block has unbalanced braces")
+if '"url": "https://mcp.dev.scifi.farm/researcher/mcp"' not in block:
+    sys.exit("FAIL: t2: dev-researcher does not point at https://mcp.dev.scifi.farm/researcher/mcp")
 for frag in ('"type": "remote"', '"disabled": false'):
     if frag not in block:
-        sys.exit(f"FAIL: t2: dev-local-deep-research entry lacks {frag} (fleet remote-entry shape)")
+        sys.exit(f"FAIL: t2: dev-researcher entry lacks {frag} (fleet remote-entry shape)")
 # AD-503 C15 (AC1): an explicit timeout object — omission was proven
 # to leave a 60.009 s cap (C11), so the old "no timeout" pin is
 # re-pinned to catalog 60000 / execution 1800000 (30 min, above LDR's
 # worst-case generate_report and the measured 3.4 min detailed_research).
 for frag in ('"timeout"', '"catalog": 60000', '"execution": 1800000'):
     if frag not in block:
-        sys.exit(f"FAIL: t2: dev-local-deep-research entry lacks {frag} (AD-503 C15 AC1: "
+        sys.exit(f"FAIL: t2: dev-researcher entry lacks {frag} (AD-503 C15 AC1: "
                  "explicit raised execution; omission leaves a 60.009 s cap)")
 if '"headers"' in block:
-    sys.exit("FAIL: t2: dev-local-deep-research must NOT carry \"headers\" — the key rides server-side")
+    sys.exit("FAIL: t2: dev-researcher must NOT carry \"headers\" — the key rides server-side")
 if '"oauth"' in block and '"oauth": false' not in block:
     sys.exit("FAIL: t2: an oauth key other than explicit false — the key rides server-side, "
              "oauth:false is only the recorded needs_auth-badge verdict")
-print("ok: t2: dev-local-deep-research carries the fleet shape + the C15 timeout object (C10 AC2; AD-503 C15 AC1)")
+print("ok: t2: dev-researcher carries the fleet shape + the C15 timeout object (C10 AC2; AD-503 C15 AC1)")
 PY
   checks=$((checks + 1))
 fi

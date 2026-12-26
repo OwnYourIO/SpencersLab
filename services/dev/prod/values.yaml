@@ -767,7 +767,7 @@ hivetools:
       podTemplateSpec:
         spec:
           # fsGroup re-owns the tmp emptyDir for UID 65532, as the
-          # local-deep-research entry does for its mounts.
+          # researcher entry does for its mounts.
           securityContext:
             fsGroup: 65532
           containers:
@@ -878,7 +878,7 @@ hivetools:
       podTemplateSpec:
         spec:
           # fsGroup re-owns the tmp emptyDir for UID 65532, as the
-          # local-deep-research entry does for its mounts.
+          # researcher entry does for its mounts.
           securityContext:
             fsGroup: 65532
           containers:
@@ -991,7 +991,7 @@ hivetools:
       podTemplateSpec:
         spec:
           # fsGroup re-owns the tmp emptyDir for UID 65532, as the
-          # local-deep-research entry does for its mounts.
+          # researcher entry does for its mounts.
           securityContext:
             fsGroup: 65532
           containers:
@@ -1015,17 +1015,17 @@ hivetools:
           volumes:
             - name: tmp
               emptyDir: {}
-    # LearningCircuit/local-deep-research MCP server (containers/local-deep-research-mcp,
+    # researcher (LearningCircuit/local-deep-research) MCP server (containers/local-deep-research-mcp,
     # C09) — stdio-only upstream, so the ToolHive proxy carries the session
     # and serves 8080; no mcpPort. :main + Always until this container's
     # first calendar build lands on merge (brand-new-container pattern).
-    local-deep-research:
+    researcher:
       enabled: true
       image: git.spencerslab.com/curatedforest/local-deep-research-mcp:main
       transport: stdio
       # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
       # oidc:
-      #   audience: local-deep-research
+      #   audience: researcher
       # Research workload: tune at smoke.
       resources:
         limits:

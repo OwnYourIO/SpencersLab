@@ -935,8 +935,11 @@ try:
                    # first exact set that includes the research fleet.
                    # AD-503 C12, dated 2026-12-26: the swift sibling
                    # mcp-research-swift joins (SMART_LLM=Small).
+                   # AD-503 C16, dated 2026-12-26: the LDR entry is
+                   # renamed mcp-local-deep-research -> mcp-researcher
+                   # (11-server set, same count).
                    'mcp-research', 'mcp-research-ddg', 'mcp-research-swift',
-                   'mcp-local-deep-research'])
+                   'mcp-researcher'])
     # Exact set, not just presence of the two defaults: a whole-map `mcp:`
     # replace (instead of the Helm deep-merge) would drop the gates, and an
     # accidental extra key would mean the dev block escaped its intended size.

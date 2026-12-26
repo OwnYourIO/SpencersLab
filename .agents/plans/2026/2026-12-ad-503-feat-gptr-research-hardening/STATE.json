@@ -25,8 +25,8 @@
       "watcher": "ses_d50cff311ffej4PrVX4YqeZyZN"
     }
   ],
-  "current_wave": 5,
-  "updated_at": "2026-12-26T12:55:59-07:00",
+  "current_wave": 7,
+  "updated_at": "2026-12-26T15:01:10-07:00",
   "kickoff": {
     "slug": "ad-503-feat-gptr-research-hardening",
     "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-503-feat-gptr-research-hardening",
@@ -513,10 +513,34 @@
           "summary": "AC1+AC2 met; AC3 deferred post-deploy"
         }
       ]
+    },
+    "C16": {
+      "status": "done",
+      "wave": 7,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d4b98da98ffeIjG8Tj92t1VtJm",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4b98da98ffeIjG8Tj92t1VtJm",
+          "status": "DONE",
+          "commit": "9ed1f051cdbb053319094ecc8f6426e5ecf68a80",
+          "summary": "Full rename local-deep-research -> researcher (server+client); block byte-identical otherwise; AC3 live legs deferred per owner STOP"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d4b950484ffeZfh8OGJV1ByaMK",
+          "status": "APPROVED",
+          "summary": "AC met repo-side; fresh-pair live readback owed post-merge"
+        }
+      ]
     }
   },
   "blocked": [],
   "deferred": [],
   "approval_note": "USER-APPROVED 2026-12-25 in the batched round (owner answers Q1-Q8, all first-option except Q5 SearXNG dictionary-utility disables). Planning-stop basis: LARGE (4+ containers/charts/services: 2 containers, 2 charts, 3 hivetools services); Deployment HITL stop by default.",
-  "followup_note": "Post-merge follow-up chunks C12-C15 appended 2026-12-26 (owner direction; landing head d78a391ae, PR #622 merge b004d8d50). Wave 5: C13/C14/C15; wave 6: C12. C01-C11 unchanged (done)."
+  "followup_note": "Post-merge follow-up chunks C12-C15 appended 2026-12-26 (owner direction; landing head d78a391ae, PR #622 merge b004d8d50). Wave 5: C13/C14/C15; wave 6: C12. C01-C11 unchanged (done). C16 appended 2026-12-26 (owner direction, post-#623 deploy at head 434fdbf47): full LDR rename local-deep-research -> researcher, wave 7, depends_on []."
 }
