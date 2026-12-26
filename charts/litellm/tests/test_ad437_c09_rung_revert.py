@@ -41,6 +41,9 @@ RUNG_524K_HOLDERS = {
 }
 RUNG_1M_HOLDERS = {
     ("Small", None),
+    # AD-503 C03, dated 2026-12-25: Quick rides the Small backend with
+    # max_input_tokens 1048576, so it is a 1M holder like Small.
+    ("Quick", None),
     ("lane:swift-tp1-1m", None),
     ("lane:swift-tp2-1m", None),
     ("lane:glimmer-q4-tp2-1m", None),

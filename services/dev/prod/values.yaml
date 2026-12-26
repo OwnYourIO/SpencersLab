@@ -684,14 +684,14 @@ hivetools:
     # publish ONLY to the forge registry — ghcr.io/ownyourio had no tag to
     # pull. :main + Always until this container's first calendar build
     # lands on merge (mcp-servers.md brand-new-container pattern).
-    gptr-mcp:
+    research:
       enabled: true
       image: git.spencerslab.com/curatedforest/gptr-mcp:main
       transport: streamable-http
       mcpPort: 8000
       # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
       # oidc:
-      #   audience: gptr-mcp
+      #   audience: research
       # Research workload: tune at smoke.
       resources:
         limits:
@@ -730,11 +730,27 @@ hivetools:
           value: "searx"
         - name: SEARX_URL
           value: "http://dev-searxng.default.svc.cluster.local:8080"
-        # AD-484 owner ask: 15 results/query overrides the research keep-5
-        # lean (searx retriever truncates client-side); CURATE_SOURCES binds
-        # the curator to SMART_LLM above — 0.17.0 has no curator-only env.
+        # AD-503 tuning (owner ruling, overturning AD-401's AUTO default):
+        # CONTEXT_FILTER=embeddings needs the EMBEDDING provider above and
+        # degrades to keyword with a warning if it fails. DEEP_RESEARCH_*
+        # are read only when the C04 wrapper passes report_type="deep", and
+        # only the exact BaseConfig spellings are read — other names are
+        # silently ignored. CURATE_SOURCES binds the curator to SMART_LLM
+        # above — 0.17.0 has no curator-only env.
+        - name: CONTEXT_FILTER
+          value: "embeddings"
         - name: MAX_SEARCH_RESULTS_PER_QUERY
-          value: "15"
+          value: "20"
+        - name: MAX_ITERATIONS
+          value: "6"
+        - name: MAX_SUBTOPICS
+          value: "6"
+        - name: DEEP_RESEARCH_BREADTH
+          value: "4"
+        - name: DEEP_RESEARCH_DEPTH
+          value: "3"
+        - name: DEEP_RESEARCH_CONCURRENCY
+          value: "4"
         - name: CURATE_SOURCES
           value: "true"
       secrets:
@@ -757,3 +773,167 @@ hivetools:
                 capabilities:
                   drop:
                     - ALL
+    # Second gptr instance beside `research`, on the DuckDuckGo retriever:
+    # the DDG retriever is keyless and reads no SEARX_URL (region wt-wt,
+    # max_results from MAX_SEARCH_RESULTS_PER_QUERY), and the image carries
+    # an explicit ddgs pip entry (containers/gptr-mcp/Dockerfile, C01), so
+    # this entry needs no env beyond the retriever delta. Everything else
+    # copies the research entry verbatim, tuned env included.
+    research-ddg:
+      enabled: true
+      image: git.spencerslab.com/curatedforest/gptr-mcp:main
+      transport: streamable-http
+      mcpPort: 8000
+      # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
+      # oidc:
+      #   audience: research-ddg
+      # Research workload: tune at smoke.
+      resources:
+        limits:
+          cpu: '1'
+          memory: '2Gi'
+        requests:
+          cpu: '250m'
+          memory: '1Gi'
+      env:
+        - name: MCP_TRANSPORT
+          value: "streamable-http"
+        - name: OPENAI_BASE_URL
+          # Public ai-router front literal: service values are fleet config
+          # and already carry cross-cluster host literals (the searxng
+          # entry's own URL); the compose-from-domain law (AD-388 Q6)
+          # scopes to charts/gpt-researcher, never the fleet entry.
+          value: "https://ai-router.spencerslab.com/v1"
+        # AD-483 (owner ruling): ai-router tier aliases, not lane ids.
+        # STRATEGIC rides SMART's tier group instead of pinning a
+        # second model.
+        - name: FAST_LLM
+          value: "openai:Small"
+        - name: SMART_LLM
+          value: "openai:Medium"
+        - name: STRATEGIC_LLM
+          value: "openai:Medium"
+        # AD-388 C04 + AD-484 F01 (owner direction 2026-12-24): retrieval
+        # embeddings ride the LiteLLM `Embedding` group — the AD-437 C31
+        # routing surface (order 1 serving qwen3-embedding-4b on
+        # gpu-radiance-swift-tp1, model_info.id embedding-qwen3-embedding-4b);
+        # colon-free model_name keeps the provider:model parse clean, the bake
+        # is dropped, HF_HOME stays absent.
+        - name: EMBEDDING
+          value: "openai:Embedding"
+        - name: RETRIEVER
+          value: "duckduckgo"
+        # AD-503 tuning (owner ruling, overturning AD-401's AUTO default):
+        # CONTEXT_FILTER=embeddings needs the EMBEDDING provider above and
+        # degrades to keyword with a warning if it fails. DEEP_RESEARCH_*
+        # are read only when the C04 wrapper passes report_type="deep", and
+        # only the exact BaseConfig spellings are read — other names are
+        # silently ignored. CURATE_SOURCES binds the curator to SMART_LLM
+        # above — 0.17.0 has no curator-only env.
+        - name: CONTEXT_FILTER
+          value: "embeddings"
+        - name: MAX_SEARCH_RESULTS_PER_QUERY
+          value: "20"
+        - name: MAX_ITERATIONS
+          value: "6"
+        - name: MAX_SUBTOPICS
+          value: "6"
+        - name: DEEP_RESEARCH_BREADTH
+          value: "4"
+        - name: DEEP_RESEARCH_DEPTH
+          value: "3"
+        - name: DEEP_RESEARCH_CONCURRENCY
+          value: "4"
+        - name: CURATE_SOURCES
+          value: "true"
+      secrets:
+        # C01's key seat: charts/gpt-researcher's ExternalSecret target
+        # (single-key) → the list-map form is legal (mcp-servers.md).
+        - name: gpt-researcher-llm-key
+          key: OPENAI_API_KEY
+          targetEnvName: OPENAI_API_KEY
+      podTemplateSpec:
+        spec:
+          containers:
+            - name: mcp
+              # Rolling tag until the first calendar build lands (see above).
+              imagePullPolicy: Always
+              securityContext:
+                runAsUser: 65532
+                runAsGroup: 65532
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+    # LearningCircuit/local-deep-research MCP server (containers/local-deep-research-mcp,
+    # C09) — stdio-only upstream, so the ToolHive proxy carries the session
+    # and serves 8080; no mcpPort. :main + Always until this container's
+    # first calendar build lands on merge (brand-new-container pattern).
+    local-deep-research:
+      enabled: true
+      image: git.spencerslab.com/curatedforest/local-deep-research-mcp:main
+      transport: stdio
+      # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
+      # oidc:
+      #   audience: local-deep-research
+      # Research workload: tune at smoke.
+      resources:
+        limits:
+          cpu: '1'
+          memory: '2Gi'
+        requests:
+          cpu: '250m'
+          memory: '1Gi'
+      env:
+        # Env-locked to the public ai-router front and the in-cluster
+        # dev-searxng: the SearXNG instance URL is read-only in the LDR
+        # UI, and the private URL needs this env approval. No
+        # LDR_EMBEDDINGS_* env — embeddings stay on the bundled
+        # sentence_transformers default. No search-strategy env either:
+        # the source-based fallback is a C11 live finding on Medium's
+        # tool calling, not an assumption to bake in here.
+        - name: LDR_LLM_PROVIDER
+          value: "openai_endpoint"
+        - name: LDR_LLM_OPENAI_ENDPOINT_URL
+          value: "https://ai-router.spencerslab.com/v1"
+        - name: LDR_LLM_MODEL
+          value: "Medium"
+        - name: LDR_SEARCH_ENGINE_WEB_SEARXNG_DEFAULT_PARAMS_INSTANCE_URL
+          value: "http://dev-searxng.default.svc.cluster.local:8080"
+      secrets:
+        # Reuse the gpt-researcher-llm-key seat (single-key Secret) rather
+        # than minting a new Bitwarden item: a per-caller virtual-key mint
+        # is an owner leg that would replace this seat, and it blocks
+        # only this block, never the entry shape above.
+        - name: gpt-researcher-llm-key
+          key: OPENAI_API_KEY
+          targetEnvName: LDR_LLM_OPENAI_ENDPOINT_API_KEY
+      podTemplateSpec:
+        spec:
+          # fsGroup re-owns the /data emptyDir for UID 65532, proven
+          # against the direct ldr-mcp entrypoint in C09; the baked
+          # /data in the image covers only the unmounted case.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+          containers:
+            - name: mcp
+              # Rolling tag until the first calendar build lands (see above).
+              imagePullPolicy: Always
+              securityContext:
+                runAsUser: 65532
+                runAsGroup: 65532
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              emptyDir: {}

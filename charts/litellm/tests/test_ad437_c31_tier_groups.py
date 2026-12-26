@@ -78,7 +78,7 @@ _ready, _why = A.deps_ready()
 def test_c31_group_rows_render():
     cfg = A.rendered_config()
     names = [str(e.get("model_name")) for e in _rows(cfg)]
-    assert len(names) == 26, f"render carries {len(names)} rows, want 26"
+    assert len(names) == 27, f"render carries {len(names)} rows, want 27 (AD-503 C03 Quick joins)"
     assert names.count("Listen") == 1 and names.count("Speak") == 2 \
         and names.count("Embedding") == 1
     groups = [e for e in _rows(cfg)

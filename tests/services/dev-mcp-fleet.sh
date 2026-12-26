@@ -821,11 +821,13 @@ try:
     ok('t7: MCPServer mcp-renovate — v31 image, clone initContainer with github-mcp secretKeyRef + idempotent rm -rf of the origin clone (C03 AC2+AC5)')
 
     sx = servers['mcp-searxng']
-    # AD-296 C14 round re-pin: the Renovate bump to 2.14.0 landed in the chart
-    # values — the pin follows the source it cites (the :v<run> law lets
-    # Renovate move these; the pin is the drift detector, not the source).
-    if sx.get('image') != 'isokoliuk/mcp-searxng:2.14.0':
-        bad(f't7: mcp-searxng image is {sx.get("image")!r}, expected isokoliuk/mcp-searxng:2.14.0 (the chart values verbatim except SEARXNG_URL — Renovate-bumped)')
+    # AD-296 C14 round re-pin, AD-503 test-round re-pin: the Renovate bump
+    # to 2.15.0 landed in both values files — the pin follows the source
+    # it cites (the :v<run> law lets Renovate move these; the pin is the
+    # drift detector, not the source). The 2.14.0 pin was a pre-existing
+    # baseline red, fixed here without touching implementation.
+    if sx.get('image') != 'isokoliuk/mcp-searxng:2.15.0':
+        bad(f't7: mcp-searxng image is {sx.get("image")!r}, expected isokoliuk/mcp-searxng:2.15.0 (the chart values verbatim except SEARXNG_URL — Renovate-bumped)')
     if sx.get('transport') != 'streamable-http' or sx.get('mcpPort') != 8080:
         bad(f't7: mcp-searxng transport/mcpPort is {sx.get("transport")!r}/{sx.get("mcpPort")!r}, expected streamable-http/8080')
     sxenv = {(e or {}).get('name'): (e or {}).get('value') for e in sx.get('env') or []}
@@ -924,7 +926,14 @@ try:
                    for d in docs if d.get('kind') == 'MCPServer')
     want = sorted(['mcp-kubernetes-readonly', 'mcp-kubernetes-admin',
                    'mcp-playwright', 'mcp-renovate', 'mcp-searxng', 'mcp-boards',
-                   'mcp-forgejo'])
+                   'mcp-forgejo',
+                   # AD-503 C06/C07/C10, dated 2026-12-25: the gptr-mcp
+                   # server is renamed mcp-research, gains the DDG sibling
+                   # mcp-research-ddg, and the LDR stdio entry joins as
+                   # mcp-local-deep-research. The pre-AD-503 set was
+                   # already stale (it omitted mcp-gptr-mcp); this is the
+                   # first exact set that includes the research fleet.
+                   'mcp-research', 'mcp-research-ddg', 'mcp-local-deep-research'])
     # Exact set, not just presence of the two defaults: a whole-map `mcp:`
     # replace (instead of the Helm deep-merge) would drop the gates, and an
     # accidental extra key would mean the dev block escaped its intended size.
@@ -933,7 +942,7 @@ try:
     # fourth tier still has to be a decision rather than a slip.
     if names != want:
         bad(f't11: MCPServer set is {names}, expected exactly {want} — the chart-default kubernetes-readonly/admin entries must survive the dev hivetools.mcp merge (C03 AC5)')
-    print('ok: t11: mcp-kubernetes-readonly + mcp-kubernetes-admin render alongside the five dev servers (exact 7-server set, C03 AC5 + cf-251 C02)')
+    print('ok: t11: mcp-kubernetes-readonly + mcp-kubernetes-admin render alongside the eight dev servers (exact 10-server set, C03 AC5 + cf-251 C02 + AD-503 C06/C07/C10)')
     with open(count_file, 'w') as f:
         f.write('1')
 except SystemExit:

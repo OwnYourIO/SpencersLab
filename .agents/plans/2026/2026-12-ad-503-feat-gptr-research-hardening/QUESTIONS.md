@@ -1,0 +1,14 @@
+# Questions
+
+Append-only. Never delete entries — re-status them: open → resolved. Written only by the coord; everyone reads this at run start (the FRICTION.md discipline).
+
+Questions = every question the coord considered while triaging it before asking the user — each with its possible answers and the one it picked — recorded regardless of which rung settled it.
+
+- 2026-12-25 · planner · Pin lane: git `v3.8.1` vs PyPI `==0.17.0`? — options: git v3.8.1 with ARG pin | stay on ==0.17.0 | ==0.17.1 — taken: git v3.8.1, fallback ==0.17.0 on smoke failure (==0.17.1 does not exist) · resolved (batched round, owner: git v3.8.1, fallback 0.17.0)
+- 2026-12-25 · planner · Overturn AD-401 and set `CONTEXT_FILTER=embeddings`? — options: set embeddings | keep AUTO — taken: set embeddings, re-pin forbidding tests · resolved (owner: set embeddings)
+- 2026-12-25 · planner · Patch the dormant `gptr-mcp` wrapper (`research_observer` + `report_type="deep"`) or accept env-only tuning? — options: build-time overlay patch | env-only, log-only visibility — taken: patch via containers/gptr-mcp overlay · resolved (owner: patch via overlay)
+- 2026-12-25 · planner · `Quick`: backends and hard-off vs default-off? — options: single swift row, default-off | multi-member | levels-only | extra_body — taken: single swift row, `litellm_params.reasoning_effort: "none"`, full levels, internal-only · resolved (owner: single row, default-off, internal)
+- 2026-12-25 · planner · SearXNG: enable `hackernews`, prune dictionary-utility engines, mint `braveapi` key? — options: enable HN only | also disable dictionaries | keep_only allowlist — taken: enable hackernews only; no keep_only; no braveapi key assumed · resolved (owner: ALSO disable dictionary-utility engines — wordnik/etymonline/wiktionary; no keep_only; no braveapi key)
+- 2026-12-25 · planner · Rename scope: client key only or server key too? — options: client only | server + client — taken: server + client, after C05, before C07 · resolved (owner: server + client)
+- 2026-12-25 · planner · DDG instance env: copy searx env except retriever? — options: copy minus SEARX_URL | diverge — taken: copy, `RETRIEVER=duckduckgo`, no `SEARX_URL` · resolved (owner: copy minus SEARX_URL)
+- 2026-12-25 · planner · LDR: fresh virtual key vs reuse `gpt-researcher-llm-key` seat; tier/strategy; UID 65532 vs 1000; embeddings provider; web chart? — options: reuse seat + Medium/langgraph-agent + 65532-prove + bundled embeddings + MCP-only — taken: reuse seat (PLACEHOLDER marker for an owner-minted key), Medium with source-based fallback, prove 65532, bundled embeddings, no web chart · resolved (owner: MCP-only, reuse seat, Medium)

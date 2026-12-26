@@ -2,7 +2,11 @@
 # AD-388 C03 contract (gptr-mcp MCP server landing), service-side half, from
 # the chunk's "## Tests" section. The Dockerfile half lives in
 # tests/containers/gptr-mcp.sh. AC trace:
-#   t1[C03 AC1+AC2]  the dev hivetools slice renders MCPServer mcp-gptr-mcp:
+#   t1[C03 AC1+AC2]  the dev hivetools slice renders MCPServer mcp-research
+#                    (AD-503 C06 rename: server key gptr-mcp -> research,
+#                    client dev-gptr-mcp -> dev-research, ingress
+#                    /gptr-mcp -> /research; image/container/renovate
+#                    depName stay gptr-mcp):
 #                    image git.spencerslab.com/curatedforest/gptr-mcp:main
 #                    (owner ruling 2026-12-19 option b — the forge registry;
 #                    supersedes the chunk's ghcr AC text), transport
@@ -13,8 +17,8 @@
 #                    the value join rides ad-388-c04-embedding.sh t2), no
 #                    HF_HOME (bake dropped, owner ruling 2026-12-19), secrets[]
 #                    wired to the C01 key seat, ingress path
-#                    /gptr-mcp -> mcp-mcp-gptr-mcp-proxy:8000.
-#   t2[C03 AC3]      .opencode/opencode.jsonc carries dev-gptr-mcp with the
+#                    /research -> mcp-mcp-research-proxy:8000.
+#   t2[C03 AC3]      .opencode/opencode.jsonc carries dev-research with the
 #                    fleet's exact remote-entry shape.
 #   t3[C03 AC4]      rulesync generate --check clean (overview.md row edit +
 #                    regeneration committed together).
@@ -67,7 +71,7 @@ fi
 WORK=$(mktemp -d /tmp/opencode/ad-388-gptr-mcp.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
 
-# --- t1: dev hivetools slice renders MCPServer mcp-gptr-mcp (C03 AC1+AC2) ----
+# --- t1: dev hivetools slice renders MCPServer mcp-research (C03 AC1+AC2) ----
 if want t1; then
   if [ -z "$helm_bin" ]; then
     skip "t1: no helm binary; hivetools render not run"
@@ -107,9 +111,9 @@ import os, re, sys, yaml
 docs = [d for d in yaml.safe_load_all(open(os.environ["HIVETOOLS_RENDER"])) if d]
 servers = [d for d in docs
            if d.get("kind") == "MCPServer"
-           and d["metadata"]["name"] == "mcp-gptr-mcp"]
+           and d["metadata"]["name"] == "mcp-research"]
 if len(servers) != 1:
-    sys.exit(f"FAIL: t1: expected exactly one MCPServer mcp-gptr-mcp; found {len(servers)}")
+    sys.exit(f"FAIL: t1: expected exactly one MCPServer mcp-research; found {len(servers)}")
 spec = servers[0]["spec"]
 env = {e["name"]: e.get("value") for e in spec.get("env", [])}
 bad = []
@@ -151,17 +155,17 @@ found_path = False
 for ing in ingress:
     for rule in ing["spec"].get("rules", []):
         for p in rule.get("http", {}).get("paths", []):
-            if p.get("path") == "/gptr-mcp":
+            if p.get("path") == "/research":
                 found_path = True
                 backend = p["backend"]["service"]
-                if backend.get("name") != "mcp-mcp-gptr-mcp-proxy":
-                    bad.append(f"ingress /gptr-mcp routes to {backend.get('name')!r}, "
-                               "want mcp-mcp-gptr-mcp-proxy")
+                if backend.get("name") != "mcp-mcp-research-proxy":
+                    bad.append(f"ingress /research routes to {backend.get('name')!r}, "
+                               "want mcp-mcp-research-proxy")
 if not found_path:
-    bad.append("no ingress path /gptr-mcp rendered")
+    bad.append("no ingress path /research rendered")
 if bad:
     sys.exit("FAIL: t1: " + "; ".join(bad))
-print("ok: t1: MCPServer mcp-gptr-mcp renders with image/transport/port/env/secrets + ingress path (C03 AC1+AC2)")
+print("ok: t1: MCPServer mcp-research renders with image/transport/port/env/secrets + ingress path (C03 AC1+AC2)")
 PY
       checks=$((checks + 1))
     fi
@@ -170,18 +174,18 @@ fi
 
 # --- t2: client row in .opencode/opencode.jsonc (C03 AC3) ---------------------
 if want t2; then
-  grep -q '"dev-gptr-mcp"' "$OC_CFG" \
-    || fail "t2: $OC_CFG carries no dev-gptr-mcp entry"
-  grep -q 'https://mcp.dev.scifi.farm/gptr-mcp/mcp' "$OC_CFG" \
-    || fail "t2: dev-gptr-mcp does not point at https://mcp.dev.scifi.farm/gptr-mcp/mcp"
+  grep -q '"dev-research"' "$OC_CFG" \
+    || fail "t2: $OC_CFG carries no dev-research entry"
+  grep -q 'https://mcp.dev.scifi.farm/research/mcp' "$OC_CFG" \
+    || fail "t2: dev-research does not point at https://mcp.dev.scifi.farm/research/mcp"
   # Fleet remote-entry shape: type remote + disabled:false, and NO timeout
   # object — execution inherits OpenCode's 12 h default (grep the block).
   python3 - "$OC_CFG" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
-m = re.search(r'"dev-gptr-mcp"\s*:\s*\{', text)
+m = re.search(r'"dev-research"\s*:\s*\{', text)
 if not m:
-    sys.exit("FAIL: t2: no dev-gptr-mcp object in the mcp.servers map")
+    sys.exit("FAIL: t2: no dev-research object in the mcp.servers map")
 start = m.end() - 1
 depth = 0
 for i in range(start, len(text)):
@@ -193,13 +197,13 @@ for i in range(start, len(text)):
             block = text[start:i + 1]
             break
 else:
-    sys.exit("FAIL: t2: dev-gptr-mcp block has unbalanced braces")
+    sys.exit("FAIL: t2: dev-research block has unbalanced braces")
 for frag in ('"type": "remote"', '"disabled": false'):
     if frag not in block:
-        sys.exit(f"FAIL: t2: dev-gptr-mcp entry lacks {frag} (fleet remote-entry shape)")
+        sys.exit(f"FAIL: t2: dev-research entry lacks {frag} (fleet remote-entry shape)")
 if '"timeout"' in block:
-    sys.exit("FAIL: t2: dev-gptr-mcp must NOT pin a timeout object - execution inherits OpenCode's 12 h default so deep_research can outlive the 60 s fleet pair")
-print("ok: t2: dev-gptr-mcp carries the fleet's exact remote-entry shape (C03 AC3)")
+    sys.exit("FAIL: t2: dev-research must NOT pin a timeout object - execution inherits OpenCode's 12 h default so deep_research can outlive the 60 s fleet pair")
+print("ok: t2: dev-research carries the fleet's exact remote-entry shape (C03 AC3)")
 PY
   checks=$((checks + 1))
 fi

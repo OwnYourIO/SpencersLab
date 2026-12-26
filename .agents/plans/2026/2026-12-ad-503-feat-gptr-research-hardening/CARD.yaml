@@ -1,0 +1,40 @@
+# CARD.yaml — the board card this run holds, rendered from the launch brief
+# (card details supplied by the coordinator; no card comments exist).
+# Snapshot, never a freeze. Read this for the request text; re-read the live
+# card before any board write.
+# collected: 2026-12-25, from launch brief (coord_session ses_d51e0d929ffe9Q1zE1o24IgBnX)
+# writer: ses_d51a9a242ffegyPvcAZDuJlZNS   role: claimed card of this run
+id: an2gPskcfgK6wt6t9
+card_number: 503
+board_id: TNQJ2BrXenZovngTS
+title: "gptr-mcp / dev-research hardening: env tuning, SearxNG junk-engine pruning, Quick group, pin update, DDG instance, local-deep-research"
+description: |
+  Owner directive 2026-12-25: consolidate ten research-quality/deployment items into one ticket and execute them. Evidence: dev-gptr-mcp deep_research test runs 2026-12-24/25 all returned majority-noise source sets despite healthy embedding path; pod logs confirm query decomposes into 4 sub-queries and scrapes 0 URLs for main query.
+  1. CONTEXT_FILTER=embeddings in gptr-mcp env (hivetools.mcp.gptr-mcp in services/dev/prod/values.yaml).
+  2. Search/depth tuning in same env: MAX_SEARCH_RESULTS_PER_QUERY=20, MAX_ITERATIONS=6, MAX_SUBTOPICS=6, DEEP_RESEARCH_BREADTH=4, DEEP_RESEARCH_DEPTH=3, DEEPRESEARCH_CONCURENCY=4 — VERIFY each var name/value against deployed library version.
+  3. Scrape failures mostly silent; SearxNG snippets only. Upstream SearxSearch requires_scraping=True (PR #2079), snippet cap 100 chars (PR #1952/#2074) — every SearxNG URL must survive the scraper. Make scrape failures loud/visible (report counts/failures), confirm deployed version actually scrapes.
+  4. Disable junk sources in SearxNG (dictionary/product pages from token-match noise); identify engines per-engine probe (&engines=<name>, unresponsive_engines readback), disable/prune in SearxNG settings (use_default_settings.engines.keep_only or per-engine disabled), preferring API-backed engines (Wikipedia, GitHub, StackOverflow, HackerNews, MDN, arXiv, DDG/Brave). Measure before/after on fixed query set.
+  5. New LiteLLM group 'Quick' — same models as Small group, thinking turned off. Locate group definitions (charts/litellm / services/gpu-ai) and add Quick alongside Small; verify thinking-off applies per model (record mechanism).
+  6. Why gpt-researcher pinned at 0.17.0? Pin in containers/gptr-mcp/Dockerfile set 2026-12-20 as newest working release after 0.16.0 broken import. Investigate upstream releases now (v3.x), why pin stalled, update pin to current release. Confirm update carries searx fixes PR #1877 and #1846 snippet-as-content mitigation (raw_content). Record rationale + breaking changes.
+  7. Snippets vs full pages: ensure pages are scraped for full text (requires_scraping path), verify with test run context carries page content not snippet text. Record evidence.
+  8. Rename dev-gptr-mcp -> dev-research. Rename MCPServer entry in services/dev/prod/values.yaml (hivetools.mcp.gptr-mcp) and client-config reference in .opencode/opencode.jsonc. Keep underlying image/container as-is unless rename required there; record what changed/did not.
+  9. New instance dev-research-ddg — second gptr instance like existing (same env shape/values) but RETRIEVER=duckduckgo. Add hivetools entry (and any image/values delta duckduckgo retriever needs). Verify it answers a deep_research call.
+  10. New research tool: LearningCircuit/local-deep-research (github.com/LearningCircuit/local-deep-research) on dev — research what it takes to include on dev cluster (image, env, MCP surface, wiring) and do so. Research-then-build: plan integration first, then implement (chart/service entry + client config as applicable). Record research findings in ticket.
+  Routing (owner instruction 2026-12-25): Medium tier for every role.
+checklists:
+  Services: []
+  Type: []
+  "Model(s)": []
+  Lifecycle: []
+  "Human in the Loop": []
+labels: []
+custom_fields:
+  Sessions: ""
+  PRs: ""
+  Variant: ""
+  Provider: ""
+  Priority: null
+  "Parallel Sessions": null
+  Interactive: null
+  Coord: null
+comments: []

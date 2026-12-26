@@ -69,11 +69,11 @@ opencode:
     - action: dev-boards*
       resource: '*'
       effect: allow
-    # AD-388 (owner directive 2026-12-20): the gptr-mcp grant — SPECIFIC
-    # dev-gptr-mcp*, the owner-named server, never the broad dev*: the
+    # AD-388 (owner directive 2026-12-20): the research grant — SPECIFIC
+    # dev-research*, the owner-named server, never the broad dev*: the
     # narrow dev-boards scoping (D21 law) holds for every other dev-*
     # server.
-    - action: dev-gptr-mcp*
+    - action: dev-research*
       resource: '*'
       effect: allow
     # readonly-* tier wildcard (AD-388, owner directive 2026-12-20: give

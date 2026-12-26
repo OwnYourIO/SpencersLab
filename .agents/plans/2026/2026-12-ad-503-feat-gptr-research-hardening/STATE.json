@@ -1,0 +1,358 @@
+{
+  "feature": "2026/2026-12-ad-503-feat-gptr-research-hardening",
+  "plan_status": "complete",
+  "final_review": {
+    "verdict": "APPROVED",
+    "session": "ses_d50d58b0dffeXh0CJ3p94v7C2x",
+    "head": "a0f07500ed0062b85ddbab5325d8fc54f26d8bd7",
+    "open_deploy_legs": [
+      "C09 CI build job 22101 (Forgejo run 3677) — pending at review-full read-back, re-read by step-10 deploy watcher",
+      "C08 live verification — deferred to deploy (merge PR #612 + ArgoCD resync + pod restart)",
+      "C11 live verification — deferred to deploy (same, plus C09 build green)",
+      "C03 AC4 Quick live receipt — deferred to deploy (post-resync)"
+    ]
+  },
+  "coord_session": "ses_d51e0d929ffe9Q1zE1o24IgBnX",
+  "test_session": "ses_d516ccd4fffe2J5AqUaBHnhWhs",
+  "prs": [
+    {
+      "number": 612,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/612",
+      "branch": "ad-503-feat-gptr-research-hardening",
+      "opened_by": "agent-test",
+      "head_sha": "2f7f9b9ea",
+      "ci": "quality-gate + drift + gptr-mcp green on 2f7f9b9ea; LDR build job 22111 still running at watcher hand-back (not green, not red) — depth NOT VERIFIED",
+      "watcher": "ses_d50cff311ffej4PrVX4YqeZyZN"
+    }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-25T11:58:30-07:00",
+  "kickoff": {
+    "slug": "ad-503-feat-gptr-research-hardening",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-503-feat-gptr-research-hardening",
+    "branch": "ad-503-feat-gptr-research-hardening",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "card_id": "an2gPskcfgK6wt6t9",
+    "card_number": 503,
+    "claim": {
+      "set_id": "f9dd488f-eda4-43fb-8f21-c2b5d0dcfb09"
+    },
+    "session_model": {
+      "providerID": "gpu-ai",
+      "id": "Medium",
+      "variant": "default"
+    },
+    "resolved_models": {
+      "route": "owner-explicit (Medium for every role)",
+      "plan": "gpu-ai/Medium",
+      "code": "gpu-ai/Medium",
+      "context": "read from session record (this plan session: ses_d51a9a242ffegyPvcAZDuJlZNS, parent coord_session above)"
+    },
+    "models": {
+      "plan": "gpu-ai/Medium",
+      "code": "gpu-ai/Medium",
+      "local": false
+    },
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "interactive": "Async",
+    "local": false
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 2,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d515d673effezlAOmjlydFJiHX",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d515d673effezlAOmjlydFJiHX",
+          "status": "DONE",
+          "commit": "dd58a5018832c6aec673c968277ad7661b66f5ff",
+          "files_changed": ["containers/gptr-mcp/Dockerfile"],
+          "summary": "git v3.8.1 ARG pin ece1e756…, explicit ddgs; g1–g8 pass, g9 C04 expected-red"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d515121d5ffe4JRkLGIg3OUd8A",
+          "status": "APPROVED",
+          "summary": "Re-review at head 6aec9937c after test re-pin; AC1–AC4 met"
+        },
+        {
+          "agent": "agent-test",
+          "session": "ses_d516ccd4fffe2J5AqUaBHnhWhs",
+          "status": "DONE",
+          "summary": "Mechanical re-pin EXPECTED_B_GPTR_MCP to 2 entries; pushed 6aec9937c, rides PR #612"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d514ec9b0ffe7wNBiwyNvzf1EF",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d514ec9b0ffe7wNBiwyNvzf1EF",
+          "status": "DONE",
+          "commit": "e73580a4ce15b5824ba9dd5e10bdf98b73450765",
+          "files_changed": ["charts/searxng/templates/secret-searxng.yaml"],
+          "summary": "4 piracy + 3 dictionary-utility disables, hackernews enable; parity test pass; live after-state deferred to C08"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d514bfe62ffez9OnKbX8VylucF",
+          "status": "APPROVED",
+          "summary": "AC met; rendered roster 22 enabled / 37 disabled, no keep_only"
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 2,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d5149d775ffeQcGg9hgn0PNiKS",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d5149d775ffeQcGg9hgn0PNiKS",
+          "status": "DONE",
+          "commit": "ff4d476cdcf8994c715460b5da507f4081f8c2ae",
+          "files_changed": ["charts/litellm/values.yaml"],
+          "summary": "Quick row: swift-tp1 clone, reasoning_effort none, internal-only; AC4 live receipt deferred to deploy leg"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d5142e101ffeccX4g3FSI5wQac",
+          "status": "APPROVED",
+          "summary": "Re-review at f2804ba04; litellm suite 117 passed; AC4 open"
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d51365bf3fferMEyR7nzxHOPj2",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d51365bf3fferMEyR7nzxHOPj2",
+          "status": "DONE",
+          "commit": "0a06a0a579964f8fe689bd12bbacd3c802472196",
+          "files_changed": ["containers/gptr-mcp/Dockerfile", "containers/gptr-mcp/server.patch", "containers/gptr-mcp/patch-deep-research.py"],
+          "summary": "Overlay: research_observer + report_type=deep; nested-observer forward justified; gptr-mcp.sh 10/10 pass"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d51302998ffeVQ6BqecoTlxXYE",
+          "status": "APPROVED",
+          "summary": "AC met; stash-pop incident left no stray change"
+        }
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C01",
+        "C04"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d512d11f3ffeQpKCmy83xzN9Hc",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d512d11f3ffeQpKCmy83xzN9Hc",
+          "status": "DONE",
+          "commit": "184099b6cc7cfeb02b6e0113a8a4f469b4f346a1",
+          "files_changed": ["services/dev/prod/values.yaml"],
+          "summary": "16 env tuples byte-exact incl. DEEP_RESEARCH_CONCURRENCY; suites red only on C06 rename"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d51292110ffeQGY5h4rN0Q4fdI",
+          "status": "APPROVED",
+          "summary": "AC met on pre-rename render"
+        }
+      ]
+    },
+    "C06": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C05"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 2,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d511c1fc2ffeCLYpaq6nj26llE",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d511c1fc2ffeCLYpaq6nj26llE",
+          "status": "DONE",
+          "commit": "d1cf4d740b1556e9b79cafd969ec0d7e44a3c695",
+          "files_changed": ["services/dev/prod/values.yaml", ".opencode/opencode.jsonc", ".rulesync/subagents/agent-board.md", ".rulesync/subagents/agent-research.md", ".rulesync/skills/boards-intake/SKILL.md", ".rulesync/skills/agents-sync/references/permissions.md", ".rulesync/rules/overview.md", ".opencode/agents/agent-board.md", ".opencode/agents/agent-research.md", ".opencode/skills/boards-intake/SKILL.md", ".opencode/skills/agents-sync/references/permissions.md", "AGENTS.md"],
+          "summary": "Server+client rename, env byte-identical, image/container unchanged; all suites green"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d510f00ebffe5bAw4IB52WTPcP",
+          "status": "APPROVED",
+          "summary": "Re-review at f5bb5e87b; t11 red is C07-pending only"
+        }
+      ]
+    },
+    "C07": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C01",
+        "C05",
+        "C06"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d510aee8fffepFQs5uXJJXs6qE",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d510aee8fffepFQs5uXJJXs6qE",
+          "status": "DONE",
+          "commit": "d9abf7ff54c1ebd4a6cd7e40975a44cfb2af52b1",
+          "files_changed": ["services/dev/prod/values.yaml", ".opencode/opencode.jsonc"],
+          "summary": "research-ddg: research env minus SEARX_URL, RETRIEVER=duckduckgo; t11 green; AC3 live proof deferred to C08"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d51071cbdffevFz7B9QMDpUzDb",
+          "status": "APPROVED",
+          "summary": "AC met; parity verified"
+        }
+      ]
+    },
+    "C08": {
+      "status": "blocked",
+      "wave": 4,
+      "depends_on": [
+        "C02",
+        "C04",
+        "C05",
+        "C07"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "last_verdict": "DEFERRED-TO-DEPLOY",
+      "dev_session": "ses_d51018f3affemx7Rn0WvEnNOH3",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d51018f3affemx7Rn0WvEnNOH3",
+          "status": "BLOCKED",
+          "summary": "All live legs deferred: PR #612 unmerged, live mcp-research/ddg 404, origin/main has no C01/C02/C04/C05 changes; repo suites green. Re-run after merge + ArgoCD resync + pod restart"
+        }
+      ]
+    },
+    "C09": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d513ffd23ffeHBB0uXeuyed7vd",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d513ffd23ffeHBB0uXeuyed7vd",
+          "status": "DONE",
+          "commit": "5c201b590dcf8264bd8b75db5de71b3ff133d237",
+          "files_changed": ["containers/local-deep-research-mcp/Dockerfile"],
+          "summary": "Thin FROM upstream 2.1.1 + [mcp]; UID 65532 build-time proof; l1–l5 pass; CI build proof owed on push"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d51398262ffeGtnKD1h0Wpu49l",
+          "status": "APPROVED",
+          "summary": "AC1–AC3 met; CI build-containers proof still owed"
+        }
+      ]
+    },
+    "C10": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C09"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d51242e00ffeCUXo2ND9Tt3ETp",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d51242e00ffeCUXo2ND9Tt3ETp",
+          "status": "DONE",
+          "commit": "b746b8b40303104a3d63bbb788da8e4a87c70828",
+          "files_changed": ["services/dev/prod/values.yaml", ".opencode/opencode.jsonc"],
+          "summary": "hivetools stdio entry + dev client; UID 65532 fsGroup /data; live smoke deferred to C11"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d51200913ffeftkzVZV6WDPXrc",
+          "status": "APPROVED",
+          "summary": "AC1–AC3 met; t11 red is pending C06/C07 only"
+        }
+      ]
+    },
+    "C11": {
+      "status": "blocked",
+      "wave": 4,
+      "depends_on": [
+        "C10"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "last_verdict": "DEFERRED-TO-DEPLOY",
+      "dev_session": "ses_d50eb3149ffexfCQcODU5TJzFj",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d50eb3149ffexfCQcODU5TJzFj",
+          "status": "BLOCKED",
+          "summary": "All live legs deferred: LDR client not deployed (main-only ArgoCD), namespace empty, /v1/embeddings 401-gated; repo tests pass. Re-run after merge + resync"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "approval_note": "USER-APPROVED 2026-12-25 in the batched round (owner answers Q1-Q8, all first-option except Q5 SearXNG dictionary-utility disables). Planning-stop basis: LARGE (4+ containers/charts/services: 2 containers, 2 charts, 3 hivetools services); Deployment HITL stop by default."
+}

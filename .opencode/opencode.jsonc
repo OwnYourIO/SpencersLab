@@ -88,9 +88,25 @@
       // side (hivetools secrets[]), like the rest of the credential-free dev
       // fleet, so this entry carries no oauth/headers keys (dev-searxng
       // shape).
-      "dev-gptr-mcp": {
+      "dev-research": {
         "type": "remote",
-        "url": "https://mcp.dev.scifi.farm/gptr-mcp/mcp",
+        "url": "https://mcp.dev.scifi.farm/research/mcp",
+        "disabled": false
+      },
+      // Second gptr instance on the DuckDuckGo retriever (AD-503 C07) —
+      // same credential-free shape as dev-research above: the key rides
+      // the server side, so no oauth/headers keys here either.
+      "dev-research-ddg": {
+        "type": "remote",
+        "url": "https://mcp.dev.scifi.farm/research-ddg/mcp",
+        "disabled": false
+      },
+      // LearningCircuit/local-deep-research MCP server (AD-503 C10) — the
+      // key rides the server side (hivetools secrets[]), so this entry
+      // carries no oauth/headers keys, like dev-research above.
+      "dev-local-deep-research": {
+        "type": "remote",
+        "url": "https://mcp.dev.scifi.farm/local-deep-research/mcp",
         "disabled": false
       },
       // Actual Budget (wuulf) MCP, both tiers (cf-156) — project-scoped by

@@ -3929,12 +3929,12 @@ fi
 # directory-derived carrier set must keep excluding it — it has no shell
 # beyond its one ls * read).
 # Owner directive 2026-12-20 (dated): the MCP census grew from dev-boards*
-# to dev-boards* + dev-gptr-mcp* + readonly* — the hyphen-spelling law and
+# to dev-boards* + dev-research* + readonly* — the hyphen-spelling law and
 # the no-fallback stance stand; only the census literal moves.
 if want a27; then
   for f in ".rulesync/subagents/agent-board.md" ".opencode/agents/agent-board.md"; do
     [ -f "$f" ] || fail "A27[AD-296 C11]: $f missing (harness fault)"
-    python3 - "$f" <<'PY' || fail "A27[AD-296 C11]: $f does not carry the intake-assistant census (regression: exactly TWO subagent allows — agent-explore + agent-research, no third; the MCP census is dev-boards* + dev-gptr-mcp* + readonly* per the owner directive 2026-12-20, hyphen spelling, no fallback; edit stays denied outside charts/wekan/rules/**; zero git rows — the floor-parity carrier set keeps excluding it; not a coordinator)"
+    python3 - "$f" <<'PY' || fail "A27[AD-296 C11]: $f does not carry the intake-assistant census (regression: exactly TWO subagent allows — agent-explore + agent-research, no third; the MCP census is dev-boards* + dev-research* + readonly* per the owner directive 2026-12-20, hyphen spelling, no fallback; edit stays denied outside charts/wekan/rules/**; zero git rows — the floor-parity carrier set keeps excluding it; not a coordinator)"
 import re, sys, yaml
 def perms(path):
     m = re.match(r"^---\n(.*?)\n---\n", open(path, encoding="utf8").read(), re.S)
@@ -3954,9 +3954,10 @@ mcp = sorted(str(r.get("action")) for r in rows
              if str(r.get("action", "")).startswith("dev") or str(r.get("action", "")).startswith("admin")
              or str(r.get("action", "")).startswith("readonly") or str(r.get("action", "")).startswith("global"))
 # Owner directive 2026-12-20 (dated): the census is dev-boards* +
-# dev-gptr-mcp* + readonly* — the hyphen-spelling law, no fallback.
-if mcp != ["dev-boards*", "dev-gptr-mcp*", "readonly*"]:
-    errs.append(f"MCP grants are {mcp}, want exactly ['dev-boards*', 'dev-gptr-mcp*', 'readonly*'] (the hyphen-spelling law, no fallback)")
+# dev-research* + readonly* — the hyphen-spelling law, no fallback.
+# [AD-503 C06, dated 2026-12-25: dev-gptr-mcp* renamed to dev-research*.]
+if mcp != ["dev-boards*", "dev-research*", "readonly*"]:
+    errs.append(f"MCP grants are {mcp}, want exactly ['dev-boards*', 'dev-research*', 'readonly*'] (the hyphen-spelling law, no fallback)")
 edits = [(str(r.get("resource")), r.get("effect")) for r in rows if r.get("action") == "edit"]
 if ("*", "deny") not in edits or ("charts/wekan/rules/**", "allow") not in edits:
     errs.append(f"edit containment moved: {edits}")

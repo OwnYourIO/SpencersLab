@@ -65,7 +65,7 @@ permissions:
   - action: dev-boards*
     resource: '*'
     effect: allow
-  - action: dev-gptr-mcp*
+  - action: dev-research*
     resource: '*'
     effect: allow
   - action: readonly*

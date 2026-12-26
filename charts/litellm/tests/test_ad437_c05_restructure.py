@@ -145,7 +145,7 @@ def test_ac2_renamed_lane_rows_point_at_the_new_hosts():
 
 
 def test_ac4_census_is_the_18_row_tier_surface():
-    """AD-441 AC1: the census is the tier surface — 26 rows (the AD-441
+    """AD-441 AC1: the census is the tier surface — 27 rows (the AD-441
     18 plus the AD-437 C26 3 fleet bare rows, breeze (C30) and the
     Listen/Speak/Embedding groups (C31)), zero route:*,
     every row carrying a model_info block has a resolved rung except the
@@ -156,7 +156,7 @@ def test_ac4_census_is_the_18_row_tier_surface():
     max_input_tokens absent — the Q-V2 cloud shape and the C31
     id-only shape, not the bare-row shape."""
     names = [str(e.get("model_name")) for e in model_list_rows()]
-    assert len(names) == 26, f"model_list has {len(names)} rows, want 26"
+    assert len(names) == 27, f"model_list has {len(names)} rows, want 27 (AD-503 C03 Quick joins)"
     assert not [n for n in names if n.startswith("route:")], \
         f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
     windowless = {(str(e.get("model_name")), e["model_info"].get("id"))
@@ -230,7 +230,7 @@ def test_ac5_vision_row_is_a_literal_swift_tp1_row():
     others = [e for e in model_list_rows()
               if params(e).get("api_base") == SWIFT_TP1_HOST
               and str(e.get("model_name")) not in ("vision", "lane:swift-tp1-1m",
-                                                  "Small", "Medium", "Large", "Experiment",
+                                                  "Small", "Quick", "Medium", "Large", "Experiment",
                                                   # [AD-437 C26/C30/C31, dated: the fleet
                                                   # bare rows and the Listen/Speak/
                                                   # Embedding groups ride the same

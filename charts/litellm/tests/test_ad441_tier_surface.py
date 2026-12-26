@@ -139,14 +139,16 @@ def _model_list_text():
 
 
 def test_census_is_18_rows_zero_routes():
-    """AC1: exactly 26 rows — the AD-441 18-row tier surface (Small ×1,
+    """AC1: exactly 27 rows — the AD-441 18-row tier surface (Small ×1,
     Medium ×3, Large ×1, Experiment ×2, 7 lane: rows, vision, 3 bare
     rows) plus the AD-437 C26 3 fleet bare rows, breeze (C30) and the
-    Listen/Speak/Embedding groups (C31) — and zero route:* rows; the
-    4 alias keys and 3 fallback entries stand. [AD-437 C26/C29/C30/C31,
-    dated 2026-12-23: census re-pinned 18 -> 21 -> 26.]"""
+    Listen/Speak/Embedding groups (C31) plus the single AD-503
+    C03 Quick row — and zero route:* rows; the 4 alias keys and 3
+    fallback entries stand. [AD-437 C26/C29/C30/C31, dated 2026-12-23:
+    census re-pinned 18 -> 21 -> 26; AD-503 C03, dated 2026-12-25:
+    26 -> 27.]"""
     names = [str(e.get("model_name")) for e in rows()]
-    assert len(names) == 26, f"model_list has {len(names)} rows, want 26: {names}"
+    assert len(names) == 27, f"model_list has {len(names)} rows, want 27: {names}"
     assert not [n for n in names if n.startswith("route:")], \
         f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
     counts = {n: names.count(n) for n in set(names)}
@@ -160,6 +162,7 @@ def test_census_is_18_rows_zero_routes():
                  "qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b", "breeze-tts-2"):
         assert counts.get(bare) == 1, f"bare row {bare} ×{counts.get(bare)}, want ×1"
     assert counts.get("vision") == 1, "vision row missing or duplicated"
+    assert counts.get("Quick") == 1, f"Quick ×{counts.get('Quick')}, want ×1 (AD-503 C03)"
     assert counts.get("Listen") == 1 and counts.get("Speak") == 2 \
         and counts.get("Embedding") == 1, \
         f"C31 group counts drifted: Listen×{counts.get('Listen')} Speak×{counts.get('Speak')} Embedding×{counts.get('Embedding')}"
@@ -174,6 +177,37 @@ def test_census_is_18_rows_zero_routes():
                    or "rpm" in (e.get("litellm_params") or {})
                    or "tpm" in (e.get("litellm_params") or {}) for e in rows()), \
         "a weight/rpm/tpm policy appeared — order failover only (plan out of scope)"
+
+
+def test_quick_is_a_single_swift_row_thinking_off_by_default():
+    """AD-503 C03 AC1: exactly one Quick row, cloning the Small backend
+    bytes plus exactly one new byte — litellm_params.
+    reasoning_effort: "none". Single row, so no order and no
+    model_info.id (keys on (Quick, None)); the full swift level set
+    stays declared (a ["none"]-only clamp would be display-only).
+    No extra_body, no model_info.default_reasoning_effort, no
+    supports_reasoning: false — the three proven non-mechanisms."""
+    quick = by_name("Quick")
+    assert len(quick) == 1, f"Quick ×{len(quick)}, want ×1"
+    entry = quick[0]
+    p = entry.get("litellm_params") or {}
+    assert p.get("model") == "hosted_vllm/swift-qwen4-35b-tp1", f"Quick model {p.get('model')!r}"
+    assert p.get("api_base") == "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1", \
+        f"Quick api_base {p.get('api_base')!r}"
+    assert p.get("api_key") == "none" and p.get("timeout") == 7200 and p.get("stream_timeout") == 7200, \
+        f"Quick params drifted from the Small bytes: {p}"
+    assert p.get("reasoning_effort") == "none", \
+        f"Quick reasoning_effort is {p.get('reasoning_effort')!r}, want exactly \"none\" (default-off)"
+    assert "order" not in p, "Quick is a single row — an order byte would imply a group"
+    assert "extra_body" not in p, "Quick must not use extra_body/chat_template_kwargs (dropped on /v1/responses)"
+    info = entry.get("model_info") or {}
+    assert "id" not in info, "Quick is a single row — no model_info.id (keys on (Quick, None))"
+    assert info.get("max_input_tokens") == 1048576 and info.get("supports_reasoning") is True, \
+        f"Quick model_info drifted: {info}"
+    assert info.get("reasoning_effort_levels") == ["none", "low", "high", "xhigh"], \
+        f"Quick levels {info.get('reasoning_effort_levels')!r}, want the full swift set"
+    assert "default_reasoning_effort" not in info, \
+        "Quick must not use model_info.default_reasoning_effort (never injected, LiteLLM #53819)"
 
 
 def test_medium_is_a_three_member_order_group():
@@ -263,7 +297,7 @@ def test_large_and_experiment_placeholders():
 
 
 def test_reasoning_effort_levels_census():
-    """AD-441 follow-up: all 15 reasoning rows declare exactly their
+    """AD-441 follow-up: all 16 reasoning rows (15 + AD-503 C03 Quick) declare exactly their
     ruled levels (none first), bare rows declare none, and no row
     carries a litellm_params.reasoning_effort default. Teeth: a
     planted wrong level, a planted level on a bare row, and a planted
@@ -343,17 +377,17 @@ _ok, _reason = A.deps_ready()
 
 @pytest.mark.skipif(not _ok, reason=_reason)
 def test_rendered_tier_surface():
-    """AC4: canonical render carries the 26-row tier surface (the AD-441
+    """AC4: canonical render carries the 27-row tier surface (the AD-441
     18 plus the C26 fleet bare rows, breeze (C30) and the C31 groups),
     zero route:* rows, distinct Medium/Experiment model_info.ids, and
     leaks no anchor syntax."""
     render = A.rendered_config()
     names = [str(e.get("model_name")) for e in A.model_list(render)]
-    assert len(names) == 26, f"render carries {len(names)} rows, want 26"
+    assert len(names) == 27, f"render carries {len(names)} rows, want 27"
     for bare in ("qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b", "breeze-tts-2"):
         assert names.count(bare) == 1, f"render {bare} ×{names.count(bare)}, want ×1"
     assert not [n for n in names if n.startswith("route:")], "render carries route:* rows"
-    for name, want in (("Small", 1), ("Medium", 3), ("Large", 1), ("Experiment", 2),
+    for name, want in (("Small", 1), ("Quick", 1), ("Medium", 3), ("Large", 1), ("Experiment", 2),
                        ("Listen", 1), ("Speak", 2), ("Embedding", 1)):
         assert names.count(name) == want, f"render {name} ×{names.count(name)}, want ×{want}"
     speak = [e for e in A.model_list(render) if str(e.get("model_name")) == "Speak"]

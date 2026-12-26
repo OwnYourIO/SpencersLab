@@ -40,7 +40,9 @@
 #    second actual-mcp row in services/home/prod; no suite followed those either, so
 #    the same ruling carries this re-pin. The census moved once more post-merge —
 #    mcp-searxng 2.13.0 -> 2.14.0 in dev + gpu (Renovate tag bump, no suite
-#    followed) — the same ruling carries that re-pin. The census moved once more
+#    followed) — the same ruling carries that re-pin. AD-503 test round:
+#    2.14.0 -> 2.15.0 in dev + gpu, same ruling (values already carry
+#    2.15.0; the pre-existing red is fixed in the EXPECTED list only). The census moved once more
 #    with AD-294 C02 (2026-12-18) — 21->22 lines (v5) and 14->15 other-org rows
 #    (v7): the services/gpu/prod release-notes-mcp `:main` line (the D14
 #    git-pinned-source install) rides the plain-image manager's extraction; no
@@ -389,13 +391,13 @@ for f in files:
             other.append((f, f'{dn}:{m.group("currentValue")}'))
 EXPECTED = sorted([
     ('services/dev/prod/values.yaml', 'git.b4mad.industries/agentic-forges/forgejo-mcp:v3.7.1'),
-    ('services/dev/prod/values.yaml', 'isokoliuk/mcp-searxng:2.14.0'),
+    ('services/dev/prod/values.yaml', 'isokoliuk/mcp-searxng:2.15.0'),
     ('services/dev/prod/values.yaml', 'mcr.microsoft.com/playwright/mcp:v0.0.88'),
     ('services/gpu/prod/values.yaml', 'git.spencerslab.com/curatedforest/packagetrackdev-mcp:main'),
     ('services/gpu/prod/values.yaml', 'git.spencerslab.com/curatedforest/release-notes-mcp:main'),
     ('services/gpu/prod/values.yaml', 'grafana/mcp-grafana:2.8.0'),
     ('services/gpu/prod/values.yaml', 'grafana/mcp-grafana:2.8.0'),
-    ('services/gpu/prod/values.yaml', 'isokoliuk/mcp-searxng:2.14.0'),
+    ('services/gpu/prod/values.yaml', 'isokoliuk/mcp-searxng:2.15.0'),
     ('services/gpu/prod/values.yaml', 'mcr.microsoft.com/playwright/mcp:v0.0.88'),
     ('services/gpu/prod/values.yaml', 'zorak1103/ha-mcp:2026.12.1'),
     ('services/gpu/prod/values.yaml', 'zorak1103/ha-mcp:2026.12.1'),

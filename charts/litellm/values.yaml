@@ -135,7 +135,9 @@ mcpServers: &litellmMcpServers
 # the nearest declared one, so the declaration is the clamp, not a budget.
 # litellm_params.reasoning_effort is deliberately NOT added to any tier
 # member — that key is a per-deployment default only, and a pick-level
-# default would mislead on failover. The cloud members (Large,
+# default would mislead on failover. The one carve-out is Quick
+# (AD-503 C03): a single row, so its "none" default has no failover
+# member to miss it. The cloud members (Large,
 # Experiment order: 2) carry a template-family inference flagged UNPROVEN
 # beside their rows; the window flag on those rows stands.
 # (AD-437 C10: anchored for the defaultPodOptions checksum source below.)
@@ -392,6 +394,24 @@ config: &litellmConfig
       api_key: none
       timeout: 7200
       stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+      reasoning_effort_levels: ["none", "low", "high", "xhigh"]
+  # AD-503 C03 (dated 2026-12-25): Quick is a single row on the Small
+  # backend. Its only new byte is the per-deployment
+  # litellm_params.reasoning_effort: "none" default — thinking off when
+  # the client sends no effort, still overridable by an explicit client
+  # effort (a default, not a force). The full swift level set stays so
+  # rounding stays truthful; no order/id, no extra_body.
+  - model_name: Quick
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-tp1
+      api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: "none"
     model_info:
       max_input_tokens: 1048576
       supports_reasoning: true

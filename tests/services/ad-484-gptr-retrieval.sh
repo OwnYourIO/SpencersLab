@@ -11,12 +11,23 @@
 #                    EMBEDDING at the F01 pin (owner re-point 2026-12-24:
 #                    the LiteLLM Embedding group, openai:Embedding), and
 #                    RETRIEVER/SEARX_URL untouched (C01 edits env only).
+#                    [AD-503 C05, dated 2026-12-25: the server is now
+#                    mcp-research (C06 rename); t1 pins the tuned set —
+#                    CONTEXT_FILTER=embeddings (AD-401 overturned),
+#                    MAX_SEARCH_RESULTS_PER_QUERY=20, MAX_ITERATIONS=6,
+#                    MAX_SUBTOPICS=6, DEEP_RESEARCH_BREADTH=4,
+#                    DEEP_RESEARCH_DEPTH=3, DEEP_RESEARCH_CONCURRENCY=4 —
+#                    with RETRIEVER/SEARX_URL/tier env unchanged.]
 #   t2[C01 AC2]      negative pins — no CONTEXT_FILTER (AD-401 ruling:
 #                    stays AUTO), no SMART_LLM_MODEL (deprecated, same
 #                    blast radius as re-pointing SMART_LLM), no CURATOR_*
 #                    (no such env exists in 0.17.0), no HF_HOME (bake
 #                    dropped, AD-388 C04), and no duplicate env names in
 #                    the rendered list.
+#                    [AD-503 C05: CONTEXT_FILTER is now a POSITIVE pin
+#                    (t1); t2 drops it from the forbidden set, keeps the
+#                    other negatives, and forbids the card's misspelled
+#                    DEEPRESEARCH_CONCURENCY (silently ignored upstream).]
 #
 # Baseline note: the former ad-388 t1 baseline red (radiance aliases vs
 # non-radiance ids) CLOSED when sibling AD-483 landed (c43547acd) and
@@ -122,9 +133,9 @@ import os, sys, yaml
 docs = [d for d in yaml.safe_load_all(open(os.environ["HIVETOOLS_RENDER"])) if d]
 servers = [d for d in docs
            if d.get("kind") == "MCPServer"
-           and d["metadata"]["name"] == "mcp-gptr-mcp"]
+           and d["metadata"]["name"] == "mcp-research"]
 if len(servers) != 1:
-    sys.exit(f"FAIL: t1: expected exactly one MCPServer mcp-gptr-mcp; found {len(servers)}")
+    sys.exit(f"FAIL: t1: expected exactly one MCPServer mcp-research; found {len(servers)}")
 spec = servers[0]["spec"]
 env = {e["name"]: e.get("value") for e in spec.get("env", [])}
 bad = []
@@ -136,7 +147,13 @@ bad = []
 # direction 2026-12-24: openai:Embedding — the AD-437 C31 group),
 # RETRIEVER/SEARX_URL untouched (C01 is an env-append edit).
 for name, want_val in (
-    ("MAX_SEARCH_RESULTS_PER_QUERY", "15"),
+    ("MAX_SEARCH_RESULTS_PER_QUERY", "20"),
+    ("CONTEXT_FILTER", "embeddings"),
+    ("MAX_ITERATIONS", "6"),
+    ("MAX_SUBTOPICS", "6"),
+    ("DEEP_RESEARCH_BREADTH", "4"),
+    ("DEEP_RESEARCH_DEPTH", "3"),
+    ("DEEP_RESEARCH_CONCURRENCY", "4"),
     ("CURATE_SOURCES", "true"),
     ("SMART_LLM", "openai:Medium"),
     ("EMBEDDING", "openai:Embedding"),
@@ -147,7 +164,7 @@ for name, want_val in (
         bad.append(f"env {name}={env.get(name)!r} want {want_val!r}")
 if bad:
     sys.exit("FAIL: t1: " + "; ".join(bad))
-print("ok: t1: MCPServer mcp-gptr-mcp env carries MAX_SEARCH_RESULTS_PER_QUERY=15 + CURATE_SOURCES=true; SMART_LLM/RETRIEVER/SEARX_URL unchanged, EMBEDDING at the F01 pin (C01 AC1+AC2)")
+print("ok: t1: MCPServer mcp-research env carries the AD-503 C05 tuned set (CONTEXT_FILTER=embeddings, 20/6/6, DEEP_* 4/3/4) + CURATE_SOURCES=true; SMART_LLM/RETRIEVER/SEARX_URL unchanged, EMBEDDING at the F01 pin (C05 AC1)")
 PY
     checks=$((checks + 1))
   fi
@@ -164,15 +181,15 @@ import os, sys, yaml
 docs = [d for d in yaml.safe_load_all(open(os.environ["HIVETOOLS_RENDER"])) if d]
 servers = [d for d in docs
            if d.get("kind") == "MCPServer"
-           and d["metadata"]["name"] == "mcp-gptr-mcp"]
+           and d["metadata"]["name"] == "mcp-research"]
 if len(servers) != 1:
-    sys.exit(f"FAIL: t2: expected exactly one MCPServer mcp-gptr-mcp; found {len(servers)}")
+    sys.exit(f"FAIL: t2: expected exactly one MCPServer mcp-research; found {len(servers)}")
 env_list = servers[0]["spec"].get("env", [])
 names = [e["name"] for e in env_list]
 bad = []
-for forbidden in ("CONTEXT_FILTER", "SMART_LLM_MODEL", "HF_HOME"):
+for forbidden in ("SMART_LLM_MODEL", "HF_HOME", "DEEPRESEARCH_CONCURENCY", "DEEP_RESEARCH_CONCURENCY"):
     if forbidden in names:
-        bad.append(f"env {forbidden} present — forbidden by C01 AC2")
+        bad.append(f"env {forbidden} present — forbidden (AD-503 C05: the misspelled DEEPRESEARCH_CONCURENCY is a silent no-op upstream; CONTEXT_FILTER=embeddings is now positive-pinned in t1)")
 curator = [n for n in names if n.startswith("CURATOR_")]
 if curator:
     bad.append(f"CURATOR_* env names present {curator} — no such env exists in gpt-researcher 0.17.0")
@@ -181,7 +198,7 @@ if dupes:
     bad.append(f"duplicate env names in the rendered list: {dupes}")
 if bad:
     sys.exit("FAIL: t2: " + "; ".join(bad))
-print("ok: t2: no CONTEXT_FILTER/SMART_LLM_MODEL/HF_HOME/CURATOR_* env and no duplicate env names (C01 AC2)")
+print("ok: t2: no SMART_LLM_MODEL/HF_HOME/misspelled-DEEPRESEARCH/CURATOR_* env and no duplicate env names; CONTEXT_FILTER=embeddings positive-pinned in t1 (AD-503 C05 AC1+AC2)")
 PY
     checks=$((checks + 1))
   fi

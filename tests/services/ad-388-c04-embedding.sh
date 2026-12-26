@@ -6,10 +6,14 @@
 #              serving the ruled embedding rung qwen3-embedding-0.6b,
 #              api_base at the gpu llama-swap front (…/v1, contains
 #              "llama"), a model_name for clients to address.
-#   t2[C04-3]  the dev hivetools mcp.gptr-mcp entry's EMBEDDING env RETURNS
-#              as openai:<t1's model_name> (gpt-researcher parses
-#              provider:model; its openai provider honours the entry's
-#              OPENAI_BASE_URL = ai-router); HF_HOME stays absent.
+#   t2[C04-3]  the dev hivetools mcp.research entry (AD-503 C06 rename)
+#              EMBEDDING env is openai:Embedding (the AD-484 F01 pin,
+#              owner direction 2026-12-24: the LiteLLM Embedding group,
+#              not the bare qwen3-embedding-0.6b row t1 pins — the C05
+#              re-point supersedes the original direct-row join);
+#              gpt-researcher parses provider:model and its openai
+#              provider honours the entry's OPENAI_BASE_URL = ai-router;
+#              HF_HOME stays absent.
 #   t3[C04-4]  charts/gpt-researcher is UNTOUCHED: the backend keeps its
 #              baked MiniLM exactly as C01 landed it (no route repin rides
 #              the backend — owner declined).
@@ -72,32 +76,34 @@ PY
   checks=$((checks + 1))
 fi
 
-# --- t2: the gptr-mcp repin joins the two surfaces (C04-3) ---------------------
+# --- t2: the research entry pins the F01 Embedding group (C04-3) --------------
 if want t2; then
   if [ ! -f /tmp/opencode/ad-388-c04-embed-name ]; then
-    fail "t2: t1 did not run (or did not pass) — the model_name join has no source"
+    fail "t2: t1 did not run (or did not pass) — the bare-row seat has no source"
   fi
   DEV_VALUES="$DEV_VALUES" GPTR_VALUES="$GPTR_VALUES" python3 - <<'PY'
 import os, re, sys, yaml
-name = open("/tmp/opencode/ad-388-c04-embed-name").read().strip()
 values = yaml.safe_load(open(os.environ["DEV_VALUES"]))
 entries = values["hivetools"]["mcp"]
-entry = entries.get("gptr-mcp")
+entry = entries.get("research")
 if entry is None:
-    sys.exit("FAIL: t2: the dev hivetools mcp.gptr-mcp entry is gone")
+    sys.exit("FAIL: t2: the dev hivetools mcp.research entry is gone (AD-503 C06 rename)")
 env = {e["name"]: e.get("value") for e in entry.get("env", [])}
 emb = env.get("EMBEDDING")
 if emb is None:
     sys.exit("FAIL: t2: EMBEDDING env absent — the C04 repin has not landed")
-if emb != f"openai:{name}":
-    sys.exit(f"FAIL: t2: EMBEDDING={emb!r}; the routed value must be openai:{name!r} "
-             "(the litellm row's model_name — provider:model parse, openai provider "
-             "honours the entry's OPENAI_BASE_URL)")
+# F01 pin (owner direction 2026-12-24, AD-484): EMBEDDING routes at the
+# LiteLLM Embedding group, not the bare qwen3-embedding-0.6b row t1
+# pins — the direct-row join this arm used to grade is superseded.
+if emb != "openai:Embedding":
+    sys.exit(f"FAIL: t2: EMBEDDING={emb!r}; the routed value must be 'openai:Embedding' "
+             "(the AD-437 C31 Embedding group — provider:model parse, openai "
+             "provider honours the entry's OPENAI_BASE_URL)")
 if not re.fullmatch(r"openai:[A-Za-z0-9._-]+", emb):
     sys.exit(f"FAIL: t2: EMBEDDING={emb!r} is not a clean provider:model token")
 if "HF_HOME" in env:
     sys.exit("FAIL: t2: HF_HOME re-appeared — the bake is dropped (owner ruling 2026-12-19)")
-print(f"ok: t2: EMBEDDING={emb} joins the litellm row; HF_HOME absent (C04-3)")
+print(f"ok: t2: EMBEDDING={emb} pins the F01 Embedding group; HF_HOME absent (C04-3)")
 PY
   checks=$((checks + 1))
 fi

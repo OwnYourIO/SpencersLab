@@ -129,6 +129,29 @@ SWIFT_GOLDEN_ALIASES = {"swift-qwen4-35b-tp1": A.lane_name("swift-qwen4-35b-tp1"
                         "swift-qwen4-35b-tp2": A.lane_name("swift-qwen4-35b-tp2")}
 
 
+def test_golden_carries_the_quick_row():
+    """AD-503 C03: the re-captured golden carries exactly one Quick row
+    on the Small backend with the reasoning_effort: "none" default and
+    the full swift level set. Reads the GOLDEN (not the render), so a
+    stale golden that predates the Quick row reddens here by name —
+    the re-capture via the CAPTURE recipe above is the only fix."""
+    A.require_chart("C03")
+    assert GOLDEN.is_file(), "golden not captured (see test_golden_fixture_present)"
+    golden = yaml.safe_load(GOLDEN.read_text())
+    rows = [e for e in (golden.get("model_list") or [])
+            if str(e.get("model_name")) == "Quick"]
+    assert len(rows) == 1, f"golden carries Quick ×{len(rows)}, want ×1 (re-capture after C03 lands)"
+    row = rows[0]
+    params = row.get("litellm_params") or {}
+    assert params.get("model") == "hosted_vllm/swift-qwen4-35b-tp1", f"golden Quick model {params.get('model')!r}"
+    assert params.get("reasoning_effort") == "none", \
+        f"golden Quick reasoning_effort is {params.get('reasoning_effort')!r}, want \"none\""
+    info = row.get("model_info") or {}
+    assert info.get("reasoning_effort_levels") == ["none", "low", "high", "xhigh"], \
+        f"golden Quick levels {info.get('reasoning_effort_levels')!r}, want the full swift set"
+    assert "id" not in info, "golden Quick must not carry a model_info.id (single row)"
+
+
 def test_golden_carries_the_swift_pair():
     """cf-255 C02: the captured golden carries the Swift PAIR — both lane rows at
     their hosted_vllm wire ids and both model_group_alias mappings. The pin reads

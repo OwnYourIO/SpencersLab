@@ -80,7 +80,7 @@ CANONICAL_SETS = [
     "--set", "bitwardenIds.litellm_sso=test-uuid",
 ]
 
-IMAGE = "ghcr.io/berriai/litellm:1.115.0"  # D9 pin — never latest/main; 1.115.0 since the Renovate bump 019c77e9c (#564, re-pinned 2026-12-23 against the rendered chart after the round8 main catch-up; was 1.114.2 since the Renovate bump 2e794e8ca (#395, pin re-set by the AD-403 close-out test round against the chart's current tag; was 1.114.0 from the AD-296 C01 test round)
+IMAGE = "ghcr.io/berriai/litellm:1.115.1"  # D9 pin — never latest/main; 1.115.1 re-pinned 2026-12-25 in the AD-503 test round against charts/litellm/values.yaml (the 1.115.0 pin was a pre-existing stale baseline red; the AD-503 Quick research pins LiteLLM v1.115.1)
 # main sync (2026-12-13, dated re-pin per the AM-25 precedent: main's renovate d79d18a0f bumped
 # the shipped tag to the bare form 1.113.4 and test_render AC4 grades the pin against the render;
 # upstream release notes for 1.113.3/1.113.4 verified 2026-12-13 touch spend-ledger delivery,
@@ -881,10 +881,17 @@ def uniqueness_violations(cfg: dict) -> dict[str, list[str]]:
 # (model_name, model_info.id) — lane/Small/vision rows carry no id. Bare
 # non-reasoning rows (embedding/whisper/spellbreaker) carry no model_info
 # and declare no levels. litellm_params.reasoning_effort stays forbidden
-# on every row: that key is a per-deployment default, and a pick-level
-# default would mislead on failover.]
+# on every row except the single AD-503 C03 `Quick` row, where exactly
+# "none" is the ruled default-off byte (a per-deployment default on one
+# single-member group, so no failover member can miss it; any other
+# value, or the key on any other row, still reddens).]
 REASONING_EFFORT_LEVELS: dict[tuple[str, str | None], tuple[str, ...]] = {
     ("Small", None): ("none", "low", "high", "xhigh"),
+    # AD-503 C03, dated 2026-12-25: Quick is a single row on the Small
+    # backend, so it keys on (Quick, None) with the full swift set — the
+    # full set keeps rounding truthful; the thinking-off mechanism is the
+    # litellm_params.reasoning_effort: "none" default, not a levels clamp.
+    ("Quick", None): ("none", "low", "high", "xhigh"),
     ("Medium", "medium-glimmer-q4-tp2"): ("none", "low", "medium", "high", "xhigh"),
     ("Medium", "medium-swift-flash-tp2"): ("none", "low", "medium", "xhigh"),
     ("Medium", "medium-flash-tp2"): ("none", "low", "medium", "xhigh"),
@@ -905,19 +912,22 @@ REASONING_EFFORT_LEVELS: dict[tuple[str, str | None], tuple[str, ...]] = {
 def check_reasoning_effort_levels(cfg: dict) -> list[str]:
     """Every reasoning row declares exactly its ruled levels and no other
     row declares any; no row carries a litellm_params.reasoning_effort
-    default. Pure over the parsed config so tests can plant falsifiers.
-    A model_info block that declares no levels (the C31 id-only group
-    rows) is not a declaration — flagging it would grade absence as
-    presence, so the unruled-row arm fires only on an actual
+    default except the single AD-503 C03 `Quick` row, which must carry
+    exactly "none". Pure over the parsed config so tests can plant
+    falsifiers. A model_info block that declares no levels (the C31
+    id-only group rows) is not a declaration — flagging it would grade
+    absence as presence, so the unruled-row arm fires only on an actual
     reasoning_effort_levels key."""
     errs: list[str] = []
     seen: set[tuple[str, str | None]] = set()
     for entry in model_list(cfg):
         name = str(entry.get("model_name"))
         info = entry.get("model_info")
-        if "reasoning_effort" in (entry.get("litellm_params") or {}):
+        effort = (entry.get("litellm_params") or {}).get("reasoning_effort")
+        if effort is not None and not (name == "Quick" and effort == "none"):
             errs.append(f"{name} carries a litellm_params.reasoning_effort default — "
-                        "per-deployment defaults mislead on failover, declare levels instead")
+                        "per-deployment defaults mislead on failover, declare levels instead "
+                        "(AD-503 C03 carve-out: Quick only, value exactly \"none\")")
         if not isinstance(info, dict):
             continue  # bare non-reasoning rows carry no model_info at all
         if "reasoning_effort_levels" not in info:

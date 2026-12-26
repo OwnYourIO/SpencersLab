@@ -12,10 +12,19 @@
 #                    attribution-condemned general-web flip (parity pin: a
 #                    flip without a roster entry and a roster entry without
 #                    a flip both fail).
+#                    [AD-503 C02, dated 2026-12-25: the junk set gains the 4
+#                    residual upstream-enabled piracy engines
+#                    (piratebay/kickass/bt4g/solidtorrents) and the 3
+#                    dictionary-utility engines (wordnik/etymonline/
+#                    wiktionary) the owner disabled in the batched round —
+#                    15 names, all disabled: true.]
 #   t2[C02 AC1+AC2]  every keep-enabled general engine still renders
 #                    disabled: false; the dict engines and the IP-blocked
 #                    family render disabled: true; the render carries no
 #                    OVERRIDE_* sentinel after --set bitwardenIds.searxng.
+#                    [AD-503 C02: hackernews joins keep-enabled
+#                    (disabled: false); the 3 dictionary-utility engines
+#                    join the disabled arm.]
 #
 # Charts render from a /tmp/opencode COPY after `helm dependency update`
 # (charts/**/charts is gitignored; the worktree is never written) —
@@ -99,6 +108,16 @@ if want t1 || want t2; then
         fail "the rendered searxng output carries an OVERRIDE_* sentinel after --set bitwardenIds.searxng (C02 render-check)"
       fi
       ok "rendered searxng output is sentinel-clean (C02 render-check)"
+      # AD-503 C02 AC1: pruning stays per-engine disabled: flips —
+      # keep_only would drop every unlisted upstream default from the
+      # registry, and remove: deletes engines outright.
+      if grep -q 'keep_only' "$SEARXNG_CHART/templates/secret-searxng.yaml"; then
+        fail "the searxng template carries keep_only (AD-503 C02 AC1: per-engine disabled: flips only)"
+      fi
+      if grep -Eq '^[[:space:]]*-[[:space:]]*remove:|^[[:space:]]*remove:' "$SEARXNG_CHART/templates/secret-searxng.yaml"; then
+        fail "the searxng template carries a remove: entry (AD-503 C02 AC1: per-engine disabled: flips only)"
+      fi
+      ok "no keep_only / remove: in the searxng template (AD-503 C02 AC1)"
     fi
   fi
 fi
@@ -148,6 +167,17 @@ JUNK = [
     "tokyotoshokan",
     "openrepos",
     "findfiles",
+    # AD-503 C02: the 4 residual upstream-enabled piracy engines.
+    "piratebay",
+    "kickass",
+    "bt4g",
+    "solidtorrents",
+    # AD-503 C02 (owner batched-round answer): dictionary-utility engines,
+    # dictionaries/define-category only, disabled for the hard
+    # general-only surface.
+    "wordnik",
+    "etymonline",
+    "wiktionary",
 ]
 by_name = {}
 dupes = set()
@@ -194,9 +224,13 @@ KEEP_ENABLED = [
     "huggingface", "codeberg", "sourcehut", "ollama", "microsoft learn",
     "national vulnerability database", "discuss.python", "fdroid",
     "apk mirror", "google play apps", "tineye",
+    # AD-503 C02: keyless Algolia API, it-category, 5/5 live explicit probe.
+    "hackernews",
 ]
 KEEP_DISABLED = [
     "dictzone", "lingva", "mymemory translated",
+    # AD-503 C02 (owner batched-round answer): dictionary-utility engines.
+    "wordnik", "etymonline", "wiktionary",
     "google", "brave", "qwant", "reuters", "pinterest",
 ]
 bad = []

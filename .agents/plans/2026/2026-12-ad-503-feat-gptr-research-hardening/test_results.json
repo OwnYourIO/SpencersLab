@@ -1,0 +1,61 @@
+{
+  "chunk": "test",
+  "session": "ses_d516ccd4fffe2J5AqUaBHnhWhs",
+  "model": "gpu-ai/Medium",
+  "date": "2026-12-25",
+  "note": "Test session writes tests for every chunk (C01-C11) before any implementation exists. Reds below are expected-red unless marked baseline-fixed or pre-existing. C08/C11 are read-only live-verification chunks with no new test files by design; their repo suites are re-run as the guard.",
+  "commands_run": [
+    {"cmd": "bash tests/containers/gptr-mcp.sh", "result": "fail", "adjudication": "expected-red: g1-g7 pass; g8 (C01 git pin) and g9 (C04 overlay) fail — implementation not landed"},
+    {"cmd": "bash tests/containers/local-deep-research-mcp.sh", "result": "fail", "adjudication": "expected-red: C09 Dockerfile missing (precondition fail)"},
+    {"cmd": "bash tests/services/ad-484-searxng-engines.sh", "result": "fail", "adjudication": "expected-red: C02 — 7 new engine flips missing from template (4 piracy + 3 dictionary); hackernews keep-enabled not yet present; keep_only/remove arm passes"},
+    {"cmd": "bash tests/services/ad-388-gptr-mcp.sh", "result": "fail", "adjudication": "expected-red: C06 rename — mcp-research/dev-research not yet present"},
+    {"cmd": "bash tests/services/ad-388-gptr-mcp.sh t3", "result": "pass", "adjudication": "rulesync generate --check clean on the unmodified tree"},
+    {"cmd": "bash tests/services/ad-484-gptr-retrieval.sh", "result": "fail", "adjudication": "expected-red: C05 tuned env + C06 rename not landed"},
+    {"cmd": "bash tests/services/ad-484-embeddings-audit.sh", "result": "fail", "adjudication": "expected-red: t1 passes; t2 fails on mcp.research key (C06) and CONTEXT_FILTER=embeddings positive pin (C05)"},
+    {"cmd": "bash tests/services/ad-388-c04-embedding.sh", "result": "fail", "adjudication": "expected-red: t1 passes; t2 fails on mcp.research key (C06)"},
+    {"cmd": "bash tests/services/ad-503-research-ddg.sh", "result": "fail", "adjudication": "expected-red: C07 — neither research server renders yet (t1) and dev-research/dev-research-ddg client rows absent (t2)"},
+    {"cmd": "bash tests/services/ad-503-ldr-mcp.sh", "result": "fail", "adjudication": "expected-red: C10 — mcp-local-deep-research and dev-local-deep-research absent (t1 and t2)"},
+    {"cmd": "bash tests/services/dev-mcp-fleet.sh t7", "result": "pass", "adjudication": "baseline-fixed: stale isokoliuk/mcp-searxng:2.14.0 pin re-pinned to 2.15.0 in the test only; values already carried 2.15.0"},
+    {"cmd": "bash tests/services/dev-mcp-fleet.sh t11", "result": "fail", "adjudication": "expected-red: exact 10-server set (research, research-ddg, local-deep-research) not yet rendered; the prior 7-set was already stale (omitted mcp-gptr-mcp)"},
+    {"cmd": "bash tests/agent-perms/surface.sh A27", "result": "fail", "adjudication": "expected-red: C06 — agent-board still grants dev-gptr-mcp*, test now wants dev-research*"},
+    {"cmd": "env CHUNK_BASE=$(git merge-base origin/main HEAD) bash tests/agent-board-coord/agents-md.sh", "result": "fail", "adjudication": "expected-red: c4 — AGENTS.md still carries the gptr-mcp dev-<service> row, test constant now says research"},
+    {"cmd": "python3 -m pytest charts/litellm/tests -q (after helm dependency update charts/litellm)", "result": "fail", "adjudication": "expected-red: 102 passed, 15 failed — every failure names Quick/census 27/23 or the Quick golden row (C03 not landed); carve-out teeth (test_ac5_no_reasoning_effort_bytes) pass on synthetic configs"},
+    {"cmd": "bash tests/renovate/services-values-pins.sh", "result": "fail", "adjudication": "pre-existing: v3 packageRules count 52 vs pinned 49 is unrelated drift, deliberately not re-pinned; the mcp-searxng 2.14.0 -> 2.15.0 EXPECTED re-pin rides this wave"},
+    {"cmd": "bash tests/renovate/dockerfile-pins.sh", "result": "fail", "adjudication": "pre-existing baseline: 39 passed, 4 failed — stale node/@opencode/uv/gpt-researcher-backend-digest pins, unrelated to AD-503; gptr-mcp leg-B passes (ad-388 t4 baseline law)"},
+    {"cmd": "helm lint charts/searxng && helm lint charts/litellm && helm lint charts/hivetools", "result": "pass", "adjudication": "charts unchanged by this test-only session; renders need helm dependency update in a fresh worktree (gitignored charts/)"}
+  ],
+  "baseline_adjudications": [
+    "tests/services/dev-mcp-fleet.sh t7 + tests/renovate/services-values-pins.sh: isokoliuk/mcp-searxng:2.14.0 -> 2.15.0 — FIXED in test edits (values already carried 2.15.0 in both dev and gpu; pure stale-test-pin class, the pin follows its cited source)",
+    "charts/litellm/tests/airouter_testlib.py IMAGE 1.115.0 -> 1.115.1 — FIXED in test edits (values.yaml already carries tag 1.115.1; AD-503 Quick research pins LiteLLM v1.115.1)",
+    "tests/services/dev-mcp-fleet.sh t11 exact 7-server set omitting mcp-gptr-mcp — RE-PINNED to the final 10-server set in one pass (C06 rename + C07 DDG + C10 LDR), expected-red until dev lands",
+    "tests/renovate/services-values-pins.sh v3 (52 vs 49 packageRules) and tests/renovate/dockerfile-pins.sh 4 fails (node/@opencode/uv/gpt-researcher-backend digest) — PRE-EXISTING, recorded, NOT re-pinned (unrelated drift, owner-owned)"
+  ],
+  "files_changed": [
+    "tests/containers/gptr-mcp.sh",
+    "tests/containers/local-deep-research-mcp.sh",
+    "tests/services/ad-484-searxng-engines.sh",
+    "tests/services/ad-388-gptr-mcp.sh",
+    "tests/services/ad-484-gptr-retrieval.sh",
+    "tests/services/ad-484-embeddings-audit.sh",
+    "tests/services/ad-388-c04-embedding.sh",
+    "tests/services/ad-503-research-ddg.sh",
+    "tests/services/ad-503-ldr-mcp.sh",
+    "tests/services/dev-mcp-fleet.sh",
+    "tests/agent-perms/surface.sh",
+    "tests/agent-board-coord/agents-md.sh",
+    "tests/renovate/services-values-pins.sh",
+    "charts/litellm/tests/airouter_testlib.py",
+    "charts/litellm/tests/test_alias_surface.py",
+    "charts/litellm/tests/test_ad441_tier_surface.py",
+    "charts/litellm/tests/test_ad437_c31_tier_groups.py",
+    "charts/litellm/tests/test_ad437_c05_restructure.py",
+    "charts/litellm/tests/test_ad437_c14_alias_f4.py",
+    "charts/litellm/tests/test_ad437_c26_bare_rows.py",
+    "charts/litellm/tests/test_config_golden.py"
+  ],
+  "open_questions": [
+    "C03 golden: charts/litellm/tests/golden/config.yaml must be re-captured via the CAPTURE recipe only after the Quick row lands (test_golden_carries_the_quick_row reddens until then) — a follow-up test-session act, never a hand edit.",
+    "C07 permission grants: whether agent-board needs a specific dev-research-ddg* row (it has no dev* wildcard) is dev's grant decision per C07 Tasks; tests pin the client rows only.",
+    "C09/C10 UID verdict: tests accept 65532 or ldruser 1000; dev records which one the direct ldr-mcp entrypoint proves."
+  ]
+}

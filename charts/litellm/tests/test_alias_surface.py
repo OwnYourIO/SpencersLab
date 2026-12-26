@@ -310,15 +310,16 @@ LANE_ROW_COUNT = 7   # [AD-437 C06, dated: 5 -> 7 — the two parked glimmer rel
 
 def check_radiance_only(cfg) -> list[str]:
     """D42a radiance-only truth, re-pinned by AD-441 C01 and AD-437
-    C26/C29/C30/C31: the router serves exactly the 26-row tier
-    surface — the AD-441 18 (7 lane rows, Small ×1, Medium ×3,
-    Large ×1, Experiment ×2, vision, 3 sanctioned bare rows) plus
-    the four fleet bare rows and the Listen/Speak/Embedding groups —
-    with ZERO route:* rows and no llama-swap-upstream rows beyond the
+    C26/C29/C30/C31, and by AD-503 C03 (dated 2026-12-25): the router
+    serves exactly the 27-row tier surface — the AD-441 18 (7 lane
+    rows, Small ×1, Medium ×3, Large ×1, Experiment ×2, vision, 3
+    sanctioned bare rows) plus the four fleet bare rows, the
+    Listen/Speak/Embedding groups, and the single Quick row — with
+    ZERO route:* rows and no llama-swap-upstream rows beyond the
     sanctioned embedding/whisper identities. The census counts unique
-    names as 22 (26 rows minus the two extra Medium members, the
+    names as 23 (27 rows minus the two extra Medium members, the
     one extra Experiment member and the one extra Speak member)
-    and rows as 26."""
+    and rows as 27."""
     errs = []
     ml = A.model_list(cfg)
     sanctioned = lambda e: (A.is_c04_embedding(e) or A.is_ad403_whisper(e)
@@ -336,16 +337,16 @@ def check_radiance_only(cfg) -> list[str]:
     routes = sorted(n for n in names if n.startswith("route:"))
     if routes:
         errs.append(f"route:* rows survive: {routes} — the 77 route rows are retired (AD-441)")
-    want_counts = {"Small": 1, "Medium": 3, "Large": 1, "Experiment": 2, "vision": 1,
+    want_counts = {"Small": 1, "Quick": 1, "Medium": 3, "Large": 1, "Experiment": 2, "vision": 1,
                    "qwen3-embedding-0.6b": 1, "whisper-large-v3": 1, "swift-spellbreaker-q6k": 1,
                    "qwen3-asr-1.7b": 1, "ming3-tts-0.5b": 1, "qwen3-embedding-4b": 1,
                    "breeze-tts-2": 1, "Listen": 1, "Speak": 2, "Embedding": 1}
     for name, want in want_counts.items():
         if names.count(name) != want:
-            errs.append(f"{name} ×{names.count(name)}, want ×{want} (AD-441+C26/C31 26-row census)")
-    if len(ml) != 26 or len(set(names)) != 22:
+            errs.append(f"{name} ×{names.count(name)}, want ×{want} (AD-441+C26/C31+AD-503 C03 27-row census)")
+    if len(ml) != 27 or len(set(names)) != 23:
         errs.append(f"model_list is {len(ml)} rows / {len(set(names))} unique, want the "
-                    "26-row / 22-unique radiance-only census (7 lanes + 4 tiers + vision + "
+                    "27-row / 23-unique radiance-only census (7 lanes + 5 tiers incl. Quick + vision + "
                     "7 bare rows + Listen/Speak/Embedding groups)")
     if len(lanes) != LANE_ROW_COUNT or len(set(lanes)) != LANE_ROW_COUNT:
         errs.append(f"lane rows are {sorted(set(lanes))} — want the {LANE_ROW_COUNT} lane groups")
@@ -548,23 +549,28 @@ def test_ac5_reasoning_effort_placement():
 
 
 def check_no_effort_bytes(cfg) -> list[str]:
-    """AD-441 C01, re-pinned by the follow-up: no surviving row carries
-    a litellm_params.reasoning_effort byte. That key is a per-deployment
-    default and would mislead on failover; the follow-up declares
-    model_info.reasoning_effort_levels instead (checked separately
-    below), so a params byte is still forbidden on every row."""
+    """AD-441 C01, re-pinned by the follow-up and by AD-503 C03 (dated
+    2026-12-25): no surviving row carries a litellm_params.
+    reasoning_effort byte except the single Quick row, which must carry
+    exactly "none" (the ruled default-off byte on a single-member group
+    — no failover member can miss it). That key is a per-deployment
+    default and would mislead on failover elsewhere; the follow-up
+    declares model_info.reasoning_effort_levels instead (checked
+    separately below)."""
     errs = []
     for e in A.model_list(cfg):
-        if "reasoning_effort" in (e.get("litellm_params") or {}):
+        effort = (e.get("litellm_params") or {}).get("reasoning_effort")
+        if effort is not None and not (str(e.get("model_name")) == "Quick" and effort == "none"):
             errs.append(f"{e.get('model_name')} carries a reasoning_effort byte — "
-                        "the tier surface ships none (lane defaults answer)")
+                        "the tier surface ships none (lane defaults answer; "
+                        "AD-503 C03 carve-out: Quick only, value exactly \"none\")")
     return errs
 
 
 def test_ac5_no_reasoning_effort_bytes():
     cfg = _cfg()
     errs = check_no_effort_bytes(cfg)
-    assert not errs, f"AC5 failure (AD-441 no-effort law): {errs}"
+    assert not errs, f"AC5 failure (AD-441 no-effort law, AD-503 C03 Quick carve-out): {errs}"
     planted = copy.deepcopy(cfg)
     for e in A.model_list(planted):
         if str(e.get("model_name")) == "Medium":
@@ -572,12 +578,29 @@ def test_ac5_no_reasoning_effort_bytes():
             break
     assert any("Medium" in e for e in check_no_effort_bytes(planted)), \
         "teeth: a planted reasoning_effort on a Medium member escaped"
+    # AD-503 C03 carve-out teeth, proven on synthetic configs so they
+    # bite whether or not the Quick row has landed yet: Quick="none"
+    # passes, Quick="high" reddens, any other row reddens.
+    quick_none = {"model_list": [
+        {"model_name": "Quick", "litellm_params": {"reasoning_effort": "none"}},
+        {"model_name": "Small", "litellm_params": {}}]}
+    assert not check_no_effort_bytes(quick_none), \
+        "teeth: a Quick row with reasoning_effort=\"none\" must pass the carve-out"
+    quick_high = {"model_list": [
+        {"model_name": "Quick", "litellm_params": {"reasoning_effort": "high"}}]}
+    assert any("Quick" in e for e in check_no_effort_bytes(quick_high)), \
+        "teeth: a Quick row with reasoning_effort=\"high\" escaped the carve-out"
+    other_none = {"model_list": [
+        {"model_name": "Small", "litellm_params": {"reasoning_effort": "none"}}]}
+    assert any("Small" in e for e in check_no_effort_bytes(other_none)), \
+        "teeth: a non-Quick row with reasoning_effort=\"none\" escaped the carve-out"
 
 
 def test_ac5_reasoning_effort_levels_declared():
     """AD-441 follow-up (D23 lifted for local members): the rendered
-    config declares reasoning_effort_levels on exactly the 15
-    reasoning rows and no params default anywhere. Teeth: a planted
+    config declares reasoning_effort_levels on exactly the 16
+    reasoning rows (15 + AD-503 C03 Quick) and no params default
+    anywhere except Quick="none". Teeth: a planted
     wrong level and a planted level on a bare row redden the shared
     checker."""
     cfg = _cfg()

@@ -105,7 +105,14 @@ const EXPECTED_GITPIN = [
 // manager-level templates.
 const EXPECTED_B_GPTR = [{ depName: 'assafelovic/gpt-researcher', currentDigest: GPTR_DIGEST }];
 const GPTR_MCP_DIGEST = '63884773685b1f12c7f0d9e283b3d71a5b9b5fda';
-const EXPECTED_B_GPTR_MCP = [{ depName: 'assafelovic/gptr-mcp', currentDigest: GPTR_MCP_DIGEST }];
+// AD-503 C01: the sidecar now carries a second git-refs ARG,
+// GPTR_RESEARCHER_VERSION (upstream v3.8.1) beside GPTR_MCP_VERSION, so
+// leg B legitimately extracts both tuples from this one Dockerfile.
+const GPTR_RESEARCHER_DIGEST = 'ece1e756c290f3d118d3c20332acfe442a3c8f41';
+const EXPECTED_B_GPTR_MCP = [
+  { depName: 'assafelovic/gptr-mcp', currentDigest: GPTR_MCP_DIGEST },
+  { depName: 'assafelovic/gpt-researcher', currentDigest: GPTR_RESEARCHER_DIGEST },
+];
 const EXPECTED_A_FIXTURE = [{ depName: 'acme/widget', branch: 'develop', currentDigest: '0a1b2c3d4e5f60718293a4b5c6d7e8f901234567' }];
 
 let pass = 0, fail = 0;
@@ -287,9 +294,10 @@ if (gitRefsMgrs.length !== 2 || !mgrA || !mgrB) {
   else if (aRealTotal === 0) ok(`g5: branch-aware leg A extracts 0 deps from all ${realPaths.length} tracked Dockerfiles`);
   else bad(`g5: branch-aware leg A extracted ${aRealTotal} dep(s) from tracked Dockerfiles — no tracked Dockerfile carries branch=, so the leg must be empty there`);
 
-  // B: exactly the gpt digest tuple in both gpt files, the gptr-mcp tuple in
-  // the sidecar, 0 everywhere else — the mutual exclusion means B must not
-  // match the branch= fixture either.
+  // B: exactly the gpt digest tuple in both gpt files, the gptr-mcp and
+  // gpt-researcher tuples (AD-503 C01) in the sidecar, 0 everywhere
+  // else — the mutual exclusion means B must not match the branch=
+  // fixture either.
   if (!resBGptBe.error) compareSet('g6: default leg B on gpt-researcher', resBGptBe.deps, EXPECTED_B_GPTR);
   if (!resBGptFe.error) compareSet('g6: default leg B on gpt-researcher-frontend', resBGptFe.deps, EXPECTED_B_GPTR);
   if (GPTR_MCP) {

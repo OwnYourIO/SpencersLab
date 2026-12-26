@@ -1,0 +1,70 @@
+diff --git a/server.py b/server.py
+index 592dbf6..1fd9d95 100644
+--- a/server.py
++++ b/server.py
+@@ -36,6 +36,35 @@ logging.basicConfig(
+ 
+ logger = logging.getLogger(__name__)
+ 
++
++class ScrapeObserver:
++    """Count scrape outcomes for one deep_research run.
++
++    gpt-researcher emits fetch_succeeded / fetch_failed through the
++    research_observer it reads off the researcher, and that emission is a
++    no-op when no observer is supplied — so a run can look healthy while
++    every scrape failed. Failures are logged per URL here so the pod log
++    names the URL, and the counters ride the deep_research response.
++    """
++
++    def __init__(self):
++        self.scraped_count = 0
++        self.fetch_failed_count = 0
++
++    def on_event(self, event, **fields):
++        if event == "fetch_succeeded":
++            self.scraped_count += 1
++        elif event == "fetch_failed":
++            self.fetch_failed_count += 1
++            logger.warning(
++                "Scrape failed for %s (scraper=%s, reason=%s, content_length=%s)",
++                fields.get("url", ""),
++                fields.get("scraper", ""),
++                fields.get("reason_code", ""),
++                fields.get("content_length", ""),
++            )
++
++
+ # Initialize FastMCP server
+ mcp = FastMCP(
+     name="GPT Researcher"
+@@ -108,9 +137,17 @@ async def deep_research(query: str) -> Dict[str, Any]:
+     # Generate a unique ID for this research session
+     research_id = str(uuid.uuid4())
+     
+-    # Initialize GPT Researcher
+-    researcher = GPTResearcher(query)
+-    
++    # Initialize GPT Researcher. report_type="deep" is what makes the
++    # DEEP_RESEARCH_* env vars take effect (they are read only by
++    # DeepResearchSkill), and the observer makes scrape failures
++    # countable instead of log-only.
++    scrape_observer = ScrapeObserver()
++    researcher = GPTResearcher(
++        query,
++        report_type="deep",
++        research_observer=scrape_observer,
++    )
++
+     # Start research
+     try:
+         await researcher.conduct_research()
+@@ -129,6 +166,8 @@ async def deep_research(query: str) -> Dict[str, Any]:
+             "research_id": research_id,
+             "query": query,
+             "source_count": len(sources),
++            "scraped_count": scrape_observer.scraped_count,
++            "fetch_failed_count": scrape_observer.fetch_failed_count,
+             "context": context,
+             "sources": format_sources_for_response(sources),
+             "source_urls": source_urls

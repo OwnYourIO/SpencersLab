@@ -13,11 +13,14 @@
 #                embedding-qwen3-embedding-4b — AND the bare
 #                openai/qwen3-embedding-0.6b row still present exactly
 #                once on the gpu-llama-swap front (untouched remainder).
-#   t2[C03 AC2]  the dev hivetools mcp.gptr-mcp entry's EMBEDDING env joins
-#                t1's model_name (openai:<model_name> — provider:model
-#                parse), no CONTEXT_FILTER (AD-401: stays AUTO), no
-#                VECTOR_STORE (no such config in 0.17.0), HF_HOME absent
-#                (bake dropped, AD-388 C04).
+#   t2[C03 AC2]  the dev hivetools mcp entry's EMBEDDING env joins t1's
+#                model_name (openai:<model_name> — provider:model parse),
+#                no VECTOR_STORE (no such config in 0.17.0), HF_HOME
+#                absent (bake dropped, AD-388 C04).
+#                [AD-503 C05+C06: the entry is now mcp.research; the
+#                AD-401 CONTEXT_FILTER ban is overturned — t2 pins
+#                CONTEXT_FILTER=embeddings positively, VECTOR_STORE and
+#                HF_HOME stay forbidden.]
 #   t3[C03 AC2]  charts/llama-swap matrix still carries the emb06 rung
 #                (qwen3-embedding-0.6b) inside the main set expression —
 #                values-parsed, never a rendered manifest (C03 note: the
@@ -132,9 +135,9 @@ import json, os, sys
 
 name = open(os.environ["NAME_FILE"]).read().strip()
 values = json.loads(os.environ["DEV_JSON"])
-entry = ((values.get("hivetools") or {}).get("mcp") or {}).get("gptr-mcp")
+entry = ((values.get("hivetools") or {}).get("mcp") or {}).get("research")
 if entry is None:
-    sys.exit("FAIL: t2: the dev hivetools mcp.gptr-mcp entry is gone")
+    sys.exit("FAIL: t2: the dev hivetools mcp.research entry is gone (AD-503 C06 rename)")
 env = {e["name"]: e.get("value") for e in entry.get("env", [])}
 bad = []
 emb = env.get("EMBEDDING")
@@ -142,12 +145,14 @@ if emb is None:
     bad.append("EMBEDDING env absent — the wired lane must survive the audit untouched")
 elif emb != f"openai:{name}":
     bad.append(f"EMBEDDING={emb!r}; the routed value must be openai:{name!r} (the Embedding group's model_name)")
-for forbidden in ("CONTEXT_FILTER", "VECTOR_STORE", "HF_HOME"):
+if env.get("CONTEXT_FILTER") != "embeddings":
+    bad.append(f"CONTEXT_FILTER={env.get('CONTEXT_FILTER')!r}; AD-503 C05 overturns AD-401 — want exactly 'embeddings' (falls back to keyword with a warning if the provider fails)")
+for forbidden in ("VECTOR_STORE", "HF_HOME"):
     if forbidden in env:
-        bad.append(f"env {forbidden} present — C03 enables nothing (AD-401: CONTEXT_FILTER stays AUTO; no VECTOR_STORE in 0.17.0; HF_HOME bake dropped)")
+        bad.append(f"env {forbidden} present — no VECTOR_STORE in gpt-researcher; HF_HOME bake dropped (AD-388 C04)")
 if bad:
     sys.exit("FAIL: t2: " + "; ".join(bad))
-print(f"ok: t2: EMBEDDING={emb} joins the Embedding group; no CONTEXT_FILTER/VECTOR_STORE; HF_HOME absent (C03 AC2)")
+print(f"ok: t2: EMBEDDING={emb} joins the Embedding group; CONTEXT_FILTER=embeddings (AD-503 C05); no VECTOR_STORE/HF_HOME (C03 AC2)")
 PY
   checks=$((checks + 1))
 fi

@@ -110,8 +110,9 @@ PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 # old branch re-split it into four rows, that world is gone). Byte-pinned so
 # a "helpful" reword fails too: the row belongs to dev-mcp-fleet, not here.
 # [AD-437 cascade, dated: the constant re-syncs to the shipped combined row —
-# gptr-mcp joined the dev fleet after this constant was captured.]
-DEV_ROW='| `dev-<service>` (playwright, renovate, searxng, boards, gptr-mcp) | Dev-cluster utility MCPs over the public ingress (planned post-merge C10 inventory var `GPU_AI_MCP_DEV_BASE_URL`, `<name>/mcp` path); tier-less, allowed to pipeline agents via a `dev*` allow rule |'
+# gptr-mcp joined the dev fleet after this constant was captured.
+# AD-503 C06, dated 2026-12-25: the gptr-mcp fleet name is now `research`.]
+DEV_ROW='| `dev-<service>` (playwright, renovate, searxng, boards, research) | Dev-cluster utility MCPs over the public ingress (planned post-merge C10 inventory var `GPU_AI_MCP_DEV_BASE_URL`, `<name>/mcp` path); tier-less, allowed to pipeline agents via a `dev*` allow rule |'
 
 checks=0
 FAILED=0
@@ -610,6 +611,10 @@ fi
 # once-per-ticket rule (cf-254/cf-106 own-plan-folder precedent, D40
 # three-walker coherence with gate.sh t14 + rulesync-surface.sh c8). SCOPE
 # admit only, no content exemption.
+# AD-503 (2026-12-25, agent-test): this ticket's own plan folder joins on the
+# once-per-ticket rule (cf-254/cf-106 own-plan-folder precedent, D40
+# three-walker coherence with gate.sh t14 + rulesync-surface.sh c8). SCOPE
+# admit only, no content exemption.
 if want c7; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -727,6 +732,7 @@ if want c7; then
       .agents/plans/2026/2026-12-chore-reconcile-must-call-context/*|\
       .agents/plans/2026/2026-12-ad-374-chore-reconcile-low-priority-context/*|\
       .agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|\
+      .agents/plans/2026/2026-12-ad-503-feat-gptr-research-hardening/*|\
       .agents/plans/2026/2026-12-ad-478-refactor-agent-context-reorg/*|\
       .gitattributes|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\

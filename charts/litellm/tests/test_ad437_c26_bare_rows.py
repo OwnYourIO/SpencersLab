@@ -79,13 +79,13 @@ def test_c26_embedding_0_6b_stays_on_gpu_llama_swap():
 
 
 def test_c26_census_is_26_and_no_alias_or_fallback_moves():
-    """AC2 (re-pinned C29/C30/C31): 26 rows total — AD-441 18 + four
+    """AC2 (re-pinned C29/C30/C31 + AD-503 C03): 27 rows total — AD-441 18 + four
     bare rows + Listen/Speak/Embedding groups — zero route:* rows,
     model_group_alias stays the 4 trio keys and
     context_window_fallbacks stays 3 entries."""
     cfg = A.chart_values()["config"]
     names = [str(e.get("model_name")) for e in A.model_list(cfg)]
-    assert len(names) == 26, f"model_list has {len(names)} rows, want 26"
+    assert len(names) == 27, f"model_list has {len(names)} rows, want 27 (AD-503 C03 Quick joins)"
     assert names.count("Listen") == 1 and names.count("Speak") == 2 \
         and names.count("Embedding") == 1, \
         f"C31 group counts drifted: Listen×{names.count('Listen')} Speak×{names.count('Speak')} Embedding×{names.count('Embedding')}"
