@@ -1661,7 +1661,7 @@ hivetools:
     # READ_ONLY_MODE (hides write tools + blocks write calls at runtime).
     homeassistant-readonly:
       enabled: true
-      image: zorak1103/ha-mcp:2026.12.1
+      image: zorak1103/ha-mcp:2026.12.3
       transport: streamable-http
       mcpPort: 8080
       # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
@@ -1694,7 +1694,7 @@ hivetools:
                     - ALL
     homeassistant-admin:
       enabled: true
-      image: zorak1103/ha-mcp:2026.12.1
+      image: zorak1103/ha-mcp:2026.12.3
       transport: streamable-http
       mcpPort: 8080
       # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
