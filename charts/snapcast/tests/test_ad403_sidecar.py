@@ -500,3 +500,140 @@ def test_sidecar_gains_no_capabilities_add():
         f"sidecar lost capabilities.drop: [ALL], got drop={caps.get('drop')!r}")
     assert _env_map(sidecar).get("ENABLE_AVAHI") == "0", (
         "sidecar must keep ENABLE_AVAHI=0 paired with the starter")
+
+
+# --- AD-403 run 4: C01 Avahi IPv6-off ConfigMap -----------------------------
+# Avahi 0.8 has no disable-ipv6 key; an unknown key is fatal, so the config
+# must use use-ipv6=no. That alone still leaves an INET6 interface object
+# created while publish_aaaa_on_ipv4 defaults to yes, which keeps the
+# fe80:: address-record churn, so publish-aaaa-on-ipv4=no is required too.
+# All three arms are expected-red until the ConfigMap and its starter-only
+# mount land; never weaken them to pass without that delivery.
+
+def _avahi_sections(content: str) -> dict[str, dict[str, str]]:
+    # Section-wise view of active keys only. Commented lines stay out, so a
+    # commented-out use-ipv6=yes cannot satisfy the use-ipv6=no assertion.
+    sections: dict[str, dict[str, str]] = {}
+    current: str | None = None
+    for raw_line in content.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            current = line[1:-1]
+            sections.setdefault(current, {})
+            continue
+        if current is not None and "=" in line:
+            key, _, value = line.partition("=")
+            sections[current][key.strip()] = value.strip()
+    return sections
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_avahi_config_disables_ipv6_and_preserves_shipped_limits():
+    # C01 AC 2: exactly one ConfigMap carries avahi-daemon.conf, with
+    # IPv6 off in [server] and [publish] and the shipped rate limits
+    # intact. A minimal hand-written file would lose the rate limits,
+    # whose code defaults are 0/0.
+    docs = _render()
+    confs = [d for d in docs if d.get("kind") == "ConfigMap"
+             and "avahi-daemon.conf" in (d.get("data") or {})]
+    assert len(confs) == 1, (
+        f"expected exactly one ConfigMap carrying avahi-daemon.conf, got "
+        f"{len(confs)} — the avahi-conf ConfigMap has not landed")
+    assert (confs[0].get("metadata") or {}).get("name") == "snapcast-avahi-conf", (
+        f"avahi ConfigMap renders as "
+        f"{(confs[0].get('metadata') or {}).get('name')!r} — the persistence "
+        "name must be <release>-avahi-conf or the starter mounts a missing file")
+    sections = _avahi_sections(confs[0]["data"]["avahi-daemon.conf"])
+    assert sections.get("server", {}).get("use-ipv6") == "no", (
+        f"[server] use-ipv6 must be the active value 'no', got "
+        f"{sections.get('server', {}).get('use-ipv6')!r} — use-ipv6=no stops "
+        "the IPv6 sockets; disable-ipv6 does not exist in Avahi 0.8")
+    assert sections.get("server", {}).get("use-ipv4") == "yes", (
+        f"[server] use-ipv4 must stay 'yes', got "
+        f"{sections.get('server', {}).get('use-ipv4')!r} — IPv4 mDNS must "
+        "keep working")
+    assert sections.get("server", {}).get("ratelimit-interval-usec") == "1000000", (
+        "shipped ratelimit-interval-usec=1000000 lost — the ConfigMap must "
+        "carry the full shipped file, not a minimal rewrite")
+    assert sections.get("server", {}).get("ratelimit-burst") == "1000", (
+        "shipped ratelimit-burst=1000 lost — the ConfigMap must carry the "
+        "full shipped file, not a minimal rewrite")
+    assert sections.get("publish", {}).get("publish-aaaa-on-ipv4") == "no", (
+        f"[publish] publish-aaaa-on-ipv4 must be the active value 'no', got "
+        f"{sections.get('publish', {}).get('publish-aaaa-on-ipv4')!r} — "
+        "without it an INET6 interface is still created and fe80:: churn "
+        "persists under use-ipv6=no alone")
+    assert "publish-a-on-ipv6" not in sections.get("publish", {}), (
+        "publish-a-on-ipv6 must stay commented as shipped — with "
+        "use-ipv6=no it is inert and setting it adds no protection")
+    assert "disable-ipv6" not in "\n".join(yaml.safe_dump(d) for d in docs), (
+        "disable-ipv6 appeared in the rendered manifests — it does not "
+        "exist in Avahi 0.8 and the parser exits 255 on the unknown key")
+    assert "disable-ipv6" not in (CHART_DIR / "values.yaml").read_text(), (
+        "values.yaml names disable-ipv6 — a nonexistent, fatal Avahi key; "
+        "use use-ipv6=no and publish-aaaa-on-ipv4=no instead")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_avahi_config_mounts_on_starter_only_at_default_path():
+    # C01 AC 3: the starter mounts the ConfigMap at the daemon's
+    # compiled-in default path, so the unchanged command reads it with
+    # no --file flag. main and shairport-sync run no Avahi daemon, so a
+    # mount on either is dead weight and a second-daemon smell.
+    spec = _pod_spec(_deployment(_render()))
+    starter = _dbus_avahi_starter(spec)
+    volume = _volume_for_mount(spec, starter, "/etc/avahi/avahi-daemon.conf")
+    assert "configMap" in volume, (
+        f"the starter's /etc/avahi/avahi-daemon.conf volume is {volume!r} — "
+        "expected a configMap volume")
+    assert (volume.get("configMap") or {}).get("name") == "snapcast-avahi-conf", (
+        f"the starter's Avahi volume sources "
+        f"{(volume.get('configMap') or {}).get('name')!r} — expected the "
+        "snapcast-avahi-conf ConfigMap or the mount resolves to nothing")
+    mounts = [m for m in starter.get("volumeMounts", [])
+              if m.get("mountPath") == "/etc/avahi/avahi-daemon.conf"]
+    assert len(mounts) == 1 and mounts[0].get("subPath") == "avahi-daemon.conf", (
+        f"the starter's Avahi mount must use subPath 'avahi-daemon.conf', "
+        f"got {mounts!r} — a whole-ConfigMap mount would shadow the path")
+    for name in ("main", "shairport-sync"):
+        ctr = _container_by_name(spec, name)
+        assert not any(m.get("mountPath") == "/etc/avahi/avahi-daemon.conf"
+                       for m in ctr.get("volumeMounts", [])), (
+            f"{name} mounts /etc/avahi/avahi-daemon.conf — the starter is "
+            "the only Avahi daemon")
+        assert not any(m.get("subPath") == "avahi-daemon.conf"
+                       for m in ctr.get("volumeMounts", [])), (
+            f"{name} mounts an avahi-daemon.conf subPath — the starter is "
+            "the only Avahi daemon")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_starter_command_stays_run3_form_with_no_config_write():
+    # C01 AC 4: delivery is the default-path mount, not a command edit.
+    # A printf/sed/redirect or a --file flag would reintroduce the
+    # quoting and stale-write risks the ConfigMap shape avoids, and
+    # would break the run-3 ordering pinned by its own arm.
+    starter = _dbus_avahi_starter(_pod_spec(_deployment(_render())))
+    invocation = _starter_shell_command(starter)
+    assert "--file" not in invocation, (
+        f"starter gained a --file flag: {invocation!r} — the ConfigMap "
+        "mounts at the default path, so no flag is needed")
+    assert "printf" not in invocation, (
+        f"starter writes the Avahi config with printf: {invocation!r} — "
+        "delivery belongs in the ConfigMap mount, not the command")
+    assert "sed" not in invocation, (
+        f"starter edits the Avahi config with sed: {invocation!r} — "
+        "delivery belongs in the ConfigMap mount, not the command")
+    assert ">" not in invocation, (
+        f"starter redirects into a file: {invocation!r} — the command "
+        "must not write avahi-daemon.conf")
+    assert "avahi-daemon.conf" not in invocation, (
+        f"starter references avahi-daemon.conf: {invocation!r} — the "
+        "default-path mount makes any command reference unnecessary")
+    segments = [s.strip() for s in invocation.split(";")]
+    assert segments and segments[-1] == "exec avahi-daemon --no-chroot", (
+        f"starter must still end with foreground exec avahi-daemon "
+        f"--no-chroot, got last segment {segments[-1] if segments else None!r}: "
+        f"{invocation!r}")

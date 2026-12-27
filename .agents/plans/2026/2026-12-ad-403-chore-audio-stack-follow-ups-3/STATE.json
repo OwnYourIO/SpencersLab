@@ -1,0 +1,89 @@
+{
+  "feature": "2026/2026-12-ad-403-chore-audio-stack-follow-ups-3",
+  "plan_status": "complete",
+  "coord_session": "ses_d69914eafffen9LrJWq7S5UyRg",
+  "test_session": "ses_d4877af38ffe1nCCiONyUQRAdV",
+  "current_wave": 1,
+  "pr_list": [
+    {
+      "pr": 632,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/632",
+      "head": "ad-403-chore-audio-stack-follow-ups-3",
+      "opened_by": "agent-test (ses_d4877af38ffe1nCCiONyUQRAdV)",
+      "ci": "green at test-write (quality-gate #3775 + drift #3776 success on head 371fa177d); 2 expected-red (config presence + starter-only mount), 13 green (12 preserved + command-form preservation), 0 missing-red"
+    }
+  ],
+  "plan_handoff": {
+    "status": "DONE",
+    "verdicts": "2 expected-red, 13 green, 0 missing-red; CI green",
+    "session": "ses_d4877af38ffe1nCCiONyUQRAdV"
+  },
+  "updated_at": "2026-12-27T05:43:30-07:00",
+  "kickoff": {
+    "slug": "ad-403-chore-audio-stack-follow-ups-3",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-403-chore-audio-stack-follow-ups-3",
+    "branch": "ad-403-chore-audio-stack-follow-ups-3",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "inherit",
+      "code": "inherit"
+    },
+    "priority": { "raw": null, "class": "default" },
+    "claim": { "set_id": "27494f2a-3561-49d9-aa8b-3e45879bc773", "pipelines": null },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "interactive": "async",
+    "session_model": null,
+    "resolved_models": {
+      "route": "inherited",
+      "plan": null,
+      "code": null,
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d486e387dffeIplEiT1G1TSzjV",
+      "commit": "d187ab3a7bcaa336a189d3d3697d8f0542a589a7",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": ["charts/snapcast/values.yaml"],
+          "commands_run": ["helm dependency update => pass", "helm lint => pass", "helm template (snapcast-avahi-conf ConfigMap, use-ipv6=no, publish-aaaa-on-ipv4=no, starter mount subPath, no disable-ipv6) => pass", "pytest 15/15 => pass", "grep disable-ipv6 => no match", "aislop 100 => pass"],
+          "deviations": "none — two new blocks (configMaps.avahi-conf + persistence.avahi-conf); starter command untouched",
+          "friction": "CARD.yaml absent from the folder (run-4 plan session did not write it); read plan/DECISIONS/EXPLORE/FRICTION instead",
+          "open_questions": "none",
+          "next_suggested": "review-chunk C01, then review-full"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "files_changed": [],
+          "commands_run": ["helm dep update/lint/template => pass", "pytest 15/15 => pass", "git show +86/-0, two blocks only, starter line untouched => pass", "aislop 100 => pass"],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "none",
+          "next_suggested": "review-full"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "plan_reviews": [
+    {
+      "round": 1,
+      "verdict": "APPROVED",
+      "session": "ses_d485fd4feffeL83Tqz7wqVcI6W"
+    }
+  ]
+}
