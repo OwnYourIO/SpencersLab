@@ -16,10 +16,11 @@
 #                [AD-503 C16, dated 2026-12-26: the hivetools key
 #                local-deep-research -> researcher; the image name
 #                local-deep-research-mcp is upstream and unchanged.
-#                AD-503 C19: t1 also pins the resourceOverrides
+#                AD-503 C19/C20: t1 also pins the resourceOverrides
 #                proxyDeployment env (TOOLHIVE_PROXY_REQUEST_TIMEOUT
-#                2h) on mcp-researcher alone — the 60 s cap is the
-#                proxyrunner's stdio correlation timeout, not a
+#                2h) on mcp-researcher, mcp-research and
+#                mcp-research-swift — the 60 s cap is the
+#                proxyrunner's correlation timeout, not a
 #                client timeout.]
 #   t2[C10 AC2]  .opencode/opencode.jsonc carries
 #                dev-researcher mirroring the dev-research
@@ -150,17 +151,19 @@ if len(secrets) != 1 or secrets[0].get("name") != "gpt-researcher-llm-key" \
 # AD-503 C19 (AC1): the proxyDeployment env rides resourceOverrides —
 # the operator applies it to the proxy Deployment container, where the
 # 60 s stdio correlation timeout lives. Exactly one entry, 2h, on
-# mcp-researcher alone: the gptr siblings are streamable-http backends
-# behind the transparent proxy and have no such timeout.
+# mcp-researcher; AD-503 C20 extends the same single entry to
+# mcp-research and mcp-research-swift (research-ddg stays out).
 proxy_env = (((spec.get("resourceOverrides") or {}).get("proxyDeployment") or {}).get("env") or [])
 if proxy_env != [{"name": "TOOLHIVE_PROXY_REQUEST_TIMEOUT", "value": "2h"}]:
     bad.append(f"resourceOverrides.proxyDeployment.env={proxy_env!r}, want exactly "
                "[{{name: TOOLHIVE_PROXY_REQUEST_TIMEOUT, value: '2h'}}] (AD-503 C19 AC1)")
 for other in docs:
-    if other.get("kind") == "MCPServer" and other["metadata"]["name"] != "mcp-researcher" \
+    if other.get("kind") == "MCPServer" and other["metadata"]["name"] not in (
+            "mcp-research", "mcp-research-swift", "mcp-researcher") \
             and "resourceOverrides" in (other.get("spec") or {}):
         bad.append(f"{other['metadata']['name']} carries resourceOverrides — only "
-                   "mcp-researcher gets the proxy timeout raise (AD-503 C19 AC1)")
+                   "mcp-research and mcp-research-swift (C20) and mcp-researcher "
+                   "(C19) get the proxy timeout raise (AD-503 C19/C20 AC1)")
 containers = (((spec.get("podTemplateSpec") or {}).get("spec") or {}).get("containers") or [])
 mcp_c = next((c for c in containers if c.get("name") == "mcp"), None)
 if mcp_c is None:
@@ -193,7 +196,7 @@ if bad:
     sys.exit("FAIL: t1: " + "; ".join(bad))
 print("ok: t1: MCPServer mcp-researcher renders stdio + LDR_* locks + "
       "secrets seat + resources + ingress /researcher + the C19 proxy "
-      "resourceOverrides (TOOLHIVE_PROXY_REQUEST_TIMEOUT 2h, alone) (C10 AC1; AD-503 C19 AC1)")
+      "resourceOverrides (TOOLHIVE_PROXY_REQUEST_TIMEOUT 2h) (C10 AC1; AD-503 C19 AC1)")
 PY
       checks=$((checks + 1))
     fi

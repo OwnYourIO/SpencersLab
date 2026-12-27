@@ -10,6 +10,11 @@
 #                TMPDIR=/tmp; image/transport/mcpPort, resources,
 #                secrets, and podTemplateSpec are byte-equal to
 #                research (the post-C13/C14 entry, inherited whole).
+#                [AD-503 C20: both entries now carry
+#                resourceOverrides.proxyDeployment.env
+#                TOOLHIVE_PROXY_REQUEST_TIMEOUT: 2h, and no other
+#                rendered MCPServer except mcp-researcher (C19)
+#                carries resourceOverrides — research-ddg included.]
 #   t2[C12 AC1]  .opencode/opencode.jsonc carries dev-research-swift
 #                mirroring dev-research exactly: remote, disabled:false,
 #                timeout {catalog: 60000} only (AD-503 C17: execution
@@ -153,11 +158,29 @@ if {k: v for k, v in s_env.items() if k != "SMART_LLM"} != {k: v for k, v in r_e
     bad.append("mcp-research-swift env differs from mcp-research beyond SMART_LLM (C12 AC1)")
 
 # resources / podTemplateSpec / secrets byte-equal: the swift entry
-# inherits the post-C13/C14 research shape whole, tmp mount and
-# /health probes included.
+# inherits the post-C13/C14 research shape whole, tmp mount included.
 for field in ("resources", "secrets", "podTemplateSpec"):
     if swift.get(field) != research.get(field):
         bad.append(f"mcp-research-swift {field} is not byte-equal to mcp-research (C12 AC1)")
+
+# AD-503 C20 (AC1): the proxyDeployment env rides resourceOverrides —
+# the operator applies it to the proxy Deployment container, where the
+# 60 s stdio correlation timeout lives (C19's passthrough). Exactly
+# one entry, 2h, on both research entries; every other rendered
+# MCPServer except mcp-researcher (C19) carries none — research-ddg
+# is explicitly out of scope.
+for name, spec in (("mcp-research", research), ("mcp-research-swift", swift)):
+    proxy_env = (((spec.get("resourceOverrides") or {}).get("proxyDeployment") or {}).get("env") or [])
+    if proxy_env != [{"name": "TOOLHIVE_PROXY_REQUEST_TIMEOUT", "value": "2h"}]:
+        bad.append(f"{name} resourceOverrides.proxyDeployment.env={proxy_env!r}, want exactly "
+                   "[{{name: TOOLHIVE_PROXY_REQUEST_TIMEOUT, value: '2h'}}] (AD-503 C20 AC1)")
+for other in docs:
+    if other.get("kind") == "MCPServer" and other["metadata"]["name"] not in (
+            "mcp-research", "mcp-research-swift", "mcp-researcher") \
+            and "resourceOverrides" in (other.get("spec") or {}):
+        bad.append(f"{other['metadata']['name']} carries resourceOverrides — only mcp-research, "
+                   "mcp-research-swift (C20) and mcp-researcher (C19) get the proxy timeout "
+                   "raise (AD-503 C20 AC1)")
 
 ingress = [d for d in docs if d.get("kind") == "Ingress" and "mcp" in d["metadata"]["name"]]
 paths = {}
@@ -173,7 +196,8 @@ elif svc.get("name") != "mcp-mcp-research-swift-proxy":
 if bad:
     sys.exit("FAIL: t1: " + "; ".join(bad))
 print("ok: t1: mcp-research-swift renders with ingress /research-swift; env identical to "
-      "research except SMART_LLM=openai:Small; resources/podTemplateSpec/secrets byte-equal (C12 AC1)")
+      "research except SMART_LLM=openai:Small; resources/podTemplateSpec/secrets byte-equal, "
+      "and both carry the C20 proxy resourceOverrides alone (C12 AC1; AD-503 C20 AC1)")
 PY
       checks=$((checks + 1))
     fi

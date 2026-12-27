@@ -791,6 +791,11 @@ hivetools:
           volumes:
             - name: tmp
               emptyDir: {}
+      resourceOverrides:
+        proxyDeployment:
+          env:
+            - name: TOOLHIVE_PROXY_REQUEST_TIMEOUT
+              value: "2h"
     # Second gptr instance beside `research`, on the DuckDuckGo retriever:
     # the DDG retriever is keyless and reads no SEARX_URL (region wt-wt,
     # max_results from MAX_SEARCH_RESULTS_PER_QUERY), and the image carries
@@ -1015,6 +1020,11 @@ hivetools:
           volumes:
             - name: tmp
               emptyDir: {}
+      resourceOverrides:
+        proxyDeployment:
+          env:
+            - name: TOOLHIVE_PROXY_REQUEST_TIMEOUT
+              value: "2h"
     # researcher (LearningCircuit/local-deep-research) MCP server (containers/local-deep-research-mcp,
     # C09) — stdio-only upstream, so the ToolHive proxy carries the session
     # and serves 8080; no mcpPort. :main + Always until this container's
