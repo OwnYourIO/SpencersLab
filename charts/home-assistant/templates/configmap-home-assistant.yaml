@@ -1,0 +1,18 @@
+# Trusted-proxy http: block, imported by HA exactly once on first boot as a
+# pending trial. It must therefore arrive before first boot, so it ships as
+# this read-only ConfigMap shadow over the PVC rather than as a PVC edit.
+# Traefik runs hostNetwork: false, so HA sees the proxy as a pod IP; only
+# the pod CIDR is trusted. The static name is what the app-template
+# persistence item names literally, so the two must stay in sync.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: home-assistant-configuration
+  namespace: default
+data:
+  configuration.yaml: |
+    http:
+      server_port: 8123
+      use_x_forwarded_for: true
+      trusted_proxies:
+        - 10.42.0.0/16

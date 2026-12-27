@@ -85,3 +85,14 @@ app-template:
       existingClaim: "{{ .Release.Name }}"
       globalMounts:
         - path: /config
+    configuration:
+      # Single-file shadow over the config PVC: HA imports the http: block
+      # from configuration.yaml exactly once, on first boot, so only this
+      # file is read-only-mounted from the ConfigMap; the /config PVC
+      # mount above stays, leaving the rest of the PVC visible.
+      type: configMap
+      name: home-assistant-configuration
+      globalMounts:
+        - path: /config/configuration.yaml
+          subPath: configuration.yaml
+          readOnly: true

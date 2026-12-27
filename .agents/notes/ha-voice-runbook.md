@@ -150,3 +150,32 @@ dev-cluster pod, curl the ai-router `/v1/audio/transcriptions` and
 `/v1/audio/speech` with the `Listen` / `Speak` group names. On
 failure the fallback is the bare rows (`qwen3-asr-1.7b` /
 `ming3-tts-0.5b`) — a deploy-side flip only, never a values default.
+
+## Re-init — trusted-proxy ConfigMap (C09, owner-side, one-shot)
+
+The chart ships the `http:` block (`server_port`, `use_x_forwarded_for`,
+`trusted_proxies: 10.42.0.0/16`) as a read-only ConfigMap shadow over
+`/config/configuration.yaml`. HA imports that block exactly once, on
+first boot, as a pending trial. The dev instance's existing PVC has
+already burned that one-shot window, so shipping the ConfigMap alone
+would silently do nothing — the dev instance must be re-initialised
+once, below. The dev HA instance is disposable for this leg.
+
+1. Delete the PVC and the HA pod:
+
+   ```sh
+   kubectl -n default delete pvc dev-home-assistant
+   kubectl -n default delete pod -l app.kubernetes.io/name=dev-home-assistant
+   ```
+
+   The PVC name is the release name (`dev-home-assistant`): the PVC
+   template renders `{{ .Release.Name }}`.
+2. Re-sync `dev-home-assistant` in ArgoCD. Never `kubectl apply` from
+   this repo — ArgoCD recreates the PVC and the pod from the chart,
+   including the ConfigMap shadow mount.
+3. On first boot, HA imports the `http:` block as a **pending trial**.
+4. Promote it within **5 minutes** of first boot — in the HA UI
+   (Confirm), or over the WebSocket API with `http/config/promote`.
+5. If the 5-minute window is missed, the trial reverts to
+   `not_promoted` and the block never imports again. Repeat the leg
+   from step 1.
