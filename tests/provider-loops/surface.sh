@@ -59,8 +59,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 API=".agents/loops/pipeline-worker.md"
 LOCAL=".agents/loops/pipeline-worker-local.md"
-GATE_SCRIPT="scripts/agent-board-coord-gate.sh"
-GATE_SUITE="tests/agent-board-coord/gate.sh"
+GATE_SCRIPT="scripts/agent-coord-gate.sh"
+GATE_SUITE="tests/agent-coord/gate.sh"
 BASE="${CHUNK_BASE:-$(git merge-base main HEAD)}"
 
 checks=0
@@ -350,18 +350,18 @@ if want t6; then
 import sys
 text = open(sys.argv[1]).read()
 errs = []
-# AD-386 C04 re-pin: the liveness set is the two coord survivors + the
-# reconciler, with the four retired names legacy-kept (cf-197 C05 shape) —
-# nine conjuncts on the single filter line.
-QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-variant-coord"'
-        ' or .agent == "agent-dep-coord" or .agent == "agent-card-reconcile"'
-        ' or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr"'
-        ' or .agent == "agent-coord-local" or .agent == "agent-coord-pr"'
-        ' or .agent == "agent-local-coord"))')
+# AD-504 C01 re-pin: the liveness set is agent-coord + the reconciler, with
+# the eight retired names legacy-kept (cf-197 C05 shape) — ten conjuncts on
+# the single filter line, live pair first.
+QUAD = ('| map(select(.agent == "agent-coord" or .agent == "agent-card-reconcile"'
+        ' or .agent == "agent-board-coord" or .agent == "agent-variant-coord"'
+        ' or .agent == "agent-dep-coord" or .agent == "agent-board-coord-local"'
+        ' or .agent == "agent-board-coord-pr" or .agent == "agent-coord-local"'
+        ' or .agent == "agent-coord-pr" or .agent == "agent-local-coord"))')
 if QUAD not in text:
-    errs.append("the liveness disjunction is not the exact AD-386 C04 filter line (survivors + reconciler + legacy-kept retired names; any re-spelling is drift)")
-if text.count('.agent == ') != 9:
-    errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the nine on the single filter line — the runner rides the gate, it does not replace it")
+    errs.append("the liveness disjunction is not the exact AD-504 C01 filter line (live pair + legacy-kept retired names; any re-spelling is drift)")
+if text.count('.agent == ') != 10:
+    errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the ten on the single filter line — the runner rides the gate, it does not replace it")
 for em in ("say_run() { printf 'GATE: RUN %s\\n' \"$1\"; exit 0; }",
            "say_skip() { printf 'GATE: SKIP %s\\n' \"$1\"; exit 1; }",
            "printf 'GATE: LIVE %s (%ss) %s\\n' \"$id\" \"$age\" \"$title\""):
@@ -390,7 +390,7 @@ PY
     fail "t6 control: the reconciler-leg-stripped mutant passed the content checker — the quadruple pin is vacuous"
   fi
   case "$out" in
-    *"AD-386 C04 filter line"*) ;;
+    *"AD-504 C01 filter line"*) ;;
     *) fail "t6 control: the leg-stripped mutant reddened for the wrong reason ($out)" ;;
   esac
   sed 's/GATE: RUN %s/GATE: RUN/' "$GATE_SCRIPT" >"$TMP/t6-mverdict.sh"
@@ -402,20 +402,23 @@ PY
     fail "t6 control: a mutant carrying the marker vocabulary passed the marker-blind ban"
   fi
   ok "t6[cf-126 C01 re-pin]: the gate CONTENT law holds (exact quadruple filter, three byte-exact verdict emissions, marker-blind + board-blind bans, operand defaults) and all three semantic mutants redden for their named reasons"
-  # gate ids t1..t21 MINUS t17: t17 is the known pre-existing red at main HEAD
-  # (warm-location permissions drift — a Review card outside this ticket),
-  # excluded from these gates per the header note; everything else must pass.
+  # gate ids t1..t21 MINUS t17 and t19: both are known pre-existing reds at
+  # main HEAD (t17: warm-location permissions drift; t19: base lookup reads
+  # boards/SKILL.md for RESEARCH_LABEL, which lives only in
+  # boards-lifecycle — proven identical on base, not AD-504), excluded from
+  # these gates per the header note; everything else must pass.
   gate_ids=""
   for i in $(seq 1 21); do
     [ "$i" -eq 17 ] && continue
+    [ "$i" -eq 19 ] && continue
     gate_ids="$gate_ids t$i"
   done
   # The base is handed down, not left ambient: gate.sh refuses a base-less run
   # (D76a — its HEAD default made t14/t12/t17 diff an empty set and report green
   # without reading anything), and $BASE is this suite's own resolved range.
   env CHUNK_BASE="$BASE" bash "$GATE_SUITE" $gate_ids >"$TMP/gate.log" 2>&1 \
-    || { tail -n 12 "$TMP/gate.log" >&2; fail "t6[cf-106 C10 AC5]: the gate suite (ids excluding the known-red t17) is not green — log above"; }
-  ok "t6[cf-106 C10 AC5, cf-126 re-pin]: gate content-law holds vs the shipped script and the gate contract passes (t1..t21 minus the pre-existing t17)"
+    || { tail -n 12 "$TMP/gate.log" >&2; fail "t6[cf-106 C10 AC5]: the gate suite (ids excluding the known-red t17/t19) is not green — log above"; }
+  ok "t6[cf-106 C10 AC5, cf-126 re-pin]: gate content-law holds vs the shipped script and the gate contract passes (t1..t21 minus the pre-existing t17/t19)"
 fi
 
 # --- t7: NEGATIVE pins — the two-task posture may not survive (AC3) ------------

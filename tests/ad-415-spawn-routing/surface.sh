@@ -1,53 +1,33 @@
 #!/usr/bin/env bash
-# ad-415 — Coord=Dep Mgr spawn routing surface suite
-# (2026/2026-12-ad-415-chore-reconciler-spawn-coord-dep-mgr, agent-test).
+# AD-504 C02 — single-agent spawn routing surface suite.
 #
-# Grep-span source<->mirror parity for the routing change, per
-# chunks/C01.md "## Tests": the repo's roster pins stay the HOLD suites
-# (agent-narratives N13 — roster presence + posture bullet; cf267-spawn-docs
-# s5 — the spawn-roster section's citations; feat-step10-deploy-watch t4 —
-# no deploy agent in the creation roster). This suite adds the NEW pins the
-# chunk sanctions: the routing rule itself on the five spawn-roster surfaces,
-# the no-hardcoded-option-id law, the stale-name retirement, and the
-# fleet-table parity rows. Every leg names its C01 acceptance criterion.
+# Re-pin of the AD-415 suite after the three coord names collapsed into
+# one `agent-coord`: the spawn contract now creates exactly one agent
+# and lets the `Coord` dropdown select its mode in the launch brief.
+# The overview/permissions.md surfaces are C05's stale-reference
+# close-out and are deliberately not pinned here.
 #
 # Legs:
-#   r1 [C01 AC1] the five spawn-roster surfaces name agent-dep-coord as the
-#      Coord=Dep Mgr target (source AND mirror), agent-board-coord still
-#      reading as the default; the creation-roster grant facts survive; the
-#      reconciler's "No other agent is launchable here" sentence survives;
-#      the permissions.md row loses its false "plus the post-final-review
-#      agent-deploy" leg.
-#   r2 [C01 AC2] zero coord-dep-mgr hits across the five sources and their
-#      mirrors — the value is consumed as the stamp "Dep Mgr" with live-
-#      by-name resolution (the boards law).
-#   r3 [C01 AC3] agent-board-coord-pr survives in boards SKILL.md only as a
-#      dated historical citation (a retirement marker inside a ±250-char
-#      window); planted live-name and dated-citation controls prove the arm
-#      bites both ways.
-#   r4 [C01 Q3] the agent-dep-coord fleet-table row joins the boards and
-#      agents-role-plan tables (source AND mirror).
-#   r5 [C01 AC7/Q2] the spawn-contract paragraph carries the Coord routing
-#      and the Deployment-bit / PR-end-state wording in ONE passage — the
-#      bit wording is not scoped away from a dep-coord spawn. Grep-level
-#      co-presence only; the semantic scoping judgment stays with review.
-#
-# C02 writes no pin (chunk Tests: none new — the note is prose guidance; a
-# grep found no existing AGENTS.md content pin near the "Agent-shell tooling
-# recipes" home for it to disturb; C02 AC4's suite re-run covers the
-# generate pass). C01 AC4 (agent-dep-coord.md byte-identical) and AC5
-# (generate idempotence + git-status hygiene) stay dev/review-time git and
-# rulesync checks — the plan's Commands, not suite legs.
-#
-# Red posture at the test tip (measured 2026-12-20, base 783ad8fd5): r1-r5
-# are DESIGNED RED until C01 dev lands the routing prose — at base no
-# surface names agent-dep-coord as a spawn target, the stamp is absent from
-# the spawn contract, and the stale name sits live in the contract sentence.
-# Baseline ledger (the zero-new-reds-by-attribution gate): agent-narratives
-# 19/19 and cf267-spawn-docs 10/10 green at base (per-leg runs 2026-12-20).
-# feat-step10-deploy-watch t10 reddens on this ticket's untracked folder +
-# suite dir until the dated scope re-pin (AD-310 precedent) lands in the
-# same commit — attribution: transient working-tree state, not a regression.
+#   r1 [AC1] the spawn contract + creation roster (boards-reconcile,
+#      source AND mirror) name `agent-coord` as the only spawn target,
+#      map `Coord` to a mode, and keep the grant facts (TOP-LEVEL,
+#      pipeline_status / pipeline_reconcile_state); the reconciler
+#      agent's Spawn roster section (source AND mirror) agrees.
+#   r2 [AC1/AC7] zero Coord option ids (old or new) in the spawn
+#      surfaces — the value is consumed by label name through
+#      `list_custom_fields`/`get_custom_field`; the transition-read
+#      home is the one exception (r3).
+#   r3 [AC4] the transition read lives in exactly one home
+#      (boards-kickoff, source AND mirror): all three old ids and old
+#      labels map to the new modes, all three new ids read directly,
+#      and an unrecognised value stops and reports. Old ids/labels
+#      appear nowhere else in the boards-* homes or agent bodies.
+#   r4 [AC1] the fleet tables (boards-reconcile + agents-role-plan,
+#      source AND mirror) carry one `agent-coord` row and no retired
+#      coord row.
+#   r5 [AC7] the spawn-contract paragraph carries the Coord->mode
+#      mapping and the Deployment-bit / PR-end-state wording in ONE
+#      passage, grep-level co-presence only.
 #
 # Offline-deterministic text pins; no server, no board call, no rulesync run.
 #
@@ -59,12 +39,14 @@ cd "$(git rev-parse --show-toplevel)"
 
 BD_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
 BD_GEN=".opencode/skills/boards-reconcile/SKILL.md"
+KICK_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+KICK_GEN=".opencode/skills/boards-kickoff/SKILL.md"
+INT_SRC=".rulesync/skills/boards-intake/SKILL.md"
+INT_GEN=".opencode/skills/boards-intake/SKILL.md"
 AG_SRC=".rulesync/subagents/agent-card-reconcile.md"
 AG_GEN=".opencode/agents/agent-card-reconcile.md"
-OV_SRC=".rulesync/rules/overview.md"
-AGENTS_MD="AGENTS.md"
-PM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
-PM_GEN=".opencode/skills/agents-sync/references/permissions.md"
+AB_SRC=".rulesync/subagents/agent-board.md"
+AB_GEN=".opencode/agents/agent-board.md"
 RP_SRC=".rulesync/skills/agents-role-plan/SKILL.md"
 RP_GEN=".opencode/skills/agents-role-plan/SKILL.md"
 
@@ -88,17 +70,10 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 TMP=$(mktemp -d /tmp/opencode/ad-415-spawn-routing.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
-# --- passage extractors --------------------------------------------------------
-# para = the blank-line-delimited paragraph containing the anchor, sec = the
-# heading section (to the next heading of same/shallower level). Exit 3 =
-# anchor absent, so a missing passage fails the leg with its message instead
-# of grepping an empty stream.
 cat >"$TMP/ext.py" <<'PY'
 import re, sys
-
 mode, path, arg = sys.argv[1], sys.argv[2], sys.argv[3]
 lines = open(path, encoding="utf-8").read().splitlines()
-
 if mode == "para":
     idx = next((i for i, ln in enumerate(lines) if arg in ln), None)
     if idx is None:
@@ -131,140 +106,148 @@ elif mode == "sec":
         out = "\n".join(out)
 else:
     raise SystemExit(f"unknown mode {mode!r}")
-
 if out is None:
     sys.exit(3)
 print(out)
 PY
 
-ext() { # ext MODE FILE ARG DST MSG — MSG is the fail text for an absent anchor
+ext() { # ext MODE FILE ARG DST MSG
   python3 "$TMP/ext.py" "$1" "$2" "$3" >"$4" || fail "$5"
 }
 
-# --- r1 [C01 AC1]: the routing rule on the five spawn-roster surfaces ----------
+# --- r1 [AC1]: single-agent spawn on the spawn surfaces -----------------------
 if want r1; then
-  # Surface 1+2: the boards spawn contract + creation roster (source AND mirror).
   for f in "$BD_SRC" "$BD_GEN"; do
     [ -f "$f" ] || fail "harness: $f missing"
     ext para "$f" '**The spawn contract**' "$TMP/r1-spawn.md" \
       "r1[$f]: no paragraph anchored '**The spawn contract**'"
-    grep -qF 'agent-dep-coord' "$TMP/r1-spawn.md" \
-      || fail "r1[C01 AC1]: $f's spawn-contract paragraph never names agent-dep-coord — the Coord=Dep Mgr target must land there (designed red until C01)"
-    grep -qF 'Dep Mgr' "$TMP/r1-spawn.md" \
-      || fail "r1[C01 AC1]: $f's spawn-contract paragraph never names the Coord stamp 'Dep Mgr' (designed red until C01)"
-    grep -qF 'agent-board-coord' "$TMP/r1-spawn.md" \
-      && grep -qF 'by default' "$TMP/r1-spawn.md" \
-      || fail "r1[C01 AC1]: $f's spawn-contract paragraph lost the agent-board-coord default reading — every non-Dep-Mgr card still spawns it"
+    grep -qF 'agent-coord' "$TMP/r1-spawn.md" \
+      || fail "r1[AC1]: $f's spawn contract never names agent-coord"
+    for needle in '`PR`' '`Commit-only`' '`Dependency`' 'agent-coord'; do
+      grep -qF "$needle" "$TMP/r1-spawn.md" \
+        || fail "r1[AC1]: $f's spawn contract lacks the Coord->mode mapping needle '$needle'"
+    done
+    grep -qE 'agent is always `?agent-coord|agent.*always.*agent-coord' "$TMP/r1-spawn.md" \
+      || fail "r1[AC1]: $f's spawn contract does not state the spawned agent is always agent-coord"
+    for retired in 'agent-board-coord' 'agent-variant-coord' 'agent-dep-coord'; do
+      if grep -qF "$retired" "$TMP/r1-spawn.md"; then
+        fail "r1[AC1]: $f's spawn contract still names $retired as a spawn target"
+      fi
+    done
     ext para "$f" '**Creation roster and verbs' "$TMP/r1-roster.md" \
       "r1[$f]: no paragraph anchored '**Creation roster and verbs'"
-    for needle in 'agent-board-coord' 'agent-variant-coord' 'agent-dep-coord' 'TOP-LEVEL' 'pipeline_status' 'pipeline_reconcile_state'; do
+    grep -qF 'agent-coord' "$TMP/r1-roster.md" \
+      || fail "r1[AC1]: $f's creation-roster paragraph never names agent-coord"
+    for needle in 'TOP-LEVEL' 'pipeline_status' 'pipeline_reconcile_state'; do
       grep -qF "$needle" "$TMP/r1-roster.md" \
-        || fail "r1[C01 AC1]: $f's creation-roster paragraph lacks '$needle' — the roster grows to THREE names and the grant facts stay intact (designed red until C01)"
+        || fail "r1[AC1]: $f's creation-roster paragraph lacks '$needle' (grant facts stay intact)"
+    done
+    for retired in 'agent-board-coord' 'agent-variant-coord' 'agent-dep-coord'; do
+      if grep -qF "$retired" "$TMP/r1-roster.md"; then
+        fail "r1[AC1]: $f's creation roster still lists $retired"
+      fi
     done
   done
-  # Surface 3: the reconciler agent's roster section (source AND mirror).
   for f in "$AG_SRC" "$AG_GEN"; do
     [ -f "$f" ] || fail "harness: $f missing"
-    python3 "$TMP/ext.py" sec "$f" 'Spawn roster and engine verbs' >"$TMP/r1-rec.md" \
-      || fail "r1[$f]: no 'Spawn roster and engine verbs' section"
-    grep -qF 'agent-dep-coord' "$TMP/r1-rec.md" \
-      || fail "r1[C01 AC1]: $f's spawn roster never names agent-dep-coord — the Coord=Dep Mgr target joins the roster (designed red until C01)"
-    grep -qF 'agent-board-coord' "$TMP/r1-rec.md" \
-      && grep -qF 'DEFAULT' "$TMP/r1-rec.md" \
-      || fail "r1[C01 AC1]: $f's roster lost the agent-board-coord DEFAULT reading"
-    grep -qF 'No other agent is launchable here' "$f" \
-      || fail "r1[C01 AC1]: $f lost the 'No other agent is launchable here' sentence — the chunk keeps it untouched"
+    python3 "$TMP/ext.py" sec "$f" 'Spawn roster' >"$TMP/r1-rec.md" \
+      || fail "r1[$f]: no 'Spawn roster' section"
+    grep -qF 'agent-coord' "$TMP/r1-rec.md" \
+      || fail "r1[AC1]: $f's spawn roster never names agent-coord"
+    grep -qF 'TOP-LEVEL' "$TMP/r1-rec.md" \
+      || fail "r1[AC1]: $f's spawn roster lost the TOP-LEVEL shape"
+    grep -qF 'pipeline_status' "$TMP/r1-rec.md" \
+      && grep -qF 'pipeline_reconcile_state' "$TMP/r1-rec.md" \
+      || fail "r1[AC1]: $f's spawn roster lost the never-claims pipeline_* pair"
+    for retired in 'agent-board-coord' 'agent-variant-coord' 'agent-dep-coord'; do
+      if grep -qF "$retired" "$TMP/r1-rec.md"; then
+        fail "r1[AC1]: $f's spawn roster still names $retired"
+      fi
+    done
   done
-  # Surface 4: the rules spawn sentence -> generated AGENTS.md (source AND mirror).
-  for f in "$OV_SRC" "$AGENTS_MD"; do
-    [ -f "$f" ] || fail "harness: $f missing"
-    ext para "$f" 'spawns a fresh TOP-LEVEL' "$TMP/r1-ov.md" \
-      "r1[$f]: no paragraph anchored 'spawns a fresh TOP-LEVEL'"
-    grep -qF 'agent-dep-coord' "$TMP/r1-ov.md" \
-      || fail "r1[C01 AC1]: $f's spawn-roster sentence never gains the Dep Mgr branch (agent-dep-coord) — designed red until C01"
-    grep -qF 'agent-board-coord' "$TMP/r1-ov.md" \
-      || fail "r1[C01 AC1]: $f's spawn-roster sentence lost the agent-board-coord default"
-  done
-  # Surface 5: the permissions.md reconciler row (source AND mirror).
-  for f in "$PM_SRC" "$PM_GEN"; do
-    [ -f "$f" ] || fail "harness: $f missing"
-    line=$(grep -F '| agent-card-reconcile |' "$f") || fail "r1[$f]: no reconciler row in the matrix"
-    printf '%s\n' "$line" >"$TMP/r1-pm.md"
-    grep -qF 'agent-dep-coord' "$TMP/r1-pm.md" \
-      || fail "r1[C01 AC1]: $f's reconciler row never names agent-dep-coord — the creation-roster sentence goes false with this change and must move with it (designed red until C01)"
-    if grep -qF 'plus the post-final-review `agent-deploy`' "$TMP/r1-pm.md"; then
-      fail "r1[C01 AC1]: $f's reconciler row still carries the stale 'plus the post-final-review agent-deploy' leg — the deploy-spawn path is retired (coord launches everywhere); the row reconciles it in the same change"
-    fi
-  done
-  ok "r1[C01 AC1]: the routing rule reads on all five surfaces, source AND mirror — agent-dep-coord named, agent-board-coord default kept, grant facts + launchable sentence + reconciler row intact"
+  ok "r1[AC1]: spawn contract + creation roster + reconciler spawn roster name agent-coord alone, Coord->mode in the brief, grant facts intact — source AND mirror"
 fi
 
-# --- r2 [C01 AC2]: no hardcoded option id; the stamp + live-by-name law --------
+# --- r2 [AC1/AC7]: no hardcoded Coord option id in the spawn surfaces ---------
 if want r2; then
-  for f in "$BD_SRC" "$BD_GEN" "$AG_SRC" "$AG_GEN" "$OV_SRC" "$AGENTS_MD" "$PM_SRC" "$PM_GEN" "$RP_SRC" "$RP_GEN"; do
+  for f in "$BD_SRC" "$BD_GEN" "$INT_SRC" "$INT_GEN" "$AG_SRC" "$AG_GEN" "$AB_SRC" "$AB_GEN"; do
     [ -f "$f" ] || fail "harness: $f missing"
-    n=$(grep -cF 'coord-dep-mgr' "$f" || true)
-    [ "$n" -eq 0 ] \
-      || fail "r2[C01 AC2]: $f hardcodes the option id 'coord-dep-mgr' ($n hit(s)) — the value is consumed as the stamp 'Coord: Dep Mgr' with live-by-name resolution, never a hardcoded id (designed red until C01)"
+    python3 - "$f" <<'PY' || fail "r2[AC7]: a spawn surface hardcodes a Coord option id (old or new) — the value is consumed by label name, never a hardcoded id"
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+if re.search(r"(?<!\w)coord-(board-pr|local|dep-mgr|pr|commit-only|dependency)(?!\w)", text):
+    print(f"{sys.argv[1]} hardcodes a Coord option id"); sys.exit(1)
+PY
   done
   for f in "$BD_SRC" "$BD_GEN"; do
     ext para "$f" '**The spawn contract**' "$TMP/r2.md" "r2[$f]: spawn-contract paragraph absent (see r1)"
     grep -qE 'live by name|list_custom_fields' "$TMP/r2.md" \
-      || fail "r2[C01 AC2]: $f's spawn-contract paragraph never states the live-by-name resolution law for the Coord read (the dep-card carve-out's law; designed red until C01)"
+      || fail "r2[AC7]: $f's spawn-contract paragraph never states the live-by-name resolution law for the Coord read"
   done
-  ok "r2[C01 AC2]: zero coord-dep-mgr hits across the five sources and mirrors; the spawn contract carries the stamp consumption + the live-by-name law"
+  ok "r2[AC7]: zero Coord option ids (old or new) across the spawn surfaces; the spawn contract carries the live-by-name law"
 fi
 
-# --- r3 [C01 AC3]: the stale name survives only as dated history ---------------
+# --- r3 [AC4]: transition read, single home ------------------------------------
 if want r3; then
-  cat >"$TMP/stale.py" <<'PY'
+  for f in "$KICK_SRC" "$KICK_GEN"; do
+    [ -f "$f" ] || fail "harness: $f missing"
+    python3 - "$f" <<'PY' || fail "r3[AC4]: boards-kickoff transition read incomplete"
 import re, sys
-MARK = re.compile(r"retired|2026-12-19|AD-386")
 text = open(sys.argv[1], encoding="utf-8").read()
-for m in re.finditer(re.escape("agent-board-coord-pr"), text):
-    lo, hi = max(0, m.start() - 250), min(len(text), m.end() + 250)
-    if not MARK.search(text[lo:hi]):
-        print(text[lo:hi][:200])
-        sys.exit(1)
-sys.exit(0)
+m = re.search(r"(?ms)^## Coord transition read.*?(?=^## |\Z)", text)
+if not m:
+    print("no ## Coord transition read section"); sys.exit(1)
+sec = m.group(0)
+for needle in ("coord-board-pr", "Board PR", "coord-pr", "PR",
+               "coord-local", "Local", "coord-commit-only", "Commit-only",
+               "coord-dep-mgr", "Dep Mgr", "coord-dependency", "Dependency"):
+    if needle not in sec:
+        print(f"transition read lacks {needle!r}"); sys.exit(1)
+if not re.search(r"unrecognised[^.]{0,60}(stops and reports|never guess)|stops and reports", sec, re.I):
+    print("transition read lacks the unrecognised-value stop-and-report law"); sys.exit(1)
+if not re.search(r"single home|only home", sec, re.I):
+    print("transition read does not state its single-home status"); sys.exit(1)
 PY
-  # Controls first (the t14 wave rule): the live-name plant must redden the
-  # checker and the dated-citation plant must pass it, so the arm is provably
-  # non-vacuous while the leg is designed red.
-  printf 'checked => the PR end-state lane; unchecked => still `agent-board-coord-pr` unless the card asks\n' >"$TMP/r3-live.md"
-  printf 'the predecessor `agent-board-coord-pr` (retired 2026-12-19, AD-386 C04) gave way to the survivors\n' >"$TMP/r3-dated.md"
-  python3 "$TMP/stale.py" "$TMP/r3-live.md" >/dev/null 2>&1 \
-    && fail "r3 control: a live-name copy PASSED the checker — the arm is inert" \
-    || true
-  python3 "$TMP/stale.py" "$TMP/r3-dated.md" >/dev/null 2>&1 \
-    || fail "r3 control: a dated-citation copy was REJECTED — the belt overscopes (a dated historical citation is the sanctioned form)"
-  for f in "$BD_SRC" "$BD_GEN"; do
-    python3 "$TMP/stale.py" "$f" \
-      || fail "r3[C01 AC3]: $f carries 'agent-board-coord-pr' as a live name — the sentence being rewritten fixes it (retired 2026-12-19, AD-386 C04); only a dated historical citation may remain (designed red until C01)"
   done
-  ok "r3[C01 AC3]: agent-board-coord-pr survives in boards SKILL.md only as dated history, source AND mirror (controls proven)"
+  # Old ids/labels (and new ids) appear nowhere else in boards-* or agent bodies.
+  for f in "$BD_SRC" "$BD_GEN" "$INT_SRC" "$INT_GEN" "$AG_SRC" "$AG_GEN" "$AB_SRC" "$AB_GEN" ".rulesync/skills/boards/SKILL.md" ".opencode/skills/boards/SKILL.md" ".rulesync/skills/boards-pickup/SKILL.md" ".opencode/skills/boards-pickup/SKILL.md"; do
+    [ -f "$f" ] || fail "harness: $f missing"
+    python3 - "$f" <<'PY' || fail "r3[AC4]: an old/new Coord id or old label leaked outside the boards-kickoff transition read"
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+for needle in ("coord-board-pr", "coord-local", "coord-dep-mgr", "coord-pr", "coord-commit-only", "coord-dependency", "Board PR", "Dep Mgr"):
+    if needle in text:
+        print(f"{sys.argv[1]} carries {needle!r} outside the transition read"); sys.exit(1)
+PY
+  done
+  ok "r3[AC4]: transition read maps all old ids/labels and new ids in boards-kickoff alone, unknown value stops; old ids/labels appear nowhere else"
 fi
 
-# --- r4 [C01 Q3]: the fleet-table parity rows -----------------------------------
+# --- r4 [AC1]: fleet-table parity on the single coord --------------------------
 if want r4; then
   for f in "$BD_SRC" "$BD_GEN" "$RP_SRC" "$RP_GEN"; do
     [ -f "$f" ] || fail "harness: $f missing"
-    grep -qE '^\| `agent-dep-coord` \|' "$f" \
-      || fail "r4[C01 Q3]: $f's fleet-usage table has no agent-dep-coord row — the three-full-table-homes parity law (boards + agents-role-plan join; agents-role-coord already carries it; designed red until C01)"
+    grep -qE '^\| `agent-coord` \|' "$f" \
+      || fail "r4[AC1]: $f's fleet-usage table has no agent-coord row"
+    for retired in 'agent-board-coord' 'agent-variant-coord' 'agent-dep-coord'; do
+      if grep -qE "^\| \`${retired}\` \|" "$f"; then
+        fail "r4[AC1]: $f's fleet table still carries a $retired row"
+      fi
+    done
   done
-  ok "r4[C01 Q3]: the agent-dep-coord fleet-table row joins the boards and agents-role-plan tables, source AND mirror"
+  ok "r4[AC1]: the agent-coord fleet-table row joins the boards and agents-role-plan tables, source AND mirror, with no retired coord row"
 fi
 
-# --- r5 [C01 AC7/Q2]: the bit wording reads onto a dep-coord spawn --------------
+# --- r5 [AC7]: Coord->mode + Deployment bit in one passage ---------------------
 if want r5; then
   for f in "$BD_SRC" "$BD_GEN"; do
     ext para "$f" '**The spawn contract**' "$TMP/r5.md" "r5[$f]: spawn-contract paragraph absent (see r1)"
-    for needle in 'agent-dep-coord' 'Deployment' 'PR end-state'; do
+    for needle in 'agent-coord' 'Dependency' 'Deployment' 'PR end-state' 'Commit-only'; do
       grep -qF "$needle" "$TMP/r5.md" \
-        || fail "r5[C01 AC7]: $f's spawn-contract paragraph lacks '$needle' — the Coord routing and the Deployment-bit/PR-end-state wording must share ONE passage so a checked bit reads onto a dep-coord spawn (designed red until C01)"
+        || fail "r5[AC7]: $f's spawn-contract paragraph lacks '$needle' — the Coord->mode mapping and the Deployment-bit/PR-end-state wording must share ONE passage"
     done
   done
-  ok "r5[C01 AC7/Q2]: the spawn contract carries Coord routing + the Deployment-bit/PR-end-state wording in one passage (grep-level co-presence; the semantic scoping stays a review judgment)"
+  ok "r5[AC7]: the spawn contract carries Coord->mode + the Deployment-bit/PR-end-state wording in one passage (grep-level co-presence; the semantic scoping stays a review judgment)"
 fi
 
 printf 'ad-415-spawn-routing surface: %d checks passed\n' "$checks"

@@ -8,12 +8,11 @@
 # still opens "Load `boards` first", and the site-facts.schema.md and
 # /wekan pointers are gated MAP rows.
 #
-# Q26 (owner, 2026-12-24, DECISIONS.md): the dep-coord boards load set is
-# owned by another branch. This suite therefore pins NO resolution: it
-# never asserts that boards-pickup/kickoff/lifecycle are added to, or
-# carved out of, agent-dep-coord. It pins only that the MAP row names
-# those three explicitly and that the MAP's Load cell agrees with the
-# body list, whichever way the other branch lands it.
+# AD-504 C02: the three coord names collapse into the single
+# `agent-coord` (Coord selects its mode, not its agent). The MAP now
+# carries one coord row whose Load cell must agree with
+# `.rulesync/subagents/agent-coord.md`, and no MAP row names a retired
+# coord name.
 #
 # Red posture: DESIGNED RED until D02 dev lands the MAP and slimming.
 #
@@ -118,21 +117,21 @@ for path in sys.argv[1:3]:
         if len(row) < 5 or any(not c for c in row[:5]):
             print(f"{path}: MAP row has <5 non-empty cells: {row}"); sys.exit(1)
     blob = " ".join(" ".join(r) for r in rows)
-    for needle in ("agent-board-coord", "agent-variant-coord", "agent-board", "agent-card-reconcile", "agent-dep-coord", "site-facts.schema.md", "wekan"):
+    for needle in ("agent-coord", "agent-board", "agent-card-reconcile", "site-facts.schema.md", "wekan"):
         if needle not in blob:
             print(f"{path}: MAP never mentions {needle}"); sys.exit(1)
 PY
-  ok "t1[D02 AC1]: ## Discovery MAP (5 columns) in source+mirror, ## Load order and both trailing ## Boards sections gone, rows for all five board agents + gated references"
+  ok "t1[D02 AC1]: ## Discovery MAP (5 columns) in source+mirror, ## Load order and both trailing ## Boards sections gone, rows for the single agent-coord + agent-board + reconciler + gated references"
 fi
 
-# --- t2: body lists agree with the MAP (dep-coord resolution-agnostic) -------
+# --- t2: body lists agree with the MAP (single agent-coord, AD-504 C02) ------
 if want t2; then
-  python3 - "$SRC" "$TMP/maplib.py" <<'PY' || fail "t2[D02 AC2]: a board agent's boards-family ## Skills set disagrees with its MAP row, or the dep-coord row does not explicitly address pickup/kickoff/lifecycle"
+  python3 - "$SRC" "$TMP/maplib.py" <<'PY' || fail "t2[D02 AC2]: a board agent's boards-family ## Skills set disagrees with its MAP row, or the agent-coord row does not address pickup/kickoff/lifecycle/reconcile"
 import re, sys
 exec(open(sys.argv[2]).read())
 text = open(sys.argv[1], encoding="utf-8").read()
 _, rows = parse_map(text)
-AGENTS = ["agent-board-coord", "agent-variant-coord", "agent-board", "agent-card-reconcile", "agent-dep-coord"]
+AGENTS = ["agent-coord", "agent-board", "agent-card-reconcile"]
 for agent in AGENTS:
     path = f".rulesync/subagents/{agent}.md"
     body = body_skills(path)
@@ -145,21 +144,17 @@ for agent in AGENTS:
     load = set(load_ids_from_cell(row[1]))
     if load != fam:
         print(f"{path}: MAP Load cell {sorted(load)} != body boards-family {sorted(fam)} — MAP and body must agree"); sys.exit(1)
-    if agent in ("agent-board-coord", "agent-variant-coord"):
+    if agent == "agent-coord":
         for sub in ("boards-pickup", "boards-kickoff", "boards-lifecycle", "boards-reconcile"):
             if sub not in " ".join(row):
                 print(f"{path}: coord MAP row does not address {sub}"); sys.exit(1)
-    if agent == "agent-dep-coord":
-        # Q26 is owned by another branch: assert only that the three
-        # contested subskills are addressed in the row and the Load
-        # cell mirrors the body — never which resolution was taken.
-        for sub in ("boards-pickup", "boards-kickoff", "boards-lifecycle"):
-            if sub not in " ".join(row):
-                print(f"{path}: dep-coord MAP row does not address {sub} — the Q26 divergence must be visible, not silent"); sys.exit(1)
-        if "boards" not in fam or "boards-reconcile" not in fam:
-            print(f"{path}: dep-coord body lost /boards or /boards-reconcile (the settled core)"); sys.exit(1)
+    if " ".join(row).count("agent-coord") and agent == "agent-coord":
+        pass  # single-coord row: no retired name may ride it
+    for retired in ("agent-board-coord", "agent-variant-coord", "agent-dep-coord"):
+        if retired in " ".join(row):
+            print(f"{path}: MAP row for {agent} still names the retired {retired}"); sys.exit(1)
 PY
-  ok "t2[D02 AC2]: boards-family body sets equal their MAP rows; dep-coord row names pickup/kickoff/lifecycle and mirrors the body (either Q26 resolution passes)"
+  ok "t2[D02 AC2]: boards-family body sets equal their MAP rows; the single agent-coord row names pickup/kickoff/lifecycle/reconcile and mirrors the body, with no retired coord name on any row"
 fi
 
 # --- t3: generic laws + pointer contract kept; subskills open with the load --

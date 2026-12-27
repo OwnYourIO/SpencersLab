@@ -68,11 +68,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 12); do WANT["b$i"]=1; done
+  for i in $(seq 1 15); do WANT["b$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^b([1-9]|1[0-2])$ ]] || fail "unknown check id '$a' (expected B1..B12)"
+    [[ "$lc" =~ ^b([1-9]|1[0-5])$ ]] || fail "unknown check id '$a' (expected B1..B15)"
     WANT["$lc"]=1
   done
 fi
@@ -353,8 +353,10 @@ if not re.search(r"(?i)spawn contract", text):
     errs.append("no spawn-contract cite")
 if not re.search(r"(?i)boards skill|boards SKILL|/boards", text):
     errs.append("the cite does not name the boards skill's Reconcile section")
-if not re.search(r"(?i)default coord[^.]{0,60}agent-board-coord", text):
+if not re.search(r"(?i)default coord[^.]{0,60}agent-coord", text):
     errs.append("no default coord named")
+if re.search(r"agent-(board|variant|dep)-coord", text):
+    errs.append("a retired coord name is still a spawn target (AD-504 C02: agent-coord only)")
 if not re.search(r"(?i)per request|no per-session count cap", text):
     errs.append("the spawn shape lost its per-request framing (the replacement law AD-386 C02 states)")
 if errs:
@@ -370,7 +372,7 @@ PY
   if python3 "$TMP/b9shape.py" "$TMP/b9-plant.md" >/dev/null 2>&1; then
     fail "B9[AD-386 C02 teeth]: the ceiling-planted copy passed — the negative pin cannot see the planted sentence (vacuous)"
   fi
-  ok "B9[AD-386 C02]: count cap ABSENT in source + mirror, spawn shape (cite + default coord + per-request) survives; the ceiling-planted copy reddens"
+  ok "B9[AD-504 C02]: count cap ABSENT in source + mirror, spawn shape (cite + default agent-coord + per-request) survives, no retired coord spawn target; the ceiling-planted copy reddens"
 fi
 
 # --- B10 (AD-351 C03, Q7): the "Board Agent" title-keeping -----------------------------------------
@@ -509,6 +511,89 @@ for action, resource, want_eff in probes:
 PY
   done
   ok "B12[AD-383 AC1/AC2]: converged read shape — structure (one read-allow, env denies after) + last-match-wins probes on source AND mirror"
+fi
+
+
+# --- B13 (AD-504 C02, D8/Q12): no-card intake threshold ----------------------
+if want b13; then
+  for f in "$INT_SRC" "$INT_GEN"; do
+    python3 - "$f" <<'PY' || fail "B13[AD-504 C02 AC3]: $f lacks the no-card intake duty"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+errs = []
+m = re.search(r"(?ms)^\*\*No-card intake\.?\*\*.*?(?=^\*\*|^## |\Z)", text)
+sec = m.group(0) if m else ""
+if not sec:
+    errs.append("no **No-card intake** section")
+else:
+    for needle, pat in [("goal", r"goal"), ("scope", r"scope"), ("type", r"type"),
+                       ("inferable Coord", r"inferable[^.]{0,40}Coord|Coord[^.]{0,40}inferable"),
+                       ("all present", r"all present"), ("ask otherwise", r"do not create"),
+                       ("Async written ask", r"Async[^.]{0,80}(written ask|card comment)"),
+                       ("never blocking wait", r"never a blocking wait"),
+                       ("reuse-before-create", r"reuse-before-create")]:
+        if not re.search(pat, sec, re.I):
+            errs.append(f"no-card intake lacks {needle}")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  done
+  ok "B13[AD-504 C02 AC3]: no-card intake creates only with goal+scope+type+inferable Coord (reuse-before-create first), otherwise asks (Async written ask, never a blocking wait) — source + mirror"
+fi
+
+# --- B14 (AD-504 C02, D15/Q3): in-place switch used directly, spawn fallback --
+if want b14; then
+  for f in "$INT_SRC" "$INT_GEN"; do
+    python3 - "$f" <<'PY' || fail "B14[AD-504 C02 AC5]: $f lacks the in-place switch as direct use"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+errs = []
+m = re.search(r"(?ms)^\*\*In-place agent switch\.?\*\*.*?(?=^\*\*|^## |\Z)", text)
+sec = m.group(0) if m else ""
+if not sec:
+    errs.append("no **In-place agent switch** section")
+else:
+    for needle, pat in [("POST endpoint", r"POST /api/session/\{id\}/agent"),
+                       ("agent-board -> agent-coord", r"agent-board[^.]{0,40}agent-coord"),
+                       ("idle session", r"idle"),
+                       ("spawn fallback only if call fails", r"fallback only if the switch call itself fails"),
+                       ("no proof gate", r"no proof gate"),
+                       ("unproven risk", r"re-evaluation after a switch is unproven"),
+                       ("mode is not a switch", r"Coord-mode change is not an agent switch")]:
+        if not re.search(pat, sec, re.I):
+            errs.append(f"switch section lacks {needle}")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  done
+  ok "B14[AD-504 C02 AC5]: switch used directly via POST /api/session/{id}/agent (idle, no proof gate), spawn fallback only on call failure, unproven re-evaluation risk stated, mode != switch — source + mirror"
+fi
+
+# --- B15 (AD-504 C02, D8/D16): Creation-law Coord stamp + agent-board body cite -
+if want b15; then
+  for f in "$INT_SRC" "$INT_GEN"; do
+    python3 - "$f" <<'PY' || fail "B15[AD-504 C02 AC2/AC4]: $f lacks the Creation-law Coord stamp or carries a hardcoded Coord id"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+errs = []
+if not re.search(r"Creation law[^.]{0,120}Coord", text, re.I):
+    errs.append("no Creation-law Coord stamp")
+for label in ("Dependency", "Commit-only"):
+    if label not in text:
+        errs.append(f"Creation mapping lacks {label}")
+if not re.search(r"by label name", text, re.I):
+    errs.append("Coord write is not stated as by-label-name resolution")
+if re.search(r"(?<!\w)coord-(board-pr|local|dep-mgr|pr|commit-only|dependency)(?!\w)", text):
+    errs.append("a hardcoded Coord option id (old or new) appears — writes stamp by label name only")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  done
+  for f in "$AB" "$AB_GEN"; do
+    grep -qF 'agent-coord' "$f" || fail "B15[AD-504 C02]: $f body never names agent-coord as the spawn default"
+    grep -qF 'POST /api/session/{id}/agent' "$f" || fail "B15[AD-504 C02]: $f body never names the in-place switch endpoint"
+  done
+  ok "B15[AD-504 C02 AC2/AC4]: intake carries the Creation-law Coord stamp by label name (no hardcoded id); agent-board body names the agent-coord default and switch endpoint"
 fi
 
 printf 'PASS: agent-board checks (%d ok)\n' "$checks"

@@ -10,7 +10,7 @@ restates nothing and carries no checklist item list, no rule JSON and no
 
 The repo's canonical board-rules generation is the artifact
 `charts/wekan/rules/README.md` §CURRENT names:
-`board-rules-v12.99-hitl-corrected.json` — the `RULES_ARTIFACT` of
+`board-rules-v13.00-initial-deployment.json` — the `RULES_ARTIFACT` of
 `scripts/provision-board.py`, the filename written once here as a
 convenience. The README is the artifact authority: its Filename lineage,
 import status and directory law stay there, cited and never restated.

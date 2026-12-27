@@ -53,9 +53,6 @@ opencode:
       resource: agents-role-review
       effect: deny
     - action: skill
-      resource: agents-role-test
-      effect: deny
-    - action: skill
       resource: agents-role-dependency
       effect: deny
     - action: skill

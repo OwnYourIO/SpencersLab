@@ -5,7 +5,7 @@
 # command reworded to it, and the permissions matrix row.
 #
 # RE-CREATED on the re-cut base as a SUPERSET of the deleted
-# `git show 09696ae57:tests/agent-board-coord/rulesync-surface.sh` (D25): c1-c8
+# `git show 09696ae57:tests/agent-coord/rulesync-surface.sh` (D25): c1-c8
 # keep the upstream ticket's pinned contracts (five section titles, the
 # frontmatter shape, narrow dev-boards*, the launch-command target) so the
 # new checks extend, never replace, them (D7). Deliberate adaptations to the
@@ -80,8 +80,8 @@
 # coord-inwork i4 + gate t17 are the frontmatter contract now).
 #
 # Usage:
-#   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh   # c1..c25
-#   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh c1 c4 c10
+#   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-coord/rulesync-surface.sh   # c1..c25
+#   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-coord/rulesync-surface.sh c1 c4 c10
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -92,7 +92,7 @@ cd "$(git rev-parse --show-toplevel)"
 # Both then report green having read nothing. Exit 2 is this suite's harness-fault
 # code, so a missing input is never mistaken for a code regression.
 if [ -z "${CHUNK_BASE:-}" ]; then
-  echo "harness: CHUNK_BASE is unset — refusing to report a verdict. c8's changed-path set and c26's base-blob reads key on \$CHUNK_BASE, and the HEAD default makes that diff empty for every committed file: c8 admits nothing and c26 compares each file with itself. Run it with a base, e.g.: env CHUNK_BASE=\$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh" >&2
+  echo "harness: CHUNK_BASE is unset — refusing to report a verdict. c8's changed-path set and c26's base-blob reads key on \$CHUNK_BASE, and the HEAD default makes that diff empty for every committed file: c8 admits nothing and c26 compares each file with itself. Run it with a base, e.g.: env CHUNK_BASE=\$(git merge-base main HEAD) bash tests/agent-coord/rulesync-surface.sh" >&2
   exit 2
 fi
 BASE="$CHUNK_BASE"
@@ -122,7 +122,7 @@ FEATURE5=".agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge"
 RULES_SRC=".rulesync/rules/overview.md"
 
 SKILL_SRC=".rulesync/skills/boards/SKILL.md"
-AGENT_SRC=".rulesync/subagents/agent-board-coord.md"   # AD-386 C04: the renamed survivor
+AGENT_SRC=".rulesync/subagents/agent-coord.md"   # AD-504 C01: the single coord
 CMD_SRC=".rulesync/commands/pipeline-boards.md"
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 SKILL_GEN=".opencode/skills/boards/SKILL.md"
@@ -136,7 +136,7 @@ RECON_SRC=".rulesync/skills/boards-reconcile/SKILL.md"
 RECON_GEN=".opencode/skills/boards-reconcile/SKILL.md"
 INT_SRC=".rulesync/skills/boards-intake/SKILL.md"
 INT_GEN=".opencode/skills/boards-intake/SKILL.md"
-AGENT_GEN=".opencode/agents/agent-board-coord.md"
+AGENT_GEN=".opencode/agents/agent-coord.md"
 CMD_GEN=".opencode/commands/pipeline-boards.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 
@@ -354,22 +354,22 @@ assert m, "no YAML frontmatter"
 fm = yaml.safe_load(m.group(1))
 perms = fm.get("permissions") or []
 errs = []
-if fm.get("name") != "agent-board-coord":
-    errs.append(f"name is {fm.get('name')!r}, want agent-board-coord (AD-386 C04)")
+if fm.get("name") != "agent-coord":
+    errs.append(f"name is {fm.get('name')!r}, want agent-coord (AD-504 C01)")
 if fm.get("mode") != "primary":
     errs.append(f"mode is {fm.get('mode')!r}, want primary")
 color = fm.get("color")
 if not color:
     errs.append("no color set")
-elif color == "#06b6d4":
-    errs.append("color is agent-coord's #06b6d4 — the variant needs a distinct color")
+elif color != "#22c55e":
+    errs.append(f"color is {color!r}, want #22c55e (the single coord's color)")
 desc = str(fm.get("description") or "")
 # AD-273 C01 (2026-12-15): the write-scope widening moved the clause to four
 # files; the needle follows the shipped wording.
 if "STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md" not in desc:
     errs.append("description lost the 'writes only STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md' clause")
 if "board" not in desc.lower():
-    errs.append("description is not reworded for the board-driven variant")
+    errs.append("description is not reworded for the board-driven coord")
 def has(a, r, e):
     return any(p.get("action") == a and p.get("resource") == r and p.get("effect") == e for p in perms)
 if not has("question", "*", "allow"):
@@ -395,47 +395,22 @@ if "pipeline_claim" in skill_text:
 # convention, but board-coord consumes card intake/exit only — least privilege
 # survives, so the broad action must stay ABSENT, not merely be accompanied.
 if any(p.get("action") == "dev*" for p in perms):
-    errs.append("broad dev* allow present — D21 rules board-coord keeps ONLY narrow dev-boards*")
+    errs.append("broad dev* allow present — D21 rules agent-coord keeps ONLY narrow dev-boards*")
 subs = sorted(p.get("resource") for p in perms if p.get("action") == "subagent" and p.get("effect") == "allow")
-# cf-58 C03 re-pin: the roster names the VARIANT dev slot — the alias
-# board-coord is -local semantics; AD-296 C03 made the dev slot agent-dev for every variant, and
-# the set is asserted EXACT (a retired bare slot would re-launch the
-# pre-split agent).
-# cf-90 C06 era-gate (agent-test): once the agents-role-deploy skill pair
-# exists, the coord family's roster has widened with its class's launch
-# (the alias carries plain agent-dev-deploy; tests/agent-dev-deploy t6
-# enforces the per-class rule across all twelve family files). Before C06
-# lands, the skill is absent and the 5-role set stays the contract — the
-# same era-gating discipline as the pipeline_* arms above, so waves 1-2
-# keep a green HOLD and a C06 that ships the hook WITHOUT the roster reddens here.
+# AD-504 C01/C03/C04: the single coord's roster is the seven named allows —
+# agent-test (C04) and agent-dep-mgr (C03) are deleted, so both must be
+# absent; the set is asserted EXACT, in sorted form.
 import os
-want_subs = ["agent-plan", "agent-test", "agent-dev", "agent-review", "agent-research"]  # AD-296 C03
-if os.path.exists(".rulesync/skills/agents-role-deploy/SKILL.md"):
-    want_subs = sorted(want_subs + ["agent-deploy"])
-else:
-    want_subs = sorted(want_subs)
-if os.path.exists(".rulesync/subagents/agent-explore.md"):
-    want_subs = sorted(want_subs + ["agent-explore"])
-# AD-296 C12: the dep-mgr launch row (deploy-era-gate precedent).
-if os.path.exists(".rulesync/subagents/agent-dep-mgr.md"):
-    want_subs = sorted(want_subs + ["agent-dep-mgr"])
-# cf-106 C04 era-gate: the code-family second implementer. The alias carries
-# -local semantics, so its slot is the commit-only `code` (the -pr twin is
-# code-pr, pinned on that family by tests/agent-perms A12). Era-gated on the
-# SOURCE row so the mirror arm reddens exactly when a landing forgets to
-# regenerate — before C04 the wave stays green.
+want_subs = sorted(["agent-plan", "agent-dev", "dev", "agent-review", "agent-research", "agent-explore", "agent-deploy"])
 src_txt = ""
 try:
-    src_txt = open(".rulesync/subagents/agent-board-coord.md").read()
+    src_txt = open(".rulesync/subagents/agent-coord.md").read()
 except OSError:
     pass
-# AD-296 C03: the second implementer is the standalone `dev` (owner ruling Q3)
-# — the era-gate keys the SOURCE row's dev resource (line-anchored so the
-# dev-boards* grant never matches).
-if re.search(r"(?m)resource: dev$", src_txt) or os.path.exists(".rulesync/subagents/dev.md"):
-    want_subs = sorted(want_subs + ["dev"])
+if not (re.search(r"(?m)resource: dev$", src_txt) or os.path.exists(".rulesync/subagents/dev.md")):
+    errs.append("second implementer `dev` missing from the coord roster (AD-296 Q3)")
 if subs != want_subs:
-    errs.append(f"subagent allows {subs}, want exactly {want_subs}")
+    errs.append(f"subagent allows {subs}, want exactly {want_subs} (seven named allows; agent-test and agent-dep-mgr are deleted)")
 edits = [p.get("resource") for p in perms if p.get("action") == "edit"]
 # cf-140 C05 (mandated by the chunk note-for-dev): the exact edit-allow
 # enumeration grows three -> four. The CARD*.yaml dump row is the chunk's
@@ -447,12 +422,9 @@ edits = [p.get("resource") for p in perms if p.get("action") == "edit"]
 # ticket's unsatisfiable-pin class (DECISIONS 2026-11-25); this instance is
 # its sibling: a pin landed against the pre-C05 contract state — re-pin
 # to the contract, never to a tree snapshot.
-# cf-196 C02 rides the SAME law (four -> five): the board-coord trio gains the
-# scoped `charts/wekan/rules/**` file grant beside the FRICTION.md allow, before
-# the CARD*.yaml closer (agent-perms A21's tail law). The non-board coord trio
-# keeps FOUR — this checker runs on the BOARD-coord mirror only (it asserts that
-# name), which is why the pin carries five here while the class-discriminating
-# arms (gate.sh t17, coord-inwork i4) grow only under their board flag.
+# cf-196 C02 rides the SAME law (four -> five): the coord gains the scoped
+# `charts/wekan/rules/**` file grant beside the FRICTION.md allow, before
+# the CARD*.yaml closer (agent-perms A21's tail law).
 # AD-273 C01 (2026-12-15): the coord write-scope widening adds the QUESTIONS.md
 # ledger grant to every coord variant (five -> six here); same exact-enumeration
 # law — re-pin to the contract, never to a tree snapshot.
@@ -471,7 +443,7 @@ if not deny_all or not boards_allow or boards_allow[0] < deny_all[0]:
     sys.exit(1)
 EOF
   python3 "$TMP/c2perm.py" "$AGENT_GEN" \
-    || fail "c2: generated agent-board-coord frontmatter violates the contract (reason above)"
+    || fail "c2: generated agent-coord frontmatter violates the contract (reason above)"
   # Negative control: removing the CARD*.yaml row must redden the SAME
   # shipped checker — exact-enumeration guard, proven non-vacuous.
   python3 - "$AGENT_GEN" "$TMP/c2-nocard.md" <<'PY'
@@ -537,7 +509,7 @@ if perms[anchors[0] + 1:anchors[0] + 5] != API:
 print("ok")
 PY
   python3 "$TMP/c2api.py" "$AGENT_GEN" \
-    || fail "c2: generated agent-board-coord mirror violates the four-row session-API family at the pinned position (the cf-126 C02 shape; reason above)"
+    || fail "c2: generated agent-coord mirror violates the four-row session-API family at the pinned position (the cf-126 C02 shape; reason above)"
   # Fabricated-drift controls: dropping a creation post row and reordering
   # the head of the family must each redden the SAME shipped checker.
   python3 - "$AGENT_GEN" "$TMP/c2-drop.md" <<'PY'
@@ -622,36 +594,33 @@ fi
 
 # --- c5: the generated command -------------------------------------------------
 if want c5; then
-  # Q-A (2026-12-11) retired the alias operand; the PR-FLIP owner directive of
-  # 2026-12-12 (commit e613594e6) made the board family's default the PR class,
-  # so the SOURCE targets agent-board-coord (AD-386 C04: the renamed survivor
-  # is the board family's launch name). Source nests
+  # AD-504 C01: the single coord is the board family's launch name.
   cmd_src_op=$(awk '/^[[:space:]]*agent:/ { sub(/^[^:]*:[[:space:]]*/, ""); print; exit }' "$CMD_SRC")
-  [ "$cmd_src_op" = "agent-board-coord" ] \
-    || fail "c5: the /pipeline-boards SOURCE targets '$cmd_src_op', want agent-board-coord (AD-386 C04: the renamed survivor)"
+  [ "$cmd_src_op" = "agent-coord" ] \
+    || fail "c5: the /pipeline-boards SOURCE targets '$cmd_src_op', want agent-coord (AD-504 C01)"
   cmd_gen_op=$(awk '/^agent:/ {print $2; exit}' "$CMD_GEN")
-  [ "$cmd_gen_op" = "agent-board-coord" ] \
-    || fail "c5: $CMD_GEN targets '$cmd_gen_op', want agent-board-coord (AD-386 C04)"
+  [ "$cmd_gen_op" = "agent-coord" ] \
+    || fail "c5: $CMD_GEN targets '$cmd_gen_op', want agent-coord (AD-504 C01)"
   grep -q 'ARGUMENTS' "$CMD_GEN" || fail "c5: the /pipeline-boards command does not read \$ARGUMENTS (card id)"
   grep -qi 'AI-Dev board card' "$CMD_GEN" || fail "c5: the command description does not say it runs a WeKan AI-Dev board card"
   # C03 rewords the intake sentence but must keep the resume machinery.
   grep -q 'STATE.json' "$CMD_GEN" || fail "c5: the command lost its STATE snapshot line"
   grep -q 'approved' "$CMD_GEN" || fail "c5: the command lost the approved-plan resume logic"
-  ok "c5: /pipeline-boards targets agent-board-coord (AD-386 C04 survivor, source + mirror pinned), takes an optional card id, keeps the STATE snapshot + resume logic"
+  ok "c5: /pipeline-boards targets agent-coord (AD-504 C01 single coord, source + mirror pinned), takes an optional card id, keeps the STATE snapshot + resume logic"
 fi
 
-# --- c6: permissions matrix — board-coord row (lands with C04) -----------------
+# --- c6: permissions matrix — agent-coord row (AD-504 C01) ---------------------
 if want c6; then
   for f in "$PERM_SRC" "$PERM_GEN"; do
-    # Q-A renamed the matrix rows to the variant names the sources carry; a red
-    # on the .opencode mirror is the pre-C06 regenerate lag (same class as S8).
-    grep -qE '^\|[[:space:]]*agent-board-coord[[:space:]]*\|' "$f" \
-      || fail "c6: $f has no agent-board-coord row in the role matrix (AD-386 C04 renamed the rows)"
+    grep -qE '^\|[[:space:]]*agent-coord[[:space:]]*\|' "$f" \
+      || fail "c6: $f has no agent-coord row in the role matrix (AD-504 C01 single coord)"
     grep -q 'dev-boards' "$f" || fail "c6: $f does not explain the dev-boards allow"
-    grep -qE '^\|[[:space:]]*agent-variant-coord[[:space:]]*\|' "$f" \
-      || fail "c6: $f lost the agent-variant-coord row (the merged row must stay, not be replaced)"
+    for old in agent-board-coord agent-variant-coord agent-dep-coord; do
+      grep -qE "^\|[[:space:]]*$old[[:space:]]*\|" "$f" \
+        && fail "c6: $f still carries the deleted $old row (AD-504 C01: one agent-coord row)" || true
+    done
   done
-  ok "c6: permissions matrix carries the agent-board-coord + agent-variant-coord rows (AD-386 C04 row names)"
+  ok "c6: permissions matrix carries exactly one coord row — agent-coord (AD-504 C01), no deleted coord rows"
 fi
 
 # --- c7: rulesync generate twice — the second run is a no-op (C02 AC3) --------
@@ -997,6 +966,8 @@ if want c8; then
       .agents/plans/templates/PLAN.md|\
       .agents/plans/templates/STATE.json|\
       .agents/plans/templates/QUESTIONS.md|\
+      .agents/plans/templates/chunks/C01.md|\
+      charts/base/templates/appset-charts.yaml|\
       .agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/*|\
       .agents/plans/2026/2026-12-ad-314-chore-research-flag-investigation/*|\
       .openchamber/project.json|\
@@ -1032,6 +1003,7 @@ if want c8; then
       .agents/plans/2026/2026-12-ad-374-chore-reconcile-low-priority-context/*|\
       .agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|\
       .agents/plans/2026/2026-12-ad-478-refactor-agent-context-reorg/*|\
+      .agents/plans/2026/2026-12-ad-504-chore-single-coord/*|\
       .gitattributes|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
@@ -1092,13 +1064,12 @@ fi
 
 # --- c9: skill self-declaration + agent skeleton loads (C02 AC5, C03 AC4) -----
 if want c9; then
-  # Q-A retired the alias, so the declaration names the variants; the mirror is
-  # rulesync-owned and regenerates at C06, so only the source is a hard pin.
-  python3 "$TMP/desc.py" "$SKILL_SRC" 'MUST-loaded by the board-coord variants' \
-    || fail "c9: the boards skill SOURCE no longer declares 'MUST-loaded by the board-coord variants' (Q-A renamed the family; the mirror regenerates from it, never the reverse)"
-  if ! python3 "$TMP/desc.py" "$SKILL_GEN" 'MUST-loaded by the board-coord variants' >/dev/null 2>&1; then
-    printf 'skip: %s\n' "c9[Q-A lag]: $SKILL_GEN still carries the pre-Q-A MUST-loaded wording — rulesync regenerates it at C06" >&2
-  fi
+  # AD-504 C01: the declaration names the single coord and the reconciler.
+  # Both trees are hard pins — the mirror regenerates from the source.
+  python3 "$TMP/desc.py" "$SKILL_SRC" 'MUST-loaded by agent-coord and agent-card-reconcile' \
+    || fail "c9: the boards skill SOURCE no longer declares 'MUST-loaded by agent-coord and agent-card-reconcile' (AD-504 C01 single coord; the mirror regenerates from it, never the reverse)"
+  python3 "$TMP/desc.py" "$SKILL_GEN" 'MUST-loaded by agent-coord and agent-card-reconcile' \
+    || fail "c9: $SKILL_GEN no longer declares 'MUST-loaded by agent-coord and agent-card-reconcile' — regenerate, never hand-edit"
   grep -qiE 'on demand[^.]*run start|never at run start' "$SKILL_GEN" \
     || fail "c9: the boards skill lost the 'wekan-api on demand, never at run start' note"
   grep -qE '^[[:space:]]*/agents-kickoff[[:space:]]*$' "$AGENT_GEN" \
@@ -1217,7 +1188,7 @@ fi
      || fail "c11[cf-106 C02 AC1]: the boards SOURCE Model(s) line is not the four-label Dense set — the source and its generated mirror must carry the same vocabulary"
   grep -qE 'Qwen Large.*Flash Next' "$LIFE_GEN" \
     && fail "c11[C06]: a single passage pairing 'Qwen Large' with 'Flash Next' — the Model(s) checklist gained a fifth option; Q6 vetoed it (combination of existing checks is the mechanism)" || true
-  python3 "$TMP/window.py" "$LIFE_GEN" 1150 'Kickoff (rename + worktree)' 'Exploration' 'Agent Decides Research' 'Pre Plan Research' 'Planning' 'Post Plan Research' 'Test Writing' 'Chunk Development' 'Chunk Review' 'Final Review' 'Deployment' 'Single Session' \
+  python3 "$TMP/window.py" "$LIFE_GEN" 1150 'Kickoff (rename + worktree)' 'Exploration' 'Agent Decides Research' 'Pre Plan Research' 'Planning' 'Post Plan Research' 'Initial Deployment' 'Chunk Development' 'Chunk Review' 'Final Review' 'Deployment' 'Single Session' \
     || fail "c11[cf-124 C01, re-pinned cf-178 C02]: the Lifecycle checklist does not carry its twelve items in one passage (the ruled list, card order: merged kickoff FIRST, the two research rounds either side of Planning, Single Session LAST)"
   python3 "$TMP/window.py" --ci "$LIFE_GEN" 900 'default' 'nothing is checked' 'kickoff (rename + worktree)' 'exploration' 'agent decides research' 'final review' \
     || fail "c11[cf-124 C01, re-pinned cf-178 C02]: no nothing-checked default passage naming the blank default (merged kickoff first, Final Review last — the eight-name D16/OQ2 loop as re-ruled)"
@@ -1460,7 +1431,7 @@ stage_rows = [
     ('Pre Plan Research', ['agent-research', 'Planning', 'RESEARCH.md'], []),
     ('Planning', ['agent-plan'], []),
     ('Post Plan Research', ['Planning', 'RESEARCH.md', 'needs-replan'], []),
-    ('Test Writing', ['agent-test'], []),
+    ('Initial Deployment', ['agent-deploy', 'revision:'], []),  # AD-504 C04: replaces Test Writing (agent-test deleted)
     ('Chunk Development', [_DEV], []),  # the dev-variant slot; the review lives in the NEXT row
     ('Chunk Review', ['agent-review'], []),
     ('Final Review', ['agent-review'], []),
@@ -1993,14 +1964,12 @@ if want c20; then
     python3 "$TMP/window.py" --ci "$f" 900 'auto-accept' 'batched' \
       || fail "c20[C02 AC3]: $f's auto-accept sentence does not name the batched round it never joins (red before C02 dev)"
   done
-  # (h) ls/pwd verify-and-close (AC5) — GREEN NOW: the four generated coord
-  # mirrors must each carry the four cf-88 diagnostic rows exactly once, so
+  # (h) ls/pwd verify-and-close (AC5) — GREEN NOW: the generated coord
+  # mirror must carry the four cf-88 diagnostic rows exactly once, so
   # review's evidence for the DECISIONS.md verdict is this passing arm, not
   # a hand-run grep. A drifted copy (or a silent permission edit) reddens.
-  # AD-386 C04: the coord mirror set is the two survivors (the four former
-  # variants retired in one merge; generate --delete swept their mirrors).
-  for f in .opencode/agents/agent-board-coord.md \
-           .opencode/agents/agent-variant-coord.md; do
+  # AD-504 C01: the coord mirror set is the single agent-coord.
+  for f in .opencode/agents/agent-coord.md; do
     for row in 'ls' 'ls \*' 'pwd' 'pwd \*'; do
       c=$(grep -cE "^[[:space:]]+resource: ${row}$" "$f" || true)
       [ "$c" -eq 1 ] \
@@ -2069,7 +2038,7 @@ for path in sys.argv[1:]:
     t = s.lower()
     if not (t.count('post-research') or (t.count('post research'))):
         print(f"{path}: timing sentence missing"); sys.exit(1)
-    need(path, t, 'before', 'test', 'inbox', 'backlog', 'list_lists',
+    need(path, t, 'before', 'initial deployment', 'inbox', 'backlog', 'list_lists',
          'except', 'research', 'default_checked', 'toggle_checklist_item',
          'add_checklist', 'never', 'labels to apply', 'body')
     if not re.search(r'label[ -]tool', t):
@@ -2470,10 +2439,8 @@ fi
 if want c26; then
   DISP_SRC=".rulesync/subagents/agent-board-dispatch.md"
   DISP_GEN=".opencode/agents/agent-board-dispatch.md"
-  # AD-386 C04: the coord family is the two survivors (the four former
-  # variants retired in one merge).
-  COORD4=(.rulesync/subagents/agent-board-coord.md
-          .rulesync/subagents/agent-variant-coord.md)
+  # AD-504 C01: the coord family is the single agent-coord.
+  COORD4=(.rulesync/subagents/agent-coord.md)
   cat >"$TMP/parsed.py" <<'PY'
 # Parsed permission-list equality source<->mirror (dict + order — the honest
 # mirror invariant; byte equality lives where rulesync copies verbatim).
@@ -2506,17 +2473,17 @@ PY
   for f in "${COORD4[@]}"; do
     g=".opencode/agents/$(basename "$f")"
     python3 "$TMP/parsed.py" "$f" "$g" \
-      || { qtd_note "$f" "$g" "c26" || fail "c26[C02 AC4; AD-386 C04]: coord source $f and its mirror $g diverge — the two mirrors must be regenerated WITH the two sources (HOLD arm: green at base, red on a half-regenerate)"; }
+      || { qtd_note "$f" "$g" "c26" || fail "c26[C02 AC4; AD-504 C01]: coord source $f and its mirror $g diverge — the mirror must be regenerated WITH the source (HOLD arm: green at base, red on a half-regenerate)"; }
   done
-  # Family counts (AD-386 C04 re-pin): the coord family holds at TWO
-  # survivors; the board-agent tree is the collector + agent-board-coord —
-  # the GLOB count carries the teeth: any resurrected or newly minted
-  # agent-board* source makes three and reddens here as well as at the
-  # explicit absence pins above.
+  # Family counts (AD-504 C01 re-pin): the coord family holds at ONE
+  # source — agent-coord; the board-agent tree is the collector alone
+  # (agent-coord no longer matches agent-board*) — the GLOB count carries
+  # the teeth: any resurrected or newly minted agent-board* source makes
+  # two and reddens here as well as at the explicit absence pins above.
   n_coord=$(ls "${COORD4[@]}" 2>/dev/null | wc -l)
-  [ "$n_coord" -eq 2 ] || fail "c26[AD-386 C04]: the coord family counts $n_coord, want the family held at the two survivors (the four former variants are retired; nothing else joins)"
+  [ "$n_coord" -eq 1 ] || fail "c26[AD-504 C01]: the coord family counts $n_coord, want ONE source — agent-coord (the three former coord names are retired; nothing else joins)"
   n_boardfam=$(ls .rulesync/subagents/agent-board*.md 2>/dev/null | wc -l)
-  [ "$n_boardfam" -eq 2 ] || fail "c26[AD-386 C04]: the board-agent tree counts $n_boardfam, want TWO (the collector + agent-board-coord — the dispatcher retired at Q-B, the four former coord variants at C04)"
+  [ "$n_boardfam" -eq 1 ] || fail "c26[AD-504 C01]: the board-agent tree counts $n_boardfam, want ONE (the collector alone — the dispatcher retired at Q-B, the three coord names at AD-504 C01)"
   # The collector shape check. cf-140 D2 froze agent-board.md byte-identical to
   # base (a pure collector: no write grant, no shape drift). cf-196 C02 grants the
   # whole board family — agent-board included — the scoped `edit charts/wekan/rules/**`

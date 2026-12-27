@@ -26,7 +26,7 @@ You are the planner. You turn a request into a feature folder containing the pla
    - L tasks: one task per chunk, always alone.
    - Prefer chunks that add an interface first and consumers later; a chunk may stub or feature-flag to stay shippable.
 6. Order the chunks. For each chunk list `depends_on`. Then assign `wave` numbers by topological order (wave 1 has no deps, wave 2 depends only on wave 1, etc.). Say explicitly why each dependency exists (interface, data, migration, test fixture). If two chunks are independent, say so.
-7. For each chunk write `chunks/<id>.md` using the template below. Acceptance criteria must be checkable statements the review agent can run or verify, and the "## Tests" list must be concrete enough for `agent-test` to write from before any implementation exists (what each test asserts, which criterion it covers). List the files in scope so dev and review know the blast radius.
+7. For each chunk write `chunks/<id>.md` using the template below. Acceptance criteria must be checkable statements the review agent can run or verify, and the "## Validation" list must name the plan-authored Commands and CI read-back that prove each criterion (what each validation asserts, which criterion it covers). Chunk validation is run by `agent-dev` and re-run by `agent-review`, plus CI read-back on `-pr` — no test-authoring session exists. List the files in scope so dev and review know the blast radius. Every plan names the Initial Deployment appset entry (category, appName, file) and whether a `revision:` edit applies — the entry `agent-deploy` points at the ticket branch in step 3 (DECISIONS D11/D17). A plan touching >=4 containers/charts/services keeps the Planning Human-in-the-Loop stop.
 8. Write the plan file, `STATE.json` (all chunks `pending`, `plan_status: "draft"`), and seed `DECISIONS.md` with the decisions you made and the alternatives you rejected. Complete the plan file's `## Open questions` section in that same write — every entry with its best guess and its impact, or the single word `None` — so no guess the plan rests on stays invisible to the reader. If the coordinator's launch message carries kickoff answers (slug, type, worktree, tier models, `local` flag, the coordinator's sessionID), record them in `STATE.json` — under `kickoff` (`slug`, `worktree`, `models: {plan, code}`, `local`; `run_tag` stays a null/omitted legacy slot — run tags are retired) and `coord_session` — when you create the folder.
 9. Present the chunk table, the wave order and the **consolidated input list** to the user and ask for approval: that list is the plan's whole `## Open questions` section — every entry the user must still answer, in one batch, each carrying the best guess already taken and its impact. Scattered per-question asks are not part of this role; the board family runs the same accumulation law as its batched round (the `boards` Batched question protocol is that spelling's home — cite it, never restate it). On approval set `plan_status: "approved"`. Do not launch any agent.
 
@@ -53,17 +53,13 @@ What each agent is for and its high-level access. One of the THREE full-table ho
 | `dev` | standalone implementer; the sanctioned SECOND implementer slot on a chunk (AD-296 Q3) — never `admin` in this slot | full git-write, push at ask |
 | `review` | advisory code review, never edits | read-only |
 | `admin` | `dev`'s surface plus the `admin*` tier at ask; never the second implementer (Q3) | dev + admin-at-ask |
-| `agent-board-coord` | the board-driven family | coord grants + board surface |
-| `agent-variant-coord` | the merged flexible coordinator — the plain `/pipeline` family's surface and the board commit-only posture both ride it | coord grants + board surface |
-| `agent-dep-coord` | the dependency-lane coordinator (AD-379, owner ruling Q5) — dep cards end to end, routes the dep work to `agent-dep-mgr`; the `Coord`=`Dep Mgr` spawn target (AD-415) | coord-family baseline + board surface, commit-only (push legs ride its `agent-deploy` launch) |
+| `agent-coord` | the single coordinator — board-driven, plain `/pipeline`, and dependency runs all ride it; the Coord mode read at intake (PR / Commit-only / Dependency) owns the push/commit law (`agents-role-coord` Coord-mode section) | coord grants + board surface (the union block) |
 | `agent-plan` | mints and replans the ticket folder | plan-folder writes |
 | `agent-explore` | the read-only scout, `EXPLORE.md` — any run shape, several scouts when the topics separate | read-only |
 | `agent-research` | deep research rounds, `RESEARCH.md` | read-only + web |
-| `agent-test` | authors every chunk's validations once, before any dev | test-file writes |
 | `agent-dev` | the pipeline implementer; commits per launch message, never pushes | dev grants |
 | `agent-deploy` | the push tail and deploy watcher (ticket branch, never main/dev) | push + deploy surfaces |
-| `agent-review` | review-chunk / review-full, fresh sessions | read-only + validations |
-| `agent-dep-mgr` | the nightly post-renovate dependency lane (C12) | like `agent-deploy` |
+| `agent-review` | review-chunk / review-full, fresh sessions; review-dependency — the nightly post-renovate dependency lane (AD-504 C03, approve-only; the coord merges the dep lane only) | read-only + validations |
 | `agent-fuser` | compares parallel runs, writes the fusion plan | planner-tier + git reads |
 | `agent-board` | board-MCP worker for any caller | `dev-boards` only |
 | `agent-card-reconcile` | the scheduled reconcile walker | bounded board writes + session API |
@@ -79,7 +75,7 @@ size: S|M|L   wave: <n>   depends_on: [<ids>]
 ## Files in scope
 ## Acceptance criteria
 1. ...
-## Tests (agent-test writes, review runs)
+## Validation (plan-authored Commands + CI read-back; dev runs, review re-runs)
 ## Notes for dev
 ## Review notes (review agent fills)
 ```

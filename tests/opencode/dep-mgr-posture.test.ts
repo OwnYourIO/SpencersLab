@@ -1,7 +1,8 @@
-// C04b acceptance checks (2026/2026-12-ad-309-chore-dep-mgr-fine-tune): the
-// dep-mgr posture plugin — one hand-written plugin registering ONLY the
-// `context` hook seam, injecting the condensed C04 posture into the system
-// instructions of every model call whose event.agent === "agent-dep-mgr",
+// C04b acceptance checks (2026/2026-12-ad-309-chore-dep-mgr-fine-tune),
+// re-pointed by AD-504 C05: the review-dependency posture plugin — one
+// hand-written plugin registering ONLY the `context` hook seam, injecting
+// the approve-only posture into the system instructions of every model
+// call whose event.agent === "agent-review" (duty-scoped to review-dependency),
 // and degrading quietly wherever a seam is absent.
 // Covers chunks/C04b.md Tests: agent key match/mismatch, injection content
 // non-empty, absent-hook degrade, and the never-throw law (AC 1–3). The lane
@@ -26,7 +27,7 @@ import assert from "node:assert/strict";
 
 import * as plugin from "../../.opencode/plugin/dep-mgr-posture/index.ts";
 
-const AGENT = "agent-dep-mgr";
+const AGENT = "agent-review";
 
 interface SystemPart {
   type: string;
@@ -118,7 +119,7 @@ describe("export shape and hook surface (AC1)", () => {
 });
 
 describe("agent-keyed injection (AC2)", () => {
-  it("pushes a non-empty posture block for agent-dep-mgr", async () => {
+  it("pushes a non-empty approve-only posture block for agent-review", async () => {
     const { ctx, seen } = fakeCtx();
     const hooks = await setupAndCollect(withSeen(ctx, seen));
     const handler = await contextHook(hooks);
@@ -127,14 +128,15 @@ describe("agent-keyed injection (AC2)", () => {
     assert.ok(event.system.length > 0, "the posture block must be pushed into event.system");
     const text = event.system.map((p) => p.text).join("\n");
     assert.ok(text.trim().length > 0, "the pushed part must carry text");
-    assert.match(text, /dep-mgr/i, "the injected block must name the dep-mgr lane it steers");
+    assert.match(text, /review-dependency/i, "the injected block must name the review-dependency duty it steers");
+    assert.match(text, /never merge/i, "the injected block must carry the approve-only, never-merge law");
   });
 
   it("fires nothing for other agents", async () => {
     const { ctx, seen } = fakeCtx();
     const hooks = await setupAndCollect(withSeen(ctx, seen));
     const handler = await contextHook(hooks);
-    for (const agent of ["agent-dev", "agent-test", "agent-coord-pr", undefined]) {
+    for (const agent of ["agent-dev", "agent-dep-mgr", "agent-coord", undefined]) {
       const event: ContextEvent = { agent, system: [] };
       await handler(event);
       assert.equal(

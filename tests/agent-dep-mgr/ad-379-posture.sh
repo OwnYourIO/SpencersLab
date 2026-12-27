@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # AD-379 dep-mgr outcome changes + dep-card labeling (2026/2026-12-ad-376-
 # feat-mcp-board-coord-batch, C04; chunks/C04.md "## Tests" + AC2/AC3).
-# Three agent-dep-mgr behavior changes (lead-with-recommendation PR comments,
+# Three review-dependency behavior changes (re-homed from agent-dep-mgr by AD-504 C03) (lead-with-recommendation PR comments,
 # AD-352 no-commit compliance, session/worktree archive) + the owner ruling
-# Q4 dep-card tracking values (`Coord: Dep Mgr` dropdown + `Pipeline:
+# Q4 dep-card tracking values (`Coord: Dependency` dropdown + `Pipeline:
 # Dependencies` label) at creation AND reconcile-time apply to pre-existing
 # untracked dep cards.
 #
@@ -31,7 +31,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-DEPMGR=".rulesync/subagents/agent-dep-mgr.md"
+DEPMGR=".rulesync/subagents/agent-review.md"
 ROLE_DEP=".rulesync/skills/agents-role-dependency/SKILL.md"
 BOARDS=".rulesync/skills/boards-reconcile/SKILL.md"
 BOARDS_GEN=".opencode/skills/boards-reconcile/SKILL.md"
@@ -95,23 +95,27 @@ fi
 
 if want g3; then
   dep_contract
-  python3 - "$CONTRACT" <<'PY' || fail "G3[AC2]: the archive-session + worktree obligation for no-code-work outcomes is not stated (designed red until C04 dev lands)"
+  python3 - "$CONTRACT" <<'PY' || fail "G3[AC2]: the no-code-work outcome is not stated as hand-back only (review-dependency archives nothing; the coord's safe-to-merge cleanup owns archiving)"
 import re, sys
 text = open(sys.argv[1]).read()
-if not re.search(r"(?i)archiv[^.]{0,120}(session|worktree)|session[^.]{0,80}worktree[^.]{0,80}archiv", text):
-    print("no archive-session+worktree wording for the no-code-work outcome"); sys.exit(1)
+if not re.search(r"(?i)never (the )?pr|never (the )?branch", text):
+    print("no never-PR/never-branch wording"); sys.exit(1)
+if not re.search(r"(?i)safe-to-merge cleanup|coord.*cleanup|cleanup.*coord", text):
+    print("no coord-owned safe-to-merge cleanup"); sys.exit(1)
+if not re.search(r"(?i)archiv", text):
+    print("no archive wording in the cleanup gate"); sys.exit(1)
 PY
-  ok "G3[AC2]: no code work -> archive session + worktree stated"
+  ok "G3[AC2]: no code work -> hand-back only, never PR/branch; archiving is the coord's safe-to-merge cleanup"
 fi
 
 if want g4; then
   for f in "$BOARDS" "$BOARDS_GEN"; do
-    python3 - "$f" <<'PY' || fail "G4[AC3]: $f lacks the Q4 dep-card wording — creation stamp AND reconcile-time apply of 'Coord: Dep Mgr' + 'Pipeline: Dependencies' to pre-existing untracked dep cards (the reuse-before-create pass), AD-352-consistent, with the dep-card carve-out beside the no-labels Creation law"
+    python3 - "$f" <<'PY' || fail "G4[AC3]: $f lacks the Q4 dep-card wording — creation stamp AND reconcile-time apply of 'Coord: Dependency' + 'Pipeline: Dependencies' to pre-existing untracked dep cards (the reuse-before-create pass), AD-352-consistent, with the dep-card carve-out beside the no-labels Creation law"
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 errs = []
-if "Coord: Dep Mgr" not in text:
-    errs.append("no 'Coord: Dep Mgr' tracking value")
+if "Coord: Dependency" not in text:
+    errs.append("no 'Coord: Dependency' tracking value")
 if "Pipeline: Dependencies" not in text:
     errs.append("no 'Pipeline: Dependencies' label value")
 if not re.search(r"(?i)pre-?existing|untracked", text):
@@ -133,11 +137,13 @@ m = re.search(r"(?i)no labels[^.]*\(?[Cc]reation law", text)
 if not m:
     print("the no-labels Creation law sentence is gone (the carve-out has no anchor)"); sys.exit(1)
 win = text[max(0, m.start() - 800):m.end() + 800]
-if not re.search(r"(?i)Coord: Dep Mgr|Pipeline: Dependencies", win):
+if not re.search(r"(?i)Coord: Dependency|Pipeline: Dependencies", win):
     print("the dep-card carve-out does not sit beside the Creation law"); sys.exit(1)
 recon = open(".rulesync/subagents/agent-card-reconcile.md", encoding="utf-8").read()
-if not re.search(r"(?i)Coord: Dep Mgr|Pipeline: Dependencies", recon):
-    print("agent-card-reconcile's body does not cite the dep-card tracking values"); sys.exit(1)
+# The tracking values are single-authored in boards-reconcile (checked above);
+# the reconciler body cites the Dependency mode it spawns for dep cards.
+if not re.search(r"(?i)`Coord` dropdown[^.]{0,120}Dependency|Dependency[^.]{0,120}`Coord`", recon):
+    print("agent-card-reconcile's body does not cite the Dependency Coord mode"); sys.exit(1)
 PY
   ok "G4[AC3]: creation stamp + reconcile-time apply (Q4) in boards src+mirror, carve-out beside the Creation law, reconciler cites"
 fi

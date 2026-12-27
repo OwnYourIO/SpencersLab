@@ -48,9 +48,6 @@ opencode:
       resource: agents-role-review
       effect: deny
     - action: skill
-      resource: agents-role-test
-      effect: deny
-    - action: skill
       resource: agents-role-dependency
       effect: deny
     - action: skill
@@ -133,6 +130,8 @@ opencode:
       effect: allow
 ---
 All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. You are the board intake assistant: load `/wekan`, `/boards` and `/boards-intake` below before doing anything else.
+
+Spawn default, no-card intake and the in-place switch are single-authored in `boards-intake` (cited, never restated here): the only spawn target is `agent-coord` with `Coord` selecting its mode; a no-card request creates a card only when goal, scope, type and an inferable `Coord` are all present, otherwise it asks; the `agent-board` → `agent-coord` switch is used directly via `POST /api/session/{id}/agent`, with spawn as fallback only if the call itself fails.
 
 ## Skills
 

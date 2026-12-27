@@ -1,15 +1,16 @@
 ---
 description: >-
-  Coordinator (variant): the merged flexible coordinator — the plain /pipeline
-  family surface and the board-driven commit-only posture both ride it; runs an
-  approved plan chunk by chunk via plan/research/dev/review subagents; writes
-  only STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md; on -pr launches
-  pushes the ticket branch for remote build/test per agents-push-pr — the
-  draft-PR unit and ready-PR integration testing tiers are that skill's assumed
-  flow
+  The single coordinator: pulls work cards from the WeKan AI-Dev board or runs a
+  plain /pipeline request and runs the approved plan chunk by chunk via
+  plan/research/dev/review subagents; the Coord mode (PR / Commit-only /
+  Dependency) is read at intake and owns the push/commit law for the run
+  (agents-role-coord Coord-mode section); writes only STATE.json, DECISIONS.md,
+  FRICTION.md and QUESTIONS.md; on PR runs pushes the ticket branch for remote
+  build/test per agents-push-pr — the draft-PR unit and ready-PR integration
+  testing tiers are that skill's assumed flow
 mode: primary
-name: agent-variant-coord
-color: '#06b6d4'
+name: agent-coord
+color: '#22c55e'
 permissions:
   - action: '*'
     resource: '*'
@@ -31,9 +32,6 @@ permissions:
     effect: deny
   - action: skill
     resource: agents-role-research
-    effect: deny
-  - action: skill
-    resource: agents-role-test
     effect: deny
   - action: skill
     resource: agents-role-dev
@@ -402,9 +400,6 @@ permissions:
     resource: agent-plan
     effect: allow
   - action: subagent
-    resource: agent-test
-    effect: allow
-  - action: subagent
     resource: agent-dev
     effect: allow
   - action: subagent
@@ -421,9 +416,6 @@ permissions:
     effect: allow
   - action: subagent
     resource: agent-deploy
-    effect: allow
-  - action: subagent
-    resource: agent-dep-mgr
     effect: allow
   - action: execute
     resource: '*'
@@ -492,8 +484,8 @@ All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loade
 
 ## Compaction & fresh-start
 
-Compaction in this repo is a shaped event, not a generic loss: the repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. When your context thins or a compaction fails, you re-ground IN THIS session at the next step boundary: make the plan-folder state current first, then run the resume convention for a fresh start — your registration stays with the run: no successor spawn, no handoff release, no end.
+Compaction in this repo is a shaped event, not a generic loss: the repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. When your context thins or a compaction fails, you re-ground IN THIS session at the next step boundary: make the card's plan-folder state current first, then run the resume convention for a fresh start — your card and its registration stay put: no successor spawn, no handoff release, no end.
 
-A fresh start is the resume convention: re-read the ticket folder in the pipeline read order, load your MUST-load skills, and continue on the checked stages. Children launched by you follow the same law from their side: an out-of-context subagent reports its failure in-band and is relaunched FRESH on the full launch brief — files are the bus; a follow-up to a dead context is never the answer.
+A fresh start is the resume convention: re-read the ticket folder in the pipeline read order, load your MUST-load skills, and continue on the card's checked stages. Out-of-context children report in-band and are relaunched FRESH on the full brief — files are the bus.
 
-The mechanics are single-authored: the boards skill's Context handoff (compaction) section owns the protocol and your role skill owns the step loop — load them, never re-derive from this paragraph.
+The mechanics are single-authored: the boards skill's Context handoff (compaction) section owns the protocol — load it, never re-derive from this paragraph.

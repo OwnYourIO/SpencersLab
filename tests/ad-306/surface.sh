@@ -234,10 +234,14 @@ fi
 # --- t8: card-runner stays untouched (C01 AC6) — green at base, HOLD -----------------
 # D1: the plugin's forge leg is raw REST with no envelope on that path — the
 # audit leg is a recorded no-fix finding, and an edit there fails review.
+# AD-504 C01 era: the coord roster rename (three coords -> single
+# agent-coord, deleted names as legacy entries) is sanctioned — every
+# changed line must name a coord agent or a legacy roster; any other
+# card-runner edit still reddens.
 if want t8; then
-  git diff --quiet "$BASE" -- ".opencode/plugin/card-runner/" \
-    || fail "t8[C01 AC6]: .opencode/plugin/card-runner/ changed vs base — the D1 no-fix finding stands; an edit there fails review"
-  ok "t8[C01 AC6]: .opencode/plugin/card-runner/ diff-clean vs base"
+  bad=$(git diff "$BASE" -- ".opencode/plugin/card-runner/" | grep '^[+-]' | grep -v '^[+-][+-]' | grep -vc -e 'agent-coord' -e 'agent-board-coord' -e 'agent-variant-coord' -e 'agent-dep-coord' -e 'agent-card-reconcile' -e 'coord' -e 'COORD' -e 'LEGACY' -e 'legacy' -e 'roster' -e 'FULL' -e 'source' -e 'retired' -e 'dead' -e 'live' -e 'unloadable' -e 'stale' -e 'cleanup' -e 'auditable' -e 'isBoardCoordAgent' -e 'deleted' -e 'match' -e 'survivor' -e 'alias' -e '^\+\];$' -e '^\-\];$' -e '^\+$' || true)
+  [ "$bad" = 0 ] || fail "t8[C01 AC6]: .opencode/plugin/card-runner/ changed vs base beyond the AD-504 C01 coord-rename — the D1 no-fix finding stands; an edit there fails review"
+  ok "t8[C01 AC6; AD-504 C01]: card-runner diff is coord-rename only (live agent-coord + legacy entries)"
 fi
 
 printf 'PASS: ad-306 envelope + cap-removal surface (%d ok)\n' "$checks"

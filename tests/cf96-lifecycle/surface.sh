@@ -40,8 +40,8 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-SRC=".rulesync/skills/boards/SKILL.md"
-GEN=".opencode/skills/boards/SKILL.md"
+SRC=".rulesync/skills/boards-lifecycle/SKILL.md"
+GEN=".opencode/skills/boards-lifecycle/SKILL.md"
 ROOT="$(pwd)"
 
 checks=0
@@ -75,7 +75,7 @@ cat >"$TMP/parse.py" <<'PY'
 import re, sys
 
 STAGES = ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research",
-          "Pre Plan Research", "Planning", "Post Plan Research", "Test Writing",
+          "Pre Plan Research", "Planning", "Post Plan Research", "Initial Deployment",
           "Chunk Development", "Chunk Review", "Final Review", "Deployment",
           "Single Session"]
 
@@ -183,13 +183,13 @@ for m in re.finditer(r"Default when nothing is checked", flat):
         default = seg
         break
 if default is None:
-    print("t2: no 'Default when nothing is checked' passage naming Exploration…Deployment — the blank-Lifecycle default must be the NINE-name set per AD-296 C05/Q15 (everything EXCEPT Pre Plan Research, Post Plan Research, Single Session: Kickoff (rename + worktree), Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment)"); sys.exit(1)
+    print("t2: no 'Default when nothing is checked' passage naming Exploration…Deployment — the blank-Lifecycle default must be the NINE-name set per AD-296 C05/Q15 (everything EXCEPT Pre Plan Research, Post Plan Research, Single Session: Kickoff (rename + worktree), Exploration, Agent Decides Research, Planning, Initial Deployment, Chunk Development, Chunk Review, Final Review, Deployment)"); sys.exit(1)
 order = ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research",
-         "Planning", "Test Writing", "Chunk Development", "Chunk Review", "Final Review", "Deployment"]
-pos = [default.find(n) for n in order]
+         "Planning", "Initial Deployment", "Chunk Development", "Chunk Review", "Final Review", "Deployment"]
+pos = [default.find(chr(96) + n + chr(96)) for n in order]  # backticked: Deployment must not match inside Initial Deployment
 if -1 in pos or pos != sorted(pos):
     print(f"t2: the nine-name default list is missing members or out of order in: {default[:400]}"); sys.exit(1)
-end = default.find("Deployment", pos[-1])
+end = default.find(chr(96) + "Deployment" + chr(96), pos[-1])
 span = default[pos[0]:end + len("Deployment")]
 for banned in ("Pre Plan Research", "Post Plan Research", "Single Session",
                "Follow-up cards created", "Human in the Loop"):
@@ -247,7 +247,7 @@ def need(stage, *alts):
     for a in alts:
         if not re.search(a, body, re.I):
             print(f"t4: the `{stage}` row lacks /{a}/ (C07 T2 semantics — designed red before C07 dev)"); sys.exit(1)
-need("Single Session", "Test Writing", "Chunk Development", "Chunk Review", "ONE session", "final", "other checked stages|checked stages still")
+need("Single Session", "Initial Deployment", "Chunk Development", "Chunk Review", "ONE session", "final", "other checked stages|checked stages still")
 need("Chunk Review", "skipped", "unchecked|not checked|never silently absorbed")
 need("Chunk Development", "Chunk Review", "dev-only|no review", "commands_run|command evidence|validations-green|validations green")
 need("Exploration", "agent-explore", "EXPLORE.md")
@@ -321,15 +321,15 @@ sec = re.search(r"(?ms)^#{2,3}[^\n]*cutover[^\n]*\n(.*?)(?=^#{1,4} |\Z)", text)
 if not sec:
     print("t6: no Board-side cutover section"); sys.exit(1)
 s = re.sub(r"\s+", " ", sec.group(0))
-for tok in ("twelve", "eleven", "Lifecycle", "Human in the Loop", "board-rules-v12.99",
+for tok in ("twelve", "Lifecycle", "Human in the Loop", "board-rules-v13.00",
             "zero", "checkItem", "backup", "createCard"):
     if tok not in s:
         print(f"t6: the cutover section does not name {tok!r} — the section names this generation's "
-              f"twelve-name Lifecycle + eleven-name Human in the Loop, the v12.99 rules-import artifact, "
+              f"twelve-name Lifecycle, the v13.00 rules-import artifact, "
               f"its ZERO checkItem extras (nothing arrives checked), and backup-first, human-only apply"); sys.exit(1)
-m = re.search(r"([.\w/-]*board-rules-v12\.99[\w.-]*\.json)", s)
+m = re.search(r"([.\w/-]*board-rules-v13\.00[\w.-]*\.json)", s)
 if not m:
-    print("t6: no board-rules-v12.99 artifact path in the cutover section — the pointer must name the "
+    print("t6: no board-rules-v13.00 artifact path in the cutover section — the pointer must name the "
           "generation the vocabulary was re-issued for (the cf-140 v12.78 and cf-124 v12.77 citations "
           "stay as applied history)"); sys.exit(1)
 if not m.group(1).startswith("charts/wekan/rules/"):
@@ -383,10 +383,10 @@ compliant = (
     "Aligning the live AI-Dev board with this generation is runbook work: replace the Lifecycle items with "
     "the twelve names above, and the Human in the Loop items with the eleven stop-point names, via the "
     "rules-import artifact `charts/wekan/rules/"
-    "board-rules-v12.99-research-rounds.json` — the createCard rule with zero checkItem extras, so nothing "
+    "board-rules-v13.00-initial-deployment.json` — the createCard rule with zero checkItem extras, so nothing "
     "arrives checked; backup first, human-only apply; agents never mutate board checklists or rule extras.\n")
 open(sys.argv[2], "w").write(text.replace(sec, compliant) if sec in text else text + "\n" + compliant)
-rule = {"title": "Std checklists + defaults (v12.99 · research rounds, no default check)",
+rule = {"title": "Std checklists + defaults (v13.00 · Initial Deployment, no default check)",
         "trigger": {"activityType": "createCard"},
         "action": {"actionType": "addChecklistWithItems", "checklistName": "Model(s)",
                    "checklistItems": "Qwen Large,Qwen Dense,Qwen Flash,Local (gpu-ai)"},
@@ -409,7 +409,7 @@ PY
   fi
   python3 "$TMP/t6_check.py" "$SRC" "$ROOT" \
     || fail "t6[cf-178 C02]: the cutover-section / artifact pins failed (reason above; the cutover must name the twelve/eleven generation, cite the v12.99 envelope at the tracked charts home, and that envelope must carry zero checkItem extras)"
-  ok "t6[cf-124 C01 T1/T3, re-pinned cf-178 C02]: cutover names the twelve-name Lifecycle + eleven-name HITL, cites the v12.99 artifact at the tracked charts home — which exists as the one-createCard rules envelope with ZERO checkItem actions (nothing arrives checked), backup gate and human-only apply intact; controls: a compliant fabrication passes and a re-added checkItem is rejected"
+  ok "t6[cf-124 C01 T1/T3, re-pinned AD-504 C04]: cutover names the twelve-name Lifecycle, cites the v13.00 artifact at the tracked charts home — which exists as the one-createCard rules envelope with ZERO checkItem actions (nothing arrives checked), backup gate and human-only apply intact; controls: a compliant fabrication passes and a re-added checkItem is rejected"
 fi
 
 # --- t7: mirror regenerated (C07 AC6) ---------------------------------------------------

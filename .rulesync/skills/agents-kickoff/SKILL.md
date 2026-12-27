@@ -22,7 +22,7 @@ Run this before resolving or creating a feature folder for a NEW ticket; skip al
 
    Derive the routing with the alias tables defined in the `agents-models` skill (Routes + class lanes — never restate or duplicate its ids here):
    - Exactly one model option checked → that model for BOTH tiers (planning and the other agents).
-   - Several model options checked → the LARGEST checked model is the planning tier (`agent-plan`, `agent-research`, and the final whole-plan review); the SMALLEST checked model is the code tier (`agent-test`, `agent-dev`, chunk `agent-review`). Options in between are unused.
+   - Several model options checked → the LARGEST checked model is the planning tier (`agent-plan`, `agent-research`, and the final whole-plan review); the SMALLEST checked model is the code tier (`agent-dev`, chunk `agent-review`). Options in between are unused.
    - `Local` checked → provider `gpu-ai`, resolved through the `agents-models` Kickoff picker mapping rules (never restated here; the aliases retired 2026-12-13, D-P34): Dense+Local → the q27 lane on explicit raw-trio request only, unless another quant is explicitly requested (owner ruling 2026-11-22, D20); Flash+Local → the combination rule's served fleet-default long-context lane (there is no plain-flash local route); Large+Local keeps its assumed-q6 row. `Local` unchecked → the checked models run on `openrouter` (the explicit hosted choice).
    - Only `Local (gpu-ai)` checked, no model, or no option checked at all → **inherit — pass no `model`** for every role (D35c: the provider config's priority floor is the resolver; the hardcoded default id is retired prose).
 

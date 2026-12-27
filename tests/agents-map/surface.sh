@@ -127,15 +127,23 @@ for path in sys.argv[1:3]:
         if len(row) < 5 or any(not c for c in row[:5]):
             print(f"{path}: MAP row has <5 non-empty cells: {row}"); sys.exit(1)
     blob = " ".join(" ".join(r) for r in rows).lower()
-    for needle in ("agent-board-coord", "agent-variant-coord", "agent-dep-coord",
-                   "agents-role-plan", "agents-role-test", "agents-role-dev",
+    for needle in ("agent-coord",
+                   "agents-role-plan", "agents-role-dev",
                    "agents-role-review", "agents-role-deploy", "agents-role-research",
                    "agents-role-explore", "agents-role-fuser", "agents-role-dependency",
                    "agent-board", "agent-card-reconcile", "boards", "opencode-global"):
         if needle not in blob:
             print(f"{path}: MAP never mentions {needle}"); sys.exit(1)
+    # AD-504 C01: exactly one coord row — the three former coord names are
+    # retired and must not appear as MAP rows.
+    coord_rows = [r for r in rows if r and r[0].strip().strip("`") == "agent-coord"]
+    if len(coord_rows) != 1:
+        print(f"{path}: want exactly one agent-coord MAP row, found {len(coord_rows)}"); sys.exit(1)
+    for retired in ("agent-board-coord", "agent-variant-coord", "agent-dep-coord"):
+        if retired in blob:
+            print(f"{path}: MAP still mentions retired coord name {retired}"); sys.exit(1)
 PY
-  ok "t1[D01 AC1]: ## Discovery MAP (5 columns) in source+mirror, ## Load order gone, rows for every role + board-runs + opencode-global"
+  ok "t1[D01 AC1, re-pinned AD-504 C04]: ## Discovery MAP (5 columns) in source+mirror, ## Load order gone, rows for every role + board-runs + opencode-global; agent-test row gone with the agent"
 fi
 
 # --- t2: every MAP load ID resolves, name == directory, hidden flags ---------
@@ -152,7 +160,7 @@ for row in rows:
             ids.add(tok)
 core = {"agents", "agents-kickoff", "agents-models", "agents-model-map",
         "agents-gates", "agents-push-pr"} | {f"agents-role-{r}" for r in
-        ("coord", "plan", "test", "dev", "review", "deploy", "research",
+        ("coord", "plan", "dev", "review", "deploy", "research",
          "explore", "fuser", "dependency")}
 missing = sorted(core - ids)
 if missing:
@@ -182,18 +190,14 @@ text = open(sys.argv[1], encoding="utf-8").read()
 _, rows = parse_map(text)
 # (agent file, role skill or None, family filter)
 AGENTS = [
-    ("agent-board-coord", "agents-role-coord"),
-    ("agent-variant-coord", "agents-role-coord"),
-    ("agent-dep-coord", "agents-role-coord"),
+    ("agent-coord", "agents-role-coord"),
     ("agent-plan", "agents-role-plan"),
-    ("agent-test", "agents-role-test"),
     ("agent-dev", "agents-role-dev"),
     ("agent-review", "agents-role-review"),
     ("agent-deploy", "agents-role-deploy"),
     ("agent-research", "agents-role-research"),
     ("agent-explore", "agents-role-explore"),
     ("agent-fuser", "agents-role-fuser"),
-    ("agent-dep-mgr", "agents-role-dependency"),
     ("agent-board", None),
     ("agent-card-reconcile", "agents-model-map"),
 ]
@@ -222,6 +226,14 @@ for agent, role_skill in AGENTS:
             print(f"{path}: body loads no /agents parent and its MAP row gives no carve-out reason"); sys.exit(1)
     if role_skill and role_skill not in fam:
         print(f"{path}: body does not load its own {role_skill}"); sys.exit(1)
+PY
+  python3 - <<'PY' || fail "t3[AD-504 C03]: agent-dep-mgr is not deleted or agent-review does not carry the review-dependency duty"
+import os, sys
+if os.path.exists(".rulesync/subagents/agent-dep-mgr.md") or os.path.exists(".opencode/agents/agent-dep-mgr.md"):
+    print("agent-dep-mgr source or mirror still present"); sys.exit(1)
+body = open(".rulesync/subagents/agent-review.md").read()
+if "review-dependency" not in body or "/agents-role-dependency" not in body:
+    print("agent-review body lacks the review-dependency duty or its dependency load"); sys.exit(1)
 PY
   ok "t3[D01 AC3]: every agent body's agents-family ## Skills set equals its MAP row (template wildcards allowed); board/reconcile carve-outs explained in the row"
 fi

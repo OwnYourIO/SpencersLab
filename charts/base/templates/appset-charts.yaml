@@ -21,6 +21,9 @@ spec:
                   {{- if hasKey $chartConfig "version" }}
                   version: {{ $chartConfig.version }}
                   {{- end }}
+                  {{- if hasKey $chartConfig "revision" }}
+                  revision: {{ $chartConfig.revision }}
+                  {{- end }}
                   {{- if hasKey $chartConfig "repository" }}
                   repository: {{ $chartConfig.repository }}
                   {{- end }}
@@ -52,7 +55,7 @@ spec:
     spec:
       sources:
         - repoURL: '{{ `{{ index .metadata.annotations "services.repo" }}` }}'
-          targetRevision: main
+          targetRevision: "{{ `{{ dig "revision" "main" . }}` }}"
           ref: services
         # TODO: This should include logic for if the chart is external.
         #{{ `{{- if not (hasKey . "version") }}` }}
@@ -62,7 +65,7 @@ spec:
         #  path: '{{ `{{ index .metadata.annotations "chart.repo.path" }}` }}/{{ `{{ .appName }}` }}'
         #{{ `{{- end }}` }}
         - repoURL: '{{ `{{ if hasKey . "repository" }}{{ .repository }}{{ else }}{{ index .metadata.annotations "services.repo" }}{{ end }}` }}'
-          targetRevision: "{{ `{{ dig "version" "main" . }}` }}"
+          targetRevision: "{{ `{{- if hasKey . "version" }}{{ dig "version" "main" . }}{{ else }}{{ dig "revision" "main" . }}{{ end }}` }}"
           {{ `{{- if hasKey . "version" }}` }}
           chart: "{{ `{{ if hasKey . "chart" }}{{ .chart }}{{ else }}{{ .appName }}{{ end }}` }}"
           {{ `{{- else }}` }}

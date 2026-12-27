@@ -33,8 +33,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 SKILL=".rulesync/skills/agents-role-dependency/SKILL.md"
 SKILL_GEN=".opencode/skills/agents-role-dependency/SKILL.md"
-ADM=".rulesync/subagents/agent-dep-mgr.md"
-ADM_GEN=".opencode/agents/agent-dep-mgr.md"
+ADM=".rulesync/subagents/agent-review.md"
+ADM_GEN=".opencode/agents/agent-review.md"
 BASE="$(git merge-base main HEAD)"
 
 checks=0
@@ -92,35 +92,27 @@ PY
   ok "G2[AC4]: duty cites AD-296 C12 + AD-297"
 fi
 
-# --- G3: permission block byte-identical to base except comments (AC3) -------------
+# --- G3: agent-review permission posture for the ready-flip (AC3) ------------
+# AD-504 C03: the flip rides agent-review's explicit global-forgejo* row —
+# no curl row, no git add/commit/push rows, read-only git only.
 if want g3; then
-  python3 - "$ADM" "$BASE" <<'PY' || \
-    fail "G3[AC3]: agent-dep-mgr's permission block changed beyond comments — C02 adds no rows; the ready-flip rides the existing curl + git-credential-fill rows"
-import re, subprocess, sys, yaml
-def perms(text):
-    m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-    fm = yaml.safe_load(m.group(1)) or {}
-    return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
-cur = perms(open(sys.argv[1]).read())
-base_text = subprocess.run(['git', 'show', f'{sys.argv[2]}:{sys.argv[1]}'],
-                           capture_output=True, text=True, check=True).stdout
-base = perms(base_text)
-# AD-478 C04 era-exemption: the role-skill firewall rows are renamed
-# (pipeline-role-* -> agents-role-*, plus the new agents-role-explore row)
-# — filter those rows from both sides so the freeze grades every other row.
-def _fw(rs):
-    return [r for r in rs if not (r.get('action') == 'skill' and ('pipeline-role-' in str(r.get('resource', '')) or 'agents-role-' in str(r.get('resource', ''))))]
-cur, base = _fw(cur), _fw(base)
-if cur != base:
-    added = [r for r in cur if r not in base]
-    removed = [r for r in base if r not in cur]
-    if added:
-        print(f'permission rows added: {added}', file=sys.stderr)
-    if removed:
-        print(f'permission rows removed: {removed}', file=sys.stderr)
-    sys.exit(1)
+  for f in "$ADM" "$ADM_GEN"; do
+    python3 - "$f" <<'PY' || \
+      fail "G3[AC3]: $f does not carry the review-dependency permission posture — explicit global-forgejo*, no curl row, no git add/commit/push rows"
+import re, sys, yaml
+m = re.match(r"^---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S)
+fm = yaml.safe_load(m.group(1)) or {}
+perms = ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
+if [r for r in perms if r.get("action") == "global-forgejo*" and r.get("resource") == "*" and r.get("effect") == "allow"] != [{"action": "global-forgejo*", "resource": "*", "effect": "allow"}]:
+    print("want exactly one explicit global-forgejo* allow row"); sys.exit(1)
+if any(r.get("action") == "shell" and str(r.get("resource", "")).startswith("curl") for r in perms):
+    print("curl row present — the flip rides global-forgejo*, not curl"); sys.exit(1)
+git_allows = {str(r.get("resource")) for r in perms if r.get("action") == "shell" and str(r.get("resource", "")).startswith("git ") and r.get("effect") == "allow"}
+if not git_allows <= {"git status *", "git log *", "git diff *", "git show *"}:
+    print(f"git allows are not read-only: {git_allows}"); sys.exit(1)
 PY
-  ok "G3[AC3]: permission block equal to branch-base modulo comments — zero new rows"
+  done
+  ok "G3[AC3]: ready-flip rides agent-review's global-forgejo* row — no curl row, no git write rows"
 fi
 
 # --- G4: rulesync currency (AC1) -------------------------------------------------------
@@ -134,18 +126,20 @@ fi
 if want g5; then
   for f in "$ADM" "$ADM_GEN"; do
     python3 - "$f" <<'PY' || \
-      fail "G5[AC2]: $f does not carry the ready-flip duty in its frontmatter description (the one-sentence duty the C02 task adds; the mirror regenerates with it)"
+      fail "G5[AC2]: $f does not carry the ready-flip duty in its frontmatter description"
 import re, sys
 text = open(sys.argv[1]).read()
 m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
 assert m, f"{sys.argv[1]}: no frontmatter"
 desc = m.group(1)
-if 'WIP' not in desc:
-    print(f'{sys.argv[1]}: no WIP ready-flip duty in the frontmatter description', file=sys.stderr)
+if 'WIP' not in desc or 'review-dependency' not in desc:
+    print(f'{sys.argv[1]}: no WIP ready-flip / review-dependency duty in the frontmatter description', file=sys.stderr)
     sys.exit(1)
 PY
   done
-  ok "G5[AC2]: duty wording present in agent source + generated mirror"
+  grep -q 'review-dependency' .rulesync/skills/agents-role-review/SKILL.md \
+    || fail "G5[AC2]: agents-role-review names no review-dependency duty"
+  ok "G5[AC2]: duty wording present in agent-review source + mirror and in agents-role-review"
 fi
 
 printf 'PASS: ad-297-ready-switch checks (%d ok)\n' "$checks"

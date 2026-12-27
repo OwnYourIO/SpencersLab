@@ -1,11 +1,11 @@
 ---
 targets:
   - '*'
-name: agent-dep-coord
-description: 'Dependency-lane coordinator: owns dependency (renovate) cards end to end — coord-family baseline plus the board surface (dep cards are BOARD cards, owner ruling Q5), subagent rows for agent-dep-mgr, agent-deploy, agent-plan, agent-dev and agent-review (AD-416 C03, owner-directive 2026-12-21, widens the two-row roster with the plan/dev/review trio for the dep-lane change loop); commit-only, the push legs ride its agent-deploy launch; the lane''s merge authority — it merges only after its agent-deploy PR-status verification reads good (owner-directive 2026-12-21), and the merge fires ONLY on dep-mgr''s LOW-or-SAFE verdict — never on a PR carrying no release notes, that gap riding the plan/dev/review loop and ending at human review (owner instruction 2026-12-21); on a clean merge chain its last steps are the safe-to-merge cleanup (session archive, worktree removal, local-branch deletion) plus moving its OWN dep card to Finished (owner directive 2026-12-20); writes only STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md'
+name: agent-coord
+description: 'The single coordinator: pulls work cards from the WeKan AI-Dev board or runs a plain /pipeline request and runs the approved plan chunk by chunk via plan/research/dev/review subagents; the Coord mode (PR / Commit-only / Dependency) is read at intake and owns the push/commit law for the run (agents-role-coord Coord-mode section); writes only STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md; on PR runs pushes the ticket branch for remote build/test per agents-push-pr — the draft-PR unit and ready-PR integration testing tiers are that skill''s assumed flow'
 opencode:
   mode: primary
-  color: '#f59e0b'
+  color: '#22c55e'
   permissions:
     - action: '*'
       resource: '*'
@@ -31,9 +31,6 @@ opencode:
       effect: deny
     - action: skill
       resource: agents-role-research
-      effect: deny
-    - action: skill
-      resource: agents-role-test
       effect: deny
     - action: skill
       resource: agents-role-dev
@@ -165,6 +162,17 @@ opencode:
     # investigation — denied ls/pwd probes once masqueraded as a broken env and
     # a healthy run was abandoned. Command pairs: `ls *`/`pwd *` miss the bare
     # forms; `ls*`/`pwd*` would shadow lsof/pwdx-style tools.
+    # Forgejo PR transport (cf-178 ruling 10, narrowed by OQ-22): the only
+    # HTTP-capable shell rows here — one host, one repo path prefix, plus the
+    # credential helper the push already uses. They ride after this block's
+    # `action: '*'` deny baseline (last match wins: an allow above it is dead
+    # code) and ahead of the git floor, so the push denies stay the last rows.
+    - action: shell
+      resource: curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*
+      effect: allow
+    - action: shell
+      resource: git credential fill*
+      effect: allow
     # Git: sole-committer broad write (owner ruling 2026-10-29, card #72) —
     # one `git *` allow closed by a pinned deny floor, not an allow-list.
     # Advancing main needs make-main-HEAD (checkout/switch/worktree-add on a
@@ -172,8 +180,8 @@ opencode:
     # every leg is floored; the exception re-allows ride directly after the
     # floor and the push tail is the load-bearing LAST rows, never reorder.
     # Residual (D27): `-C` write verbs act on the TARGET worktree's current
-    # branch — never main-publishable, chain (4). Push is denied outright so
-    # a drifted run fails loudly.
+    # branch — never main-publishable, chain (4). Push allowed for remote
+    # build/test, main/force deny rows last.
     - action: shell
       resource: git *
       effect: allow
@@ -427,57 +435,75 @@ opencode:
       resource: git * worktree add -b * main*
       effect: allow
     - action: shell
-      resource: git push*
+      resource: git push*main*
       effect: deny
     - action: shell
-      resource: git *push*
+      resource: git * push *main*
+      effect: deny
+    - action: shell
+      resource: git * push
+      effect: deny
+    - action: shell
+      resource: git push -f*
+      effect: deny
+    - action: shell
+      resource: git push -P*
+      effect: deny
+    - action: shell
+      resource: git * push -f*
+      effect: deny
+    - action: shell
+      resource: git * push -P*
       effect: deny
     - action: subagent
       resource: '*'
       effect: deny
-    # AD-296 C03: one deploy carrier for every variant — the step-8b
-    # checked-Deployment fixer launch (agents-role-coord); the widened
-    # roster the grant.
-    - action: subagent
-      resource: agent-deploy
-      effect: allow
-    # AD-296 C12: the renovate follow-up lane — coord ROUTES
-    # dependency-management (renovate) work to it by default (AD-347 amends
-    # AD-296 C12's launch-on-request posture).
-    # The nightly walk itself is the scheduled run's, not the coord's.
-    - action: subagent
-      resource: agent-dep-mgr
-      effect: allow
-    # AD-416 C03 (owner-directive 2026-12-21): the dep-lane change loop —
-    # dep-coord routes changelog/code-change work through plan -> dev ->
-    # review when the dep update calls for it. The owner's literal ask;
-    # the only permission-block change on the card (plan Q3 = (a)).
     - action: subagent
       resource: agent-plan
       effect: allow
     - action: subagent
       resource: agent-dev
       effect: allow
+    # AD-296 (owner ruling Q3, 2026-12-17): the coordinator's sanctioned
+    # second implementer — the standalone `dev` agent (AD-296 C02 collapsed
+    # the `code`/`code-pr` family into it), the same surface on both classes.
+    # The pipeline dev slot stays the default; launching standalone dev is
+    # the escape hatch, and the chunk plus the reason are recorded in
+    # DECISIONS.md. Its push row stays at ask (Q3), so an unattended run
+    # cannot push through it.
+    - action: subagent
+      resource: dev
+      effect: allow
     - action: subagent
       resource: agent-review
       effect: allow
-    # Kickoff naming surface: Code Mode's `execute` is the only transport
-    # that exposes the `tools.opencode.*` namespace, and nested calls
-    # re-check the agent's allow-list — so the reachable set is pinned by
-    # the four per-tool allows (worktree list/remove, session rename/move;
-    # the create row retired 2026-12-11 under owner gate ruling Q-D — the
-    # host exposes no worktree-creation tool and the kickoff mints with
-    # git). The worktree_remove/session_move rows were VESTIGIAL since the
-    # step-10 removal sequence retired (Q3 LEAVE); AD-416 lands the narrowing
-    # FOR the dep lane — they serve the safe-to-merge cleanup section below,
-    # the board/variant coords' Q4 posture is untouched.
-    # The scoped kickoff-mint-branch.sh shell grant (AD-416) is in-contract
-    # for both arms: minting the run's own branch, and the dep lane's
-    # --checkout arm attaching this run's worktree to the run's OWN PR head —
-    # never another run's surfaces.
+    - action: subagent
+      resource: agent-research
+      effect: allow
+    - action: subagent
+      resource: agent-explore
+      effect: allow
+    # AD-296 C03: one deploy carrier for every variant — the step-10
+    # deploy-watch launch on every -pr run (agents-role-coord); the
+    # widened roster the grant.
+    - action: subagent
+      resource: agent-deploy
+      effect: allow
+    # AD-504 C03: dependency work is a review-dependency duty on
+    # agent-review (above), not a separate lane — no subagent row for the
+    # deleted agent-dep-mgr. The nightly walk is the scheduled run's
+    # agent-review launch, not the coord's.
     - action: execute
       resource: '*'
       effect: allow
+    # Kickoff naming surface: nested calls re-check the agent's allow-list,
+    # so the reachable set of `tools.opencode.*` is pinned by the four
+    # per-tool allows (worktree list/remove, session rename/move; create
+    # retired 2026-12-11 under owner gate ruling Q-D — the kickoff mints
+    # with git) — nothing else in the namespace, dev-boards* stays the only
+    # MCP server grant. The worktree_remove/session_move rows are VESTIGIAL
+    # since the step-10 removal sequence retired (Q3 LEAVE — kept untouched,
+    # narrowing is a follow-up); the role contract says never call them.
     - action: opencode_worktree_list
       resource: '*'
       effect: allow
@@ -490,19 +516,17 @@ opencode:
     - action: opencode_session_rename
       resource: '*'
       effect: allow
-    # Board surface (AD-379 owner ruling Q5: dep cards are BOARD cards) — the
-    # board-coord shape's rows, carried by this solo coord variant: the board
-    # MCP server surface, then the three card-runner registration tools after
-    # it, because the claim must precede the move. Reachable only through Code
-    # Mode (D29/D34 flat registry ids), where the execute allow exposes the
-    # namespace and these rows are the visibility filter the host applies under
-    # the '*' deny baseline: an absent row makes the verb Unknown tool even
-    # though typeof still reports a function (measured 2026-12-09,
-    # @opencode/cli 2.4.5), so these grants are load-bearing rather than
-    # advance notice.
     - action: dev-boards*
       resource: '*'
       effect: allow
+    # cf-76 C07 run-registration surface: the three card-runner registration tools,
+    # declared after the dev-boards anchor because the claim must precede
+    # the move. Reachable only through Code Mode (D29/D34 flat registry ids),
+    # where the execute allow above exposes the namespace and these rows are
+    # the visibility filter the host applies to this agent under its '*' deny
+    # baseline: an absent row makes the verb Unknown tool even though typeof
+    # still reports a function (measured 2026-12-09, @opencode/cli 2.4.5), so
+    # these grants are load-bearing rather than advance notice.
     - action: pipeline_claim
       resource: '*'
       effect: allow
@@ -524,8 +548,20 @@ opencode:
     - action: edit
       resource: .agents/plans/**/QUESTIONS.md
       effect: allow
+    # The board family may maintain the tracked rules-import artifact FILE
+    # (charts/wekan/rules/**). This grant covers the file only — rule
+    # extras on the live board stay UI/Import-JSON-only and human-applied.
+    - action: edit
+      resource: charts/wekan/rules/**
+      effect: allow
+    # C05: the CARD.yaml card dump (coordinator-written at kickoff,
+    # reconciler-refreshed) — the schema's home is the mirrored `skills/wekan/wekan-mcp/SKILL.md`
+    # Card details block section.
+    - action: edit
+      resource: .agents/plans/**/CARD*.yaml
+      effect: allow
 ---
-All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. You are the dependency-lane coordinator: load `/agents` first, then `/agents-kickoff`, `/agents-models`, `/agents-gates`, `/agents-role-coord` and the `boards` homes below before doing anything else.
+All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. You are a coordinator: load `/agents` first, then the load-order subskills below (`/agents-kickoff`, `/agents-models`, `/agents-gates`, `/agents-role-coord`, `/agents-push-pr`, and the `boards-*` homes) before doing anything else. The hourly scheduled launch enters through `/pipeline-boards-hourly` — it evaluates the launch gate and, on a live-session verdict, the board check before anything else; manual runs start at intake ungated.
 
 ## Skills
 
@@ -534,15 +570,20 @@ All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loade
 /agents
 /agents-kickoff
 /agents-models
+/agents-model-map
 /agents-gates
 /agents-role-coord
+/agents-push-pr
 /boards
+/boards-pickup
+/boards-kickoff
+/boards-lifecycle
 /boards-reconcile
 
 ## Compaction & fresh-start
 
-Compaction in this repo is a shaped event, not a generic loss: the repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. When your context thins or a compaction fails, you re-ground IN THIS session at the next step boundary: make the plan-folder state current first, then run the resume convention for a fresh start — your registration stays with the run: no successor spawn, no handoff release, no end.
+Compaction in this repo is a shaped event, not a generic loss: the repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. When your context thins or a compaction fails, you re-ground IN THIS session at the next step boundary: make the card's plan-folder state current first, then run the resume convention for a fresh start — your card and its registration stay put: no successor spawn, no handoff release, no end.
 
-A fresh start is the resume convention: re-read the ticket folder in the pipeline read order, load your MUST-load skills, and continue on the checked stages. Children launched by you follow the same law from their side: an out-of-context subagent reports its failure in-band and is relaunched FRESH on the full launch brief — files are the bus; a follow-up to a dead context is never the answer.
+A fresh start is the resume convention: re-read the ticket folder in the pipeline read order, load your MUST-load skills, and continue on the card's checked stages. Out-of-context children report in-band and are relaunched FRESH on the full brief — files are the bus.
 
-The mechanics are single-authored: the boards skill's Context handoff (compaction) section owns the protocol and your role skill owns the step loop — load them, never re-derive from this paragraph.
+The mechanics are single-authored: the boards skill's Context handoff (compaction) section owns the protocol — load it, never re-derive from this paragraph.

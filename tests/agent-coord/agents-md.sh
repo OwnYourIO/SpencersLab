@@ -7,7 +7,7 @@
 # gate asserts the merge preserves it verbatim while re-adding what the re-cut
 # dropped.
 #
-# RE-CREATED as a superset of `git show 09696ae57:tests/agent-board-coord/
+# RE-CREATED as a superset of `git show 09696ae57:tests/agent-coord/
 # agents-md.sh` (that script's four separate dev-* table rows are obsolete on
 # this base; the roster/permissions/regen-no-op/section-preservation contracts
 # carry over and gain the redesigned intake facts).
@@ -73,8 +73,8 @@
 # CHUNK_BASE=<ref> makes the scope and additive-only checks diff against that
 # commit (review passes the pre-chunk commit); REQUIRED, see the guard below.
 #
-# Usage: env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/agents-md.sh   # c1..c9
-#        env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/agents-md.sh c3 c5
+# Usage: env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-coord/agents-md.sh   # c1..c9
+#        env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-coord/agents-md.sh c3 c5
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -85,7 +85,7 @@ cd "$(git rev-parse --show-toplevel)"
 # was looked at (D76a; the same law coord-inwork i4 ships). Exit 2 is this suite's
 # harness-fault code, so a missing input is never reported as a code regression.
 if [ -z "${CHUNK_BASE:-}" ]; then
-  echo "harness: CHUNK_BASE is unset — refusing to report a verdict. c7's changed-path set and c8's AGENTS.md section walk both diff \$CHUNK_BASE..HEAD, and the HEAD default makes that diff empty for every committed file: c7 admits nothing and c8 skips its walk. Run it with a base, e.g.: env CHUNK_BASE=\$(git merge-base main HEAD) bash tests/agent-board-coord/agents-md.sh" >&2
+  echo "harness: CHUNK_BASE is unset — refusing to report a verdict. c7's changed-path set and c8's AGENTS.md section walk both diff \$CHUNK_BASE..HEAD, and the HEAD default makes that diff empty for every committed file: c7 admits nothing and c8 skips its walk. Run it with a base, e.g.: env CHUNK_BASE=\$(git merge-base main HEAD) bash tests/agent-coord/agents-md.sh" >&2
   exit 2
 fi
 BASE="$CHUNK_BASE"
@@ -227,24 +227,14 @@ fi
 # presence of agent-coord-local.md selects the C03-era arm.
 if want c2; then
   for f in AGENTS.md "$RULES_SRC"; do
-    grep -q 'board-coord' "$f" || fail "c2: $f never names board-coord (the roster entry is missing)"
-    grep -qF 'agent-{coord,plan,research,test,dev,review,fuser,board-coord}' "$f" \
-      && fail "c2[cf-58 C02]: $f still carries the pre-split roster row verbatim (red posture: fires today until C02 lands)"
-    grep -qF 'dev-pr' "$f" && grep -qF 'dev-local' "$f" \
-      || fail "c2[cf-58 C02]: $f never names the dev variants (red before C02 — the split is invisible in the roster)"
-    if [ -f .rulesync/subagents/agent-coord-local.md ]; then
-      for name in agent-coord-local agent-coord-pr agent-board-coord-local agent-board-coord-pr; do
-        grep -qF "$name" "$f" || fail "c2[cf-58 C03]: $f never names $name (C03's rewritten Agents bullet must name the coord variants + aliases)"
-      done
-      grep -qF '/pipeline-pr' "$f" || fail "c2[cf-58 C03]: $f lacks the /pipeline-pr launch guidance (C03's launch-sentence rewrite)"
-      grep -qF '/pipeline-boards-pr' "$f" || fail "c2[cf-58 C03]: $f lacks the /pipeline-boards-pr command name"
-    else
-      grep -qF 'agent-{board-coord,variant-coord,plan,explore,research,test,dev,deploy,dep-mgr,review,fuser,card-reconcile}' "$f" \
-        || fail "c2[AD-386 C04]: $f does not carry the pinned roster set agent-{board-coord,variant-coord,...} (the merged coord family)"
-    fi
+    grep -qF 'agent-{coord,plan,explore,research,dev,deploy,review,fuser,card-reconcile}' "$f" \
+      || fail "c2[AD-504 C05]: $f does not carry the pinned single-coord roster set agent-{coord,...} (agent-test and agent-dep-mgr deleted; one agent-coord)"
+    grep -qF 'agent-coord' "$f" || fail "c2: $f never names agent-coord (the roster entry is missing)"
+    grep -qF '/pipeline-pr' "$f" || fail "c2: $f lacks the /pipeline-pr launch guidance"
+    grep -qF '/pipeline-boards-pr' "$f" || fail "c2: $f lacks the /pipeline-boards-pr command name"
     grep -qF '/pipeline-boards' "$f" || fail "c2: $f never mentions /pipeline-boards"
   done
-  ok "c2: roster era-correct (C02 literal or C03 variant names), pre-split row retired, board-coord + /pipeline-boards (+ /pipeline-pr post-C03) in AGENTS.md and the rules source"
+  ok "c2: single-coord roster set (agent-coord, no agent-test/agent-dep-mgr) + /pipeline-boards + /pipeline-pr + /pipeline-boards-pr in AGENTS.md and the rules source"
 fi
 
 # --- c3: the redesigned intake facts in the new board-coord text (C04 AC1) -----
@@ -309,38 +299,25 @@ fi
 
 # --- c5: permissions matrix board-coord row (C04 AC2, D21) ---------------------
 if want c5; then
-  # Q-A (2026-12-11) renamed the matrix rows to the variant names and dropped
-  # the alias rows. .opencode/skills/** is rulesync-owned and regenerates only
-  # at C06, so until then the mirror still carries the legacy `coord` and
-  # `board-coord` rows and its board-coord-local cell keeps the old "same as
-  # board-coord" wording. A pin miss on THAT mirror is the lag — proven by the
-  # legacy rows being present, not assumed — and it is not a pass: the
-  # source-vs-mirror byte-identity duty (agent-perms A5, standalone-agents S8)
-  # stays strict, so a forgotten regenerate cannot hide behind this tolerance.
-  perm_mirror_lag() {
-    [ "$1" = "$PERM_GEN" ] || return 1
-    grep -qE '^[|][[:space:]]*(coord|board-coord)[[:space:]]*[|]' "$1"
-  }
-  # AD-386 C04 re-pin: the rows are the two survivors' names.
+  # AD-504 C01 re-pin: exactly one coord row — agent-coord. The source-vs-
+  # mirror byte-identity duty (agent-perms A5) stays strict, so the row must
+  # be present in both trees.
   for f in "$PERM_SRC" "$PERM_GEN"; do
-    row=$(grep -E '^\|[[:space:]]*agent-board-coord[[:space:]]*\|' "$f" || true)
-    if [ -z "$row" ]; then
-      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "c5[lag]: $f has no agent-board-coord row — pre-regenerate mirror" >&2; continue; fi
-      fail "c5: $f has no agent-board-coord row in the role matrix (AD-386 C04 renamed the rows to the survivor names)"
-    fi
-    if ! echo "$row" | grep -qF 'dev-boards'; then
-      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "c5[lag]: $f's agent-board-coord cell still holds the pre-merge reference wording (no dev-boards grant in the cell) — rulesync regenerates it" >&2; continue; fi
-      fail "c5: $f agent-board-coord row does not carry the NARROW dev-boards* spelling (D21 — server-name spelling, re-pinned 2026-10-27 by 2026-10-bug-board-coord-dev-boards-allow)"
-    fi
+    row=$(grep -E '^\|[[:space:]]*agent-coord[[:space:]]*\|' "$f" || true)
+    [ -n "$row" ] || fail "c5: $f has no agent-coord row in the role matrix (AD-504 C01 single coord)"
+    echo "$row" | grep -qF 'dev-boards' \
+      || fail "c5: $f agent-coord row does not carry the NARROW dev-boards* spelling (D21 — server-name spelling, re-pinned 2026-10-27 by 2026-10-bug-board-coord-dev-boards-allow)"
     # The row may mention broad `dev*` ONLY as the denial D21 records; an
     # un-negated `dev*` in the row would re-grant the fleet-wide surface.
     if echo "$row" | grep -qF '`dev*`' && ! echo "$row" | grep -qE 'not[^|]*`dev\*`'; then
-      fail "c5: $f agent-board-coord row grants/mentions \`dev*\` without negating it — D21: narrow dev-boards* only"
+      fail "c5: $f agent-coord row grants/mentions \`dev*\` without negating it — D21: narrow dev-boards* only"
     fi
-    grep -qE '^\|[[:space:]]*agent-variant-coord[[:space:]]*\|' "$f" \
-      || fail "c5: $f lost the agent-variant-coord row (merge, do not replace)"
+    for old in agent-board-coord agent-variant-coord agent-dep-coord; do
+      grep -qE "^\|[[:space:]]*$old[[:space:]]*\|" "$f" \
+        && fail "c5: $f still carries the deleted $old row (AD-504 C01: one agent-coord row)" || true
+    done
   done
-  ok "c5: permissions.md (source + generated) carries the agent-board-coord row with narrow dev-boards* and the agent-variant-coord row (AD-386 C04 row names)"
+  ok "c5: permissions.md (source + generated) carries exactly one coord row — agent-coord with narrow dev-boards* (AD-504 C01)"
 fi
 
 # --- c6: the agent-coord text C04 must leave alone (C04 AC4) -------------------
@@ -396,7 +373,7 @@ fi
 # README — added by the docs round) and that chart's tests
 # tree — no
 # directory admits, and no other chart or service. Why not manifest-driven:
-# the c8 block of tests/agent-board-coord/rulesync-surface.sh.
+# the c8 block of tests/agent-coord/rulesync-surface.sh.
 # cf-86 C07 round (2026-10-31, owner U9.4): chunks/C07.md declares the strata
 # image surfaces (Dockerfile, README, the three files/ entries, its test file) —
 # admitted one path at a time, same reasoning as the chart trio above.
@@ -698,6 +675,8 @@ if want c7; then
       .agents/plans/templates/PLAN.md|\
       .agents/plans/templates/STATE.json|\
       .agents/plans/templates/QUESTIONS.md|\
+      .agents/plans/templates/chunks/C01.md|\
+      charts/base/templates/appset-charts.yaml|\
       .agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/*|\
       .agents/plans/2026/2026-12-ad-314-chore-research-flag-investigation/*|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
@@ -734,6 +713,7 @@ if want c7; then
       .agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|\
       .agents/plans/2026/2026-12-ad-503-feat-gptr-research-hardening/*|\
       .agents/plans/2026/2026-12-ad-478-refactor-agent-context-reorg/*|\
+      .agents/plans/2026/2026-12-ad-504-chore-single-coord/*|\
       .gitattributes|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
@@ -1074,10 +1054,10 @@ if want c13; then
     # pair the gate with the reconciler for the shape to read truthfully.
     python3 "$TMP/negwin.py" --ci "$f" 900 'gate' 'reconciler' \
       || fail "c13[cf-140 C17 re-pin of C01 AC7/OQ2]: $f's worker paragraph never pairs the gate with the reconciler — the widened liveness count is part of the shape it must teach (designed red before C17 dev)"
-    # The Agents-section roster mention (AC7 tail; AD-386 C04 re-pin: the
-    # needle rides the merged roster — a survivor beside the reconciler).
-    python3 "$TMP/negwin.py" --ci "$f" 1600 'agent-variant-coord' 'agent-card-reconcile' \
-      || fail "c13[cf-140 C17 re-pin of C01 AC7; AD-386 C04]: $f's agent-family paragraph does not name agent-card-reconcile beside the coord survivors (designed red before C17 dev)"
+    # The Agents-section roster mention (AC7 tail; AD-504 C01 re-pin: the
+    # needle rides the single-coord roster — agent-coord beside the reconciler).
+    python3 "$TMP/negwin.py" --ci "$f" 1600 'agent-coord' 'agent-card-reconcile' \
+      || fail "c13[cf-140 C17 re-pin of C01 AC7; AD-504 C01]: $f's agent-family paragraph does not name agent-card-reconcile beside agent-coord (designed red before C17 dev)"
   done
   # Fabricated-drift control: a copy with the loop-file name moved out of
   # every window must redden the pairing arms (c10/c11 control discipline).
@@ -1103,8 +1083,8 @@ fi
 # until C02 lands.
 if want c14; then
   for f in "$RULES_SRC" AGENTS.md; do
-    python3 "$TMP/negwin.py" --ci "$f" 700 'coord family' 'global-' \
-      || fail "c14[C02 AC5]: $f's privilege rules never pair the coord family with the global- grants (read-only tiers only; red before C02 dev)"
+    python3 "$TMP/negwin.py" --ci "$f" 700 'agent-coord' 'global-' \
+      || fail "c14[C02 AC5; AD-504 C01]: $f's privilege rules never pair agent-coord with the global- grants (read-only tiers only; red before C02 dev)"
     python3 "$TMP/negwin.py" --ci "$f" 900 'admin' 'confirmation' \
       || fail "c14[C02 AC5]: $f lost the admin-tier confirmation caveat in the privilege rules (it must ride beside the new grant line, not vanish with the rewrite; red before C02 dev)"
   done
@@ -1118,13 +1098,13 @@ if want c14; then
   python3 - "$RULES_SRC" "$TMP/c14-off.md" <<'PY'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").readlines()
-kept = [l for l in lines if not re.search(r'coord family', l, re.I)]
-assert len(kept) < len(lines), "no 'coord family' line to strip — the live arms are red already"
+kept = [l for l in lines if not re.search(r'agent-coord.*global-', l, re.I)]
+assert len(kept) < len(lines), "no agent-coord/global- line to strip — the live arms are red already"
 open(sys.argv[2], "w", encoding="utf-8").write("".join(kept))
 PY
-  python3 "$TMP/negwin.py" --ci "$TMP/c14-off.md" 700 'coord family' 'global-' >/dev/null 2>&1 \
-    && fail "c14 control: deleting every coord-family line did not redden the pairing — the probe matches text outside the privilege prose" 
-  ok "c14[C02 AC5]: the privilege paragraph pairs the coord family with the global- grants and keeps the admin-confirmation caveat on both surfaces; the subject-class-deleted control reddens (PR-flip era: multi-line pairing)"
+  python3 "$TMP/negwin.py" --ci "$TMP/c14-off.md" 700 'agent-coord' 'global-' >/dev/null 2>&1 \
+    && fail "c14 control: deleting every agent-coord/global- line did not redden the pairing — the probe matches text outside the privilege prose"
+  ok "c14[C02 AC5; AD-504 C01]: the privilege paragraph pairs agent-coord with the global- grants and keeps the admin-confirmation caveat on both surfaces; the subject-class-deleted control reddens"
 fi
 
 # --- c15 [cf-259 C04 e5]: the board-key slug literal at every live site --------

@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# agent-board-coord-gate.sh — answers the SESSION operand of the scheduled
-# board run: "is another board-coord session working right now?" — counting
-# the coord names — agent-board-coord and agent-variant-coord (renamed/merged
-# 2026-12-19 by AD-386 C04), the solo agent-dep-coord (AD-379, owner ruling
-# Q11) and agent-card-reconcile — plus the five retired names kept legacy in
-# the cf-197 C05 shape (agent-board-coord-local, agent-board-coord-pr,
-# agent-coord-local, agent-coord-pr retired 2026-12-19 by AD-386 C04;
-# agent-local-coord retired 2026-12-20 by the topology ruling, subsumed by
-# agent-variant-coord): each entry counts only a session that was already live
-# before the retirement and can never match a new one — it ages out of the
-# freshness window. The retired agent-board-coord alias of cf-197 C05 is a
-# LIVE name again since the rename landed on it.
+# agent-coord-gate.sh — answers the SESSION operand of the scheduled
+# board run: "is another coord session working right now?" — counting
+# the live names — agent-coord (AD-504 C01, the single coordinator) and
+# agent-card-reconcile — plus the eight retired names kept legacy in
+# the cf-197 C05 shape (agent-board-coord, agent-variant-coord and
+# agent-dep-coord retired 2026-12-27 by AD-504 C01; agent-board-coord-local,
+# agent-board-coord-pr, agent-coord-local, agent-coord-pr retired
+# 2026-12-19 by AD-386 C04; agent-local-coord retired 2026-12-20 by the
+# topology ruling): each legacy entry counts only a session that was
+# already live before the retirement and can never match a new one — it
+# ages out of the freshness window.
 # cf-140 C17 (Q-B = RETIRE) dropped the dispatcher name with its agent and its
 # loop file.
 # Each name counts while active, on this same freshness rule — no heartbeat
@@ -33,7 +32,7 @@
 # server discovery and auth, so this file holds no credentials (D1, D16).
 #
 # The coord filter is the agent name alone, enumerated explicitly for all
-# nine liveness ids (the four live names, plus the five retired names kept legacy until they age out) — exact names, never prefix matching. The listing API
+# ten liveness ids (the two live names, plus the eight retired names kept legacy until they age out) — exact names, never prefix matching. The listing API
 # also accepts a directory/project scope — smaller walks, but rejected: a
 # manual or worktree launch must stay visible to the main-checkout hourly run
 # and the other way around (D11: interactive launches count).
@@ -44,7 +43,7 @@
 # silent fix; the board operand's repo filtering lives in the hourly command's
 # BOARD CHECK, not here.
 #
-# Callers run `bash scripts/agent-board-coord-gate.sh` from the active project
+# Callers run `bash scripts/agent-coord-gate.sh` from the active project
 # location; nothing here resolves against $0, so any cwd works.
 
 set -euo pipefail
@@ -69,22 +68,22 @@ MAX_PAGES=40
 
 usage() {
   cat <<'EOF'
-agent-board-coord-gate.sh — session operand of the /pipeline-boards-hourly gate
+agent-coord-gate.sh — session operand of the /pipeline-boards-hourly gate
 
-Answers one question: is another board-coord session working right now? The
-liveness set is the nine explicit agent ids — the four live names
-"agent-board-coord" (renamed from -pr 2026-12-19, AD-386 C04),
-"agent-variant-coord" (the merged flexible coord), "agent-dep-coord" (the
-solo dependency-lane coordinator, AD-379 owner ruling Q11) and
+Answers one question: is another coord session working right now? The
+liveness set is the ten explicit agent ids — the two live names
+"agent-coord" (the single coordinator, AD-504 C01) and
 "agent-card-reconcile" (the scheduled reconciler the card-reconcile loop
-runs) — plus the five retired coord names "agent-board-coord-local",
-"agent-board-coord-pr", "agent-coord-local", "agent-coord-pr" and
-"agent-local-coord" (retired 2026-12-19/2026-12-20 by AD-386 C04 and the
-topology ruling) kept legacy in the cf-197 C05 shape: each counts only a
-session that was already live before the retirement and can never match a
-new one — the enumeration is the whole count: a session under any other
-name is not counted at all. The retired dispatcher name left this set with
-its agent (cf-140 Q-B); a session under a dropped name answers RUN.
+runs) — plus the eight retired coord names "agent-board-coord",
+"agent-variant-coord", "agent-dep-coord" (retired 2026-12-27 by AD-504
+C01), "agent-board-coord-local", "agent-board-coord-pr",
+"agent-coord-local", "agent-coord-pr" (retired 2026-12-19 by AD-386 C04)
+and "agent-local-coord" (retired 2026-12-20 by the topology ruling) kept
+legacy in the cf-197 C05 shape: each counts only a session that was
+already live before the retirement and can never match a new one — the
+enumeration is the whole count: a session under any other name is not
+counted at all. The retired dispatcher name left this set with its agent
+(cf-140 Q-B); a session under a dropped name answers RUN.
 The WeKan Executing operand is the agent's own turn (read-only dev-boards) and
 only runs on LIVE — this script never touches a board.
 
@@ -95,7 +94,7 @@ decision rule keys on these markers:
   GATE: SKIP <reason>                 exit 1   session detection failed; fail-closed — the run must not start
 
 Usage:
-  agent-board-coord-gate.sh [--self <sessionID>] [--threshold <minutes>] [--grace <minutes>] [--json <file|->] [--help]
+  agent-coord-gate.sh [--self <sessionID>] [--threshold <minutes>] [--grace <minutes>] [--json <file|->] [--help]
 
 Flags:
   --self <sessionID>      Exclude this sessionID from the coord set — the
@@ -119,12 +118,12 @@ Flags:
                           can never mask real activity.
   --help                  This text.
 
-Liveness set: sessions whose agent is exactly one of the four live names —
-"agent-board-coord", "agent-variant-coord", "agent-dep-coord" (AD-379 Q11),
-"agent-card-reconcile" (the scheduled reconciler) — or one of the five
-retired names kept legacy until it ages out (AD-386 C04 retired the four
-coord sources 2026-12-19; the 2026-12-20 topology ruling subsumed
-agent-local-coord; the cf-197 C05 shape). The enumeration is explicit —
+Liveness set: sessions whose agent is exactly one of the two live names —
+"agent-coord" (AD-504 C01) and "agent-card-reconcile" (the scheduled
+reconciler) — or one of the eight retired names kept legacy until it ages
+out (AD-504 C01 retired the three coord sources 2026-12-27; AD-386 C04
+retired the four coord sources 2026-12-19; the 2026-12-20 topology
+ruling subsumed agent-local-coord; the cf-197 C05 shape). The enumeration is explicit —
 every
 listed name counts, missing one would let two runs collide — then minus --self,
 minus anything created inside --grace.
@@ -250,9 +249,9 @@ fi
 # when that tree age is within the threshold — the child rule is what closes
 # the coordinator's silence while it is blocked in a long subagent launch.
 # A missing/zero time reads as maximally old.
-# The five names below are the whole set (see --help): the four loadable ids
-# plus the retired alias, a cf-197 C10 legacy-keep that matches only a session
-# live before its source was deleted.
+# The ten names below are the whole set (see --help): the two loadable ids
+# plus the eight retired names, legacy-keeps that match only sessions live
+# before their sources were deleted.
 # Output: one TSV per live coord — id, age_s, title, basis, own_s, child_s, dir.
 if ! jq -r \
   --argjson now "$now" \
@@ -261,7 +260,7 @@ if ! jq -r \
   --arg self "$self" '
   def clamped($ms): ($ms | if . < 0 then 0 else . end);
   . as $all
-  | map(select(.agent == "agent-board-coord" or .agent == "agent-variant-coord" or .agent == "agent-dep-coord" or .agent == "agent-card-reconcile" or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr" or .agent == "agent-coord-local" or .agent == "agent-coord-pr" or .agent == "agent-local-coord"))
+  | map(select(.agent == "agent-coord" or .agent == "agent-card-reconcile" or .agent == "agent-board-coord" or .agent == "agent-variant-coord" or .agent == "agent-dep-coord" or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr" or .agent == "agent-coord-local" or .agent == "agent-coord-pr" or .agent == "agent-local-coord"))
   | map(select(.id != $self))
   | map(select((($now - (.time.created // 0)) | clamped(.)) >= $grace_ms))
   | map(
@@ -291,7 +290,7 @@ fi
 mapfile -t rows <"$TMPD/live.tsv"
 if [ "${#rows[@]}" -eq 0 ]; then
   # Zero coords, all stale, and all excluded are the same answer by contract.
-  say_run no-live-board-coord-session
+  say_run no-live-coord-session
 fi
 
 IFS=$'\t' read -r id age title basis own child dir <<<"${rows[0]}"

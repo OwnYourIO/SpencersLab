@@ -32,8 +32,8 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 ENGINE="scripts/provision-board.py"
-BOARDS=".rulesync/skills/boards/SKILL.md"
-BOARDS_GEN=".opencode/skills/boards/SKILL.md"
+BOARDS=".rulesync/skills/boards-kickoff/SKILL.md"
+BOARDS_GEN=".opencode/skills/boards-kickoff/SKILL.md"  # AD-504 C05: the sixteen-field roster lives in boards-kickoff (boards/SKILL.md now points to it)
 PROMODELS=".rulesync/skills/agents-models/SKILL.md"
 PROMODELS_GEN=".opencode/skills/agents-models/SKILL.md"
 
@@ -89,7 +89,7 @@ if not re.search(r"(?i)sixteen", text):
     print("the roster prose never states the sixteen-field count"); sys.exit(1)
 PY
   done
-  ok "R2[AC3]: the boards roster names all sixteen restructured fields (source + mirror)"
+  ok "R2[AC3]: the boards-kickoff roster names all sixteen restructured fields (source + mirror)"
 fi
 
 # --- R3: agents-models Fast row + renamed cells (AC3) ------------------------------
@@ -142,8 +142,10 @@ for r in ("coord", "explore", "research", "plan", "test", "code", "review-chunk"
     if e is None or [str(o) for o in e.get("options", [])] != want10:
         errs.append(f"Model: {r} options != the ten-option Q2 list (Medium index 8, Fast index 9)")
 coord = by_name.get("Coord")
-if coord is None or [str(o) for o in coord.get("options", [])] != ["Board PR", "Local", "Dep Mgr"]:
-    errs.append(f"Coord options {[str(o) for o in (coord or {}).get('options', [])]} != [Board PR, Local, Dep Mgr]")
+if coord is None or [str(o) for o in coord.get("options", [])] != ["PR", "Commit-only", "Dependency"]:
+    errs.append(f"Coord options {[str(o) for o in (coord or {}).get('options', [])]} != [PR, Commit-only, Dependency]")
+if coord is None or [str(i) for i in coord.get("option_ids", [])] != ["coord-pr", "coord-commit-only", "coord-dependency"]:
+    errs.append(f"Coord option_ids {[str(i) for i in (coord or {}).get('option_ids', [])]} != [coord-pr, coord-commit-only, coord-dependency] (AD-504 D16 mints)")
 var = by_name.get("Variant")
 if var is None or var.get("type") != "text":
     errs.append("Variant is not a text field")
@@ -151,7 +153,7 @@ if errs:
     print("; ".join(errs)); sys.exit(1)
 print("spec-ok")
 PY
-  ok "R4[AC1]: the engine spec carries the sixteen-field restructured roster (Q2 ten-option lists, Coord live names, Variant text)"
+  ok "R4[AC1]: the engine spec carries the sixteen-field restructured roster (Q2 ten-option lists, Coord AD-504 D16 mints, Variant text)"
 fi
 
 printf 'PASS: ad-377-restructure checks (%d ok)\n' "$checks"

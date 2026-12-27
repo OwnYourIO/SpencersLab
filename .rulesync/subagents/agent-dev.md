@@ -2,7 +2,7 @@
 targets:
   - '*'
 name: agent-dev
-description: 'Implementer: implements one chunk against its acceptance criteria; tests are read-only to it (written up-front by agent-test); may commit its approved chunk work — the launch message carries the commit-or-not instruction (no commits on -local runs, commit-and-report on -pr runs); never pushes'
+description: 'Implementer: implements one chunk against its acceptance criteria; the plan''s Commands are its validation, read-only to review; may commit its approved chunk work — the launch message carries the commit-or-not instruction (no commits on -local runs, commit-and-report on -pr runs); never pushes'
 opencode:
   mode: all
   color: '#f59e0b'
@@ -142,9 +142,6 @@ opencode:
       effect: deny
     - action: skill
       resource: agents-role-review
-      effect: deny
-    - action: skill
-      resource: agents-role-test
       effect: deny
     - action: skill
       resource: agents-role-dependency

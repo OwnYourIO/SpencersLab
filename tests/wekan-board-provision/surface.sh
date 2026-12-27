@@ -788,8 +788,8 @@ MODEL_MAP = ["Default", "Easy", "Hard", "Fast"]
 MODEL = ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip", "Medium", "Fast"]  # Q2: Medium kept, Fast appended
 MODEL_ROLES = ["coord", "explore", "research", "plan", "test", "code",
                "review-chunk", "review-full", "deploy"]
-COORD_OPTIONS = ["Board PR", "Local", "Dep Mgr"]
-COORD_IDS = ["coord-board-pr", "coord-local", "coord-dep-mgr"]  # live ids, verbatim (not cf259 mints)
+COORD_OPTIONS = ["PR", "Commit-only", "Dependency"]
+COORD_IDS = ["coord-pr", "coord-commit-only", "coord-dependency"]  # AD-504 D16 mints, verbatim (not cf259 mints)
 SPEC = [("Model Map", MODEL_MAP)] + \
        [(f"Model: {r}", MODEL) for r in MODEL_ROLES] + \
        [("Interactive", ["Real Time", "Async", "None"]),
@@ -1011,6 +1011,8 @@ if want f4; then
   # drift keeps its old-world HITL (it IS the drift fixture) and its hash
   # moves only because the drift action's artifact pointer re-issued. The
   # intent is unchanged: no field actions, note on stderr only.
+  # AD-504 C04 re-measurement (same precedent): the Initial Deployment
+  # re-issue moved only the drift fixture's artifact pointer to v13.00.
   cat >"$TMP/f4hashes.txt" <<'EOF'
 ai-dev-live-2026-10-31 4ec5546b47f281fe
 ai-dev-full-provisioned 97014bb6402e5499
@@ -1018,7 +1020,7 @@ ai-dev-no-inbox 1ef2c638d480b78d
 ai-dev-no-awaiting-answers 97014bb6402e5499
 ai-dev-awaiting-answers-provisioned 37517e5f3dc66819
 ai-dev-schema2-matching d391f08408b85d76
-ai-dev-schema2-drift 843b264efd4ac3be
+ai-dev-schema2-drift 2adff5fe94ea83ad
 ai-dev-schema2-labelcase d391f08408b85d76
 ai-dev-schema2-no-parallel-label ba998818b4992997
 EOF
@@ -1214,7 +1216,7 @@ spec = """CUSTOM_FIELD_SPEC = [
 ] + [
     {"name": "Interactive", "type": "dropdown", "options": ["Real Time", "Async", "None"]},
     {"name": "Parallel Sessions", "type": "dropdown", "options": ["1", "2", "4", "6", "8"]},
-    {"name": "Coord", "type": "dropdown", "options": ["Board PR", "Local", "Dep Mgr"]},
+    {"name": "Coord", "type": "dropdown", "options": ["PR", "Commit-only", "Dependency"]},
     {"name": "PRs", "type": "text"},
     {"name": "Variant", "type": "text"},
 ]
@@ -1232,7 +1234,7 @@ for r in ["coord", "explore", "research", "plan", "test", "code", "review-chunk"
     lines.append(f"  Model: {r}: Default, Easy, Hard, Low, High, Urgent, Interactive, Skip, Medium, Fast.")
 lines += ["  Interactive: Real Time, Async, None.",
           "  Parallel Sessions: 1, 2, 4, 6, 8.",
-          "  Coord: Board PR, Local, Dep Mgr.",
+          "  Coord: PR, Commit-only, Dependency.",
           "  PRs: text (no options).",
           "  Variant: text (no options).",
           "  Capture: list_custom_fields + get_custom_field per field; drift is HUMAN-EXECUTED."]

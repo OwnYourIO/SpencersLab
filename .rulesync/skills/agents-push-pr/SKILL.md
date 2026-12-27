@@ -15,7 +15,7 @@ One authority for the push/PR operation. The `-local` agents never load this ski
 
 ## Applies to
 
-Only the push carriers: `agent-variant-coord`, `agent-board-coord`, `agent-test` (on the `-pr` lane it carries its test commits and the run's FIRST PR — AD-296 C10, owner ruling Q10 2026-12-17) and `agent-deploy` — AD-296 C03 collapsed the implementer/deployer lane into the single push carrier `agent-deploy`; the standalone push twins retired with the C02 collapse (2026-12) and standalone `dev`'s push stays at ask, outside this contract. A commit-only agent that finds this skill in its load list has drifted — it must stop and report instead of pushing.
+Only the push carriers: `agent-coord` (the single coordinator, PR lane) and `agent-deploy` (the Initial Deployment FIRST PR at step 3 and the deploy watcher) — AD-296 C03 collapsed the implementer/deployer lane into the single push carrier `agent-deploy`; the standalone push twins retired with the C02 collapse (2026-12) and standalone `dev`'s push stays at ask, outside this contract. A commit-only agent that finds this skill in its load list has drifted — it must stop and report instead of pushing.
 
 ## Push rules
 
@@ -69,7 +69,7 @@ These three legs are **documented, not verified** on this build — only the cre
 
 ### Create-or-update, and multi-PR tolerance (AD-296 C10, owner ruling Q10 2026-12-17)
 
-The creation call is **create-or-update**, decided by a read: BEFORE any POST, list the branch's open PRs by head (the `readonly-forgejo` list-by-head read); PATCH the body/title when one exists, POST only when none does. At most one open PR per branch — a second PR is never created for a branch that already has an open one, and the deciding read is what forbids it. A run is NOT limited to one PR: a run whose work spans several branches ends with several PRs, one per branch, each read back by head so nothing is guessed. The run's FIRST PR is opened by the `agent-test` session right after planning (`agents-role-test` owns that leg) and updated by the coord at close-out; the close-out enumerates every PR of the run by head branch — number, branch, full markdown link per the Always-link law below — never collapsed to "the PR" (`agents-role-coord` steps 3 and 10 own the PR LIST record; cite, never restate).
+The creation call is **create-or-update**, decided by a read: BEFORE any POST, list the branch's open PRs by head (the `readonly-forgejo` list-by-head read); PATCH the body/title when one exists, POST only when none does. At most one open PR per branch — a second PR is never created for a branch that already has an open one, and the deciding read is what forbids it. A run is NOT limited to one PR: a run whose work spans several branches ends with several PRs, one per branch, each read back by head so nothing is guessed. The run's FIRST PR is opened by the `agent-deploy` Initial Deployment launch right after planning (`agents-role-coord` step 3 owns that leg) and updated by the coord at close-out; the close-out enumerates every PR of the run by head branch — number, branch, full markdown link per the Always-link law below — never collapsed to "the PR" (`agents-role-coord` steps 3 and 10 own the PR LIST record; cite, never restate).
 
 **Always-link rule.** Any PR mentioned to a user — in a RESULT, in a board card comment, or in a run's final summary — carries its full URL (`https://<forge-host>/<forge-owner>/<forge-repo>/pulls/<n>`), never a bare number.
 
@@ -137,32 +137,58 @@ The `TOKEN="$(…git credential fill…)"` shape is deliberate: the helper is th
 
 `PR-body.md` (the human-readable body, for the compare-URL hand-off) and `PR-body.json` (the API envelope above) are authored by the ticket's docs lane, C08, in the ticket folder; this contract only names the slots so the commands are copy-pasteable.
 
-## -pr testing flow (assumed)
+## Testing — the real PR gates
 
-What the `-pr` family may count on once it pushes a ticket branch: linting runs automatically (a future plugin runs it for the `-pr` family — ledger card L3), CI performs the builds and the tests, and the PR's lifecycle state selects the tier.
+CI is the pipeline, not the agent: a `-pr` push is verified by reading back the
+Forgejo runs on the head sha (Verify after push below), never by trusting that
+a tier ran because a branch moved. The PR gates that exist today are exactly
+three, and only three:
 
-- **Draft PR — the unit tier.** GitHub runs `pull_request`-triggered workflows while a PR is draft — the ready tier's `draft == false` guard below exists precisely because they do — so the unit tier rides plain `on: pull_request`: its default types (opened, synchronize, reopened) fire during the draft.
-- **Ready PR — the integration tier.** A second workflow keyed `on: pull_request: types: [ready_for_review, synchronize]` with the draft guard `if: github.event.pull_request.draft == false` — `synchronize` keeps it re-running on new commits after the PR leaves draft. Skipped checks can report a stale pass on a draft-to-ready transition, so the required-check list stays aligned with the ready-stage workflow (guidance for the CI cards, not for an agent run).
+- **`aislop`** — `on: pull_request` on every PR (`.forgejo/workflows/aislop.yaml`):
+  `aislop ci --changes` — every touched file must clear the score floor with no
+  error-severity findings.
+- **`rulesync` drift** — `on: pull_request` on every PR
+  (`.forgejo/workflows/rulesync.yaml`): `rulesync generate --check` — the
+  generated surfaces must match their `.rulesync/` sources.
+- **`build-containers`** — `on: pull_request` only for `containers/**`
+  (`.forgejo/workflows/build-containers.yaml`): builds and pushes
+  `pr-<branch>-<sha>` to the local registry only. A PR touching only charts or
+  services runs no container build.
 
-Coverage shapes per surface:
+`build-charts` is **NOT a PR gate**: it runs only on `workflow_call` /
+`workflow_dispatch`, invoked by `main-sync.yaml` after a prod-main push. So
+helm/chart validation on a PR is agent-run `helm lint` / `helm template` plus
+the pin suites (`tests/base-appset-revision` and the other `tests/*/surface.sh`
+arms), read back through `readonly-forgejo` — there is no chart gate on a PR
+until an owner CI decision adds one. No new CI is added by this contract.
 
-- **k8s charts — unit:** load the impacted chart(s) into the test environment, then a playwright login/verify/logout walk over every accessible ingress or gateway object lacking the `skip-testing` annotation (settable in Chart.yaml). **Integration:** the same walk plus a restore of the most recent production kopia backup into the test environment, with data presence confirmed after login. Ledger cards: L7 (test-environment loading and the exact skip-testing key), L8 (the playwright mechanics), L9 (the kopia mechanics), L10 (the charts PR flow).
-- **services:** the same tier flow performed at the `services/` location — ledger card L11.
-- **containers:** builds ride the forge `build-containers.yaml` PR arm — a `dev`-role PR pushes `pr-<branch>-<sha>` to the local registry only, and merge = publish stays the split (a `prod`-role main merge publishes `yy.mm.N` + `:latest` + `:main` to both registries through the main-sync fan's call); each container's `testing/` folder ships a values.yaml carrying an app-template that defines how to run the container, and the tests execute against it — ledger card L12.
-- **Test credentials:** one shared dev/test username and password arrive as agent env vars (`$LAB_TEST_USER` / `$LAB_TEST_PASSWORD`), consumed by the agent and the tests alike; how they reach the agent env (k8s Secret plus `coder_env` in the Coder template) is part of L10.
-- **When tests do not exist yet:** prefer live playwright-MCP actions if the app is reachable; otherwise write the tests from prior research and update them once the app runs.
+The draft/ready tier flow below is **assumed, not shipped**: the L7–L12 ledger
+cards it names are follow-up work, and no run may count on a draft-PR unit
+tier or a ready-PR integration tier existing.
 
-Mechanics ship under those follow-up ledger cards (L7-L12); this section is the contract with them assumed in place — no agent run implements, probes, or re-derives any of it.
+- **Draft PR — the unit tier (assumed).** `pull_request`-triggered workflows
+  fire during the draft (opened, synchronize, reopened).
+- **Ready PR — the integration tier (assumed).** A second workflow keyed
+  `on: pull_request: types: [ready_for_review, synchronize]` with the draft
+  guard `if: github.event.pull_request.draft == false`.
+
+Coverage shapes per surface (assumed, ledger cards L7–L12): k8s charts —
+playwright login/verify/logout walk over accessible ingress/gateway objects
+(L7–L10); services — the same tier flow at `services/` (L11); containers —
+the `build-containers` PR arm plus each container's `testing/` values (L12).
+Test credentials (`$LAB_TEST_USER` / `$LAB_TEST_PASSWORD`) arrive as agent
+env vars under the L10 leg. Mechanics ship under those follow-up cards; this
+section states the assumption, never implements it.
 
 ## Verify after push
 
 Confirm the push landed — `git ls-remote origin <branch>` must show the remote branch — then report the commit range and the CI expectation above in the RESULT handoff (or the board card comment). A push's exit code says the ref moved and nothing else: if the command carried any argument (a push option, a flag), verify that argument's **effect** by a separate read, because this build accepts an argument it does not implement and reports no error. D88's mirror rule: the same duty of proof runs on **negative** findings — before writing that a route is closed, exhaust its command shapes and read back each attempt's effect; one failed shape proves that shape failed, nothing more. A failed push is reported, never retried with force: failure usually means the remote moved, and only the user decides the next move.
 
-**On every `-pr` run the report is not the read.** After the push and the PR the run's step-10 deploy watcher verifies the CI tiers by READING them through the `readonly-forgejo` MCP — `list_workflow_runs` scoped to the head sha, `get_workflow_run` for a run that list names, `get_action_job_logs` on the job that failed — never by assuming a tier ran because a branch moved. The test session is a reader of the same reads on its own FIRST PR — its expected-red/missing-red adjudication (`agents-role-test`) rides these very calls. "Deployment reached" means those runs read back GREEN on the head sha; a run that has not started yet is not green and not red, it is unfinished, so re-read rather than infer. A RED run is a fix round routed through the run's dev variant, the fix riding the same branch the PR reads; a run never hands off claiming deployment on a red or a missing read. The three reads ride `readonly-forgejo` and nothing else: the Actions job-log endpoint is v16+ (this fleet runs 17.0.2), and the `dev-forgejo` tier deliberately pre-excludes the v16+ Actions tools, so the dev forge cannot answer a CI read. The `-pr testing flow` section above says WHAT CI runs; this says how a run proves it ran.
+**On every `-pr` run the report is not the read.** After the push and the PR the run's step-10 deploy watcher verifies the CI tiers by READING them through the `readonly-forgejo` MCP — `list_workflow_runs` scoped to the head sha, `get_workflow_run` for a run that list names, `get_action_job_logs` on the job that failed — never by assuming a tier ran because a branch moved. The Initial Deployment carrier reads the same reads on its own FIRST PR — the PR-CI read-back on the head sha rides these very calls. "Deployment reached" means those runs read back GREEN on the head sha; a run that has not started yet is not green and not red, it is unfinished, so re-read rather than infer. A RED run is a fix round routed through the run's dev variant, the fix riding the same branch the PR reads; a run never hands off claiming deployment on a red or a missing read. The three reads ride `readonly-forgejo` and nothing else: the Actions job-log endpoint is v16+ (this fleet runs 17.0.2), and the `dev-forgejo` tier deliberately pre-excludes the v16+ Actions tools, so the dev forge cannot answer a CI read. The Testing section above (## Testing — the real PR gates) says WHAT CI runs; this says how a run proves it ran.
 
 ## PR end state (the `-pr` lane)
 
-The END-OF-RUN SHAPE, in order, on every `-pr` run: (1) the step-8 final review returns APPROVED; (2) push the ticket branch under Push rules — the `-pr` invocation is itself the standing request, unchanged by the re-ruling; (3) the ticket's PR EXISTS by now — the run's FIRST was opened by `agent-test` after planning — so the close-out leg is a create-or-update UPDATE of it: read the branch's open PRs by head first, PATCH when one exists, POST only when none does (create-or-update section above; the Route 2 single-call shape is quoted once in this file under **Route 2 — the pinned API prefix**, cited everywhere else and never re-quoted); (4) launch the step-10 deploy watcher (`agents-role-coord` step 10 — cited), which reads the CI tiers back GREEN on the head sha through `readonly-forgejo` (Verify after push) and reports back once verified complete or "PR open, merge human-owned"; (5) the step-9 report and the card hand-off, enumerating the run's PR LIST by head branch — every PR of the run, never collapsed to "the PR" (Q10).
+The END-OF-RUN SHAPE, in order, on every `-pr` run: (1) the step-8 final review returns APPROVED; (2) push the ticket branch under Push rules — the `-pr` invocation is itself the standing request, unchanged by the re-ruling; (3) the ticket's PR EXISTS by now — the run's FIRST was opened by `agent-deploy` at Initial Deployment (step 3) after planning — so the close-out leg is a create-or-update UPDATE of it: read the branch's open PRs by head first, PATCH when one exists, POST only when none does (create-or-update section above; the Route 2 single-call shape is quoted once in this file under **Route 2 — the pinned API prefix**, cited everywhere else and never re-quoted); (4) launch the step-10 deploy watcher (`agents-role-coord` step 10 — cited), which reads the CI tiers back GREEN on the head sha through `readonly-forgejo` (Verify after push) and reports back once verified complete or "PR open, merge human-owned"; (5) the step-9 report and the card hand-off, enumerating the run's PR LIST by head branch — every PR of the run, never collapsed to "the PR" (Q10).
 
 The 2026-12-12 re-ruling (AD-254 Q1) moved WHO releases the PR and WHERE it sits — every `-pr` run, at end of run, once the final review lands — while the checked `Deployment` bit NAMES THE DEPTH (Q2): the watcher's read-back is the verification on every `-pr` run — on a checked run the stage counts as reached only when that PR's **builds AND tests read back green**, never when a branch merely got pushed, and an unchecked run gets the watcher but says "PR open, review it there" and claims no verified depth.
 
