@@ -25,8 +25,8 @@
       "watcher": "ses_d50cff311ffej4PrVX4YqeZyZN"
     }
   ],
-  "current_wave": 8,
-  "updated_at": "2026-12-26T16:41:46-07:00",
+  "current_wave": 9,
+  "updated_at": "2026-12-26T20:35:00-07:00",
   "kickoff": {
     "slug": "ad-503-feat-gptr-research-hardening",
     "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-503-feat-gptr-research-hardening",
@@ -585,10 +585,34 @@
           "summary": "AC1 met; AC2/AC3 concurrency probe owed post-resync"
         }
       ]
+    },
+    "C19": {
+      "status": "done",
+      "wave": 9,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d4a675eddffeUqyB31O79aHDlV",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4a675eddffeUqyB31O79aHDlV",
+          "status": "DONE",
+          "commit": "bdfd37457521ffd626e5b3194b8da594cb8e2cea",
+          "summary": "resourceOverrides passthrough + TOOLHIVE_PROXY_REQUEST_TIMEOUT: 2h on researcher only; AC3 live legs deferred post-merge"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d4a631eb2ffem8jN2TBjJECXnF",
+          "status": "APPROVED",
+          "summary": "AC1+AC2 met; exactly one resourceOverrides in render (mcp-researcher)"
+        }
+      ]
     }
   },
   "blocked": [],
   "deferred": [],
   "approval_note": "USER-APPROVED 2026-12-25 in the batched round (owner answers Q1-Q8, all first-option except Q5 SearXNG dictionary-utility disables). Planning-stop basis: LARGE (4+ containers/charts/services: 2 containers, 2 charts, 3 hivetools services); Deployment HITL stop by default.",
-  "followup_note": "Post-merge follow-up chunks C12-C15 appended 2026-12-26 (owner direction; landing head d78a391ae, PR #622 merge b004d8d50). Wave 5: C13/C14/C15; wave 6: C12. C01-C11 unchanged (done). C16 appended 2026-12-26 (owner direction, post-#623 deploy at head 434fdbf47): full LDR rename local-deep-research -> researcher, wave 7, depends_on []. C17 + C18 appended 2026-12-26 (owner direction, post-#624 at head bb4d43d4a): wave 8, depends_on [] each."
+  "followup_note": "Post-merge follow-up chunks C12-C15 appended 2026-12-26 (owner direction; landing head d78a391ae, PR #622 merge b004d8d50). Wave 5: C13/C14/C15; wave 6: C12. C01-C11 unchanged (done). C16 appended 2026-12-26 (owner direction, post-#623 deploy at head 434fdbf47): full LDR rename local-deep-research -> researcher, wave 7, depends_on []. C17 + C18 appended 2026-12-26 (owner direction, post-#624 at head bb4d43d4a): wave 8, depends_on [] each. C19 appended 2026-12-26 (owner direction, post-#626 live legs at head 4ba43e4bc): proxy request timeout for researcher only, wave 9, depends_on []."
 }

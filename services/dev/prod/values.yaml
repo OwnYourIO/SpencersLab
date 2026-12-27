@@ -1098,3 +1098,11 @@ hivetools:
               emptyDir: {}
             - name: tmp
               emptyDir: {}
+      # Proxy (not backend) env: the stdio proxy's response-correlation
+      # timeout defaults to 60s, so long detailed_research calls are
+      # abandoned while the backend keeps working.
+      resourceOverrides:
+        proxyDeployment:
+          env:
+            - name: TOOLHIVE_PROXY_REQUEST_TIMEOUT
+              value: "2h"

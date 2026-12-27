@@ -58,6 +58,10 @@ spec:
   volumes:
     {{- toYaml $config.volumes | nindent 4 }}
   {{- end }}
+  {{- if $config.resourceOverrides }}
+  resourceOverrides:
+    {{- toYaml $config.resourceOverrides | nindent 4 }}
+  {{- end }}
   {{- if $config.audit }}
   audit:
     {{- toYaml $config.audit | nindent 4 }}
