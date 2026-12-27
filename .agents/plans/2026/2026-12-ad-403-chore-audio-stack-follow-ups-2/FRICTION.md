@@ -1,0 +1,9 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- 2026-12-26 · plan (run -2) · the launch brief named MUST-load skills `pipeline-conventions` and `pipeline-role-plan`, which do not exist under those IDs in the skill registry · resolution: loaded the equivalents from the system MUST-load list (`agents` + `agents-role-plan`, plus `agents-sync`, `executing-plans`) and proceeded · ignored
+- 2026-12-26 · plan (run -2) · the deployed `dev-boards` `get_card_details` returned no `comments` block (pre-cf-169 build, same degrade as runs 1–2) and empty `slug_stack`/`current_slug`, so the card-thread run-1/run-2 records could not be read from the card · resolution: CARD.yaml written from the available read (description/checklists/fields) with the degrade noted in its header; defect evidence grounded from `EXPLORE.md` + the frozen run-1/run-2 `DECISIONS.md`/chunks · ignored
+- 2026-12-26 · plan (run -2) · `charts/snapcast/charts/` (app-template) is not vendored in this worktree, so `helm template`/pytest fail on the missing dependency, not on chart content · resolution: recorded `helm dependency update charts/snapcast` as the first Commands step (the tarball is gitignored via `charts/**/charts`) · open

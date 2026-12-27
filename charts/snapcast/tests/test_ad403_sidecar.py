@@ -393,3 +393,110 @@ def test_enable_avahi_zero_is_paired_with_the_starter():
     assert len(init_containers) == 1 and init_containers[0].get("name") == "dbus-avahi", (
         f"ENABLE_AVAHI=0 without the dbus-avahi initContainer hangs: "
         f"initContainers are {[c.get('name') for c in init_containers]}")
+
+
+# --- AD-403 run 3: C01 idempotent starter ----------------------------------
+# The shared /run emptyDir outlives the starter process, so a restart
+# inherits stale pid/socket files the daemons refuse, and drop: [ALL]
+# removes the capabilities the daemons need to chown and drop privileges.
+# These arms pin the cleanup, the order, and the exact capability set;
+# arms 1-2 are expected-red until the starter lands, arm 3 is green by
+# design and pins the grant to the starter alone.
+
+def _dbus_avahi_starter(spec: dict) -> dict:
+    # The starter is the pod's sole initContainer; naming it here keeps
+    # the three run-3 arms from each re-asserting that shape.
+    init_containers = spec.get("initContainers", [])
+    assert len(init_containers) == 1 and init_containers[0].get("name") == "dbus-avahi", (
+        f"expected the sole dbus-avahi initContainer, got "
+        f"{[c.get('name') for c in init_containers]}")
+    return init_containers[0]
+
+
+def _starter_shell_command(starter: dict) -> str:
+    # The starter runs as `sh -c <script>`; segmenting the joined
+    # command would put the `sh -c` prefix on the first segment and
+    # hide the script's own first step. Extract the -c payload, and
+    # fall back to the joined command/args if the wrapper ever changes.
+    command = list(starter.get("command") or [])
+    if len(command) >= 3 and command[1] == "-c":
+        return str(command[2])
+    return " ".join(str(x) for x in command + list(starter.get("args") or []))
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_starter_capabilities_are_exactly_the_daemon_set():
+    # C01 AC 2: CHOWN lets avahi's make_runtime_dir chown
+    # /run/avahi-daemon to avahi:avahi instead of failing its stat check
+    # with exit 255; SETUID/SETGID let dbus drop to messagebus and avahi
+    # drop to avahi after binding. The set is exact — a superset would
+    # re-admit capabilities no evidenced path needs.
+    starter = _dbus_avahi_starter(_pod_spec(_deployment(_render())))
+    caps = (starter.get("securityContext", {}) or {}).get("capabilities") or {}
+    assert "ALL" in caps.get("drop", []), (
+        f"starter lost capabilities.drop: [ALL], got drop={caps.get('drop')!r}")
+    assert set(caps.get("add") or []) == {"CHOWN", "SETUID", "SETGID"}, (
+        f"starter capabilities.add is {caps.get('add')!r} — expected exactly "
+        "{CHOWN, SETUID, SETGID} under drop: [ALL]")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_starter_command_cleans_stale_run_state_in_order():
+    # C01 AC 3: dbus refuses any pre-existing pid file with no liveness
+    # check on Linux, a stale socket blocks the bind, and the sidecar's
+    # wait tests only pid-file existence — so cleanup must precede the
+    # daemons, directories must be recreated before they, and avahi
+    # stays the foreground exec. No pre-chown: avahi's own chown, now
+    # possible under CHOWN, is the sole ownership mechanism (Q1).
+    starter = _dbus_avahi_starter(_pod_spec(_deployment(_render())))
+    invocation = _starter_shell_command(starter)
+    segments = [s.strip() for s in invocation.split(";")]
+    assert segments and segments[0].startswith("rm -f "), (
+        f"starter command must open with stale-state cleanup, got {invocation!r}")
+    rm_segment = segments[0]
+    for stale_path in (
+        "/run/dbus/dbus.pid",
+        "/run/dbus/system_bus_socket",
+        "/run/avahi-daemon/pid",
+        "/run/avahi-daemon/socket",
+    ):
+        assert stale_path in rm_segment, (
+            f"stale-state cleanup does not remove {stale_path} — a restart "
+            f"inherits it from the shared /run emptyDir: {invocation!r}")
+    assert invocation.index("rm -f") < invocation.index("dbus-daemon"), (
+        f"stale-state cleanup must precede dbus-daemon: {invocation!r}")
+    mkdir_segment = next((s for s in segments if s.startswith("mkdir -p")), "")
+    assert "/run/dbus" in mkdir_segment and "/run/avahi-daemon" in mkdir_segment, (
+        f"mkdir -p must recreate both daemon directories: {invocation!r}")
+    assert invocation.index("rm -f") < invocation.index("mkdir -p") < invocation.index("dbus-daemon"), (
+        f"mkdir -p must follow the cleanup and precede dbus-daemon: {invocation!r}")
+    assert "chown" not in invocation, (
+        f"starter must not pre-chown /run/avahi-daemon — avahi's own "
+        f"make_runtime_dir chown is the sole mechanism (Q1): {invocation!r}")
+    assert invocation.index("dbus-uuidgen --ensure") < invocation.index("dbus-daemon --system"), (
+        f"dbus-uuidgen --ensure must precede dbus-daemon --system: {invocation!r}")
+    assert segments[-1] == "exec avahi-daemon --no-chroot", (
+        f"starter must end with foreground exec avahi-daemon --no-chroot, "
+        f"got last segment {segments[-1]!r}: {invocation!r}")
+    # Last occurrence, not first: the cleanup segment names the
+    # /run/avahi-daemon paths before any daemon starts.
+    assert invocation.index("exec") < invocation.rindex("avahi-daemon"), (
+        f"avahi-daemon must be exec'd, not merely invoked: {invocation!r}")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_sidecar_gains_no_capabilities_add():
+    # C01 AC 4 (negative, preservation): the sidecar starts no daemons
+    # (ENABLE_AVAHI=0), so it needs none of the starter's capabilities.
+    # Granting it any would be cap creep on a root consumer that only
+    # reads the starter's sockets over the shared /run.
+    spec = _pod_spec(_deployment(_render()))
+    sidecar = _container_by_name(spec, "shairport-sync")
+    caps = (sidecar.get("securityContext", {}) or {}).get("capabilities") or {}
+    assert not caps.get("add"), (
+        f"sidecar gained capabilities.add={caps.get('add')!r} — the "
+        "CHOWN/SETUID/SETGID grant belongs to the dbus-avahi starter alone")
+    assert "ALL" in caps.get("drop", []), (
+        f"sidecar lost capabilities.drop: [ALL], got drop={caps.get('drop')!r}")
+    assert _env_map(sidecar).get("ENABLE_AVAHI") == "0", (
+        "sidecar must keep ENABLE_AVAHI=0 paired with the starter")
