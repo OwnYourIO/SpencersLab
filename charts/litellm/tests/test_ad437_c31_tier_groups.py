@@ -3,9 +3,14 @@
 # Grades chunks/C31.md AC1/AC2: Listen ×1, Speak ×2 (ming order 1 on
 # glimmer-q4-tp2, breeze order 2 on swift-tp1) and Embedding ×1 beside
 # the four bare rows — openai/<served-id> prefix form, api_key none,
-# order inside litellm_params, model_info carrying only a distinct id
-# (no mode, no custom_llm_provider, no timeout/stream_timeout, no
-# max_input_tokens). The bare rows beside them stay model_info-free.
+# order inside litellm_params, model_info carrying a distinct id and
+# (no custom_llm_provider, no timeout/stream_timeout, no
+# max_input_tokens). Re-pinned by feat-voice-pipecat-ha C10 (2026-12-27):
+# the dev trace proved LiteLLM v1.115.1 reads config model_info.mode
+# into group info, so the Listen row alone carries
+# mode: audio_transcription; Speak/Embedding stay id-only
+# (ModelGroupInfo.mode has no TTS/audio_speech literal). The bare
+# rows beside them stay model_info-free.
 
 from __future__ import annotations
 
@@ -25,13 +30,42 @@ def _by_name(cfg, name):
     return [e for e in _rows(cfg) if str(e.get("model_name")) == name]
 
 
+def _is_listen_group_row(entry: dict) -> bool:
+    """The C31 shape for the one row the C10 re-pin excepts: the
+    is_c31_tier_group_row identity (model, api_base, order from
+    the C31 table, exact param/entry key sets) with model_info
+    carrying {id, mode: audio_transcription} instead of id-only.
+    The helper grades id-only only, so Listen cannot use it."""
+    info = entry.get("model_info") or {}
+    want = A.C31_TIER_GROUPS.get((str(entry.get("model_name")), info.get("id")))
+    if want is None or set(info) != {"id", "mode"} \
+            or info.get("mode") != "audio_transcription":
+        return False
+    model, api_base, order = want
+    params = entry.get("litellm_params") or {}
+    return (set(params) == {"model", "api_base", "api_key", "order"}
+            and params.get("model") == model
+            and params.get("api_base") == api_base
+            and params.get("api_key") == "none"
+            and params.get("order") == order
+            and set(entry) == {"model_name", "litellm_params", "model_info"})
+
+
+def _is_group_row(entry: dict) -> bool:
+    """C31 shape dispatch: Listen via its C10-excepted shape,
+    every other group row via the id-only helper."""
+    return _is_listen_group_row(entry) \
+        if str(entry.get("model_name")) == "Listen" \
+        else A.is_c31_tier_group_row(entry)
+
+
 def test_c31_group_rows_have_the_shipped_shape():
     cfg = A.chart_values()["config"]
     groups = [e for e in _rows(cfg)
               if str(e.get("model_name")) in ("Listen", "Speak", "Embedding")]
     assert len(groups) == 4, f"C31 groups carry {len(groups)} rows, want 4"
     for entry in groups:
-        assert A.is_c31_tier_group_row(entry), (
+        assert _is_group_row(entry), (
             f"{entry.get('model_name')} row drifts from the C31 shape: {entry}")
         params = entry.get("litellm_params") or {}
         assert str(params.get("model", "")).startswith("openai/"), \
@@ -41,8 +75,15 @@ def test_c31_group_rows_have_the_shipped_shape():
         assert "timeout" not in params and "stream_timeout" not in params, \
             f"{entry.get('model_name')} gained timeouts — group rows carry order only"
         info = entry.get("model_info") or {}
-        assert set(info) == {"id"}, \
-            f"{entry.get('model_name')} model_info must be id-only: {info}"
+        if str(entry.get("model_name")) == "Listen":
+            assert set(info) == {"id", "mode"} \
+                and info.get("mode") == "audio_transcription", (
+                    f"Listen model_info must be id + mode: "
+                    f"audio_transcription (C10 re-pin): {info}")
+        else:
+            assert set(info) == {"id"}, (
+                f"{entry.get('model_name')} model_info must stay "
+                f"id-only — the mode allowance stops at Listen: {info}")
     ids = [(e.get("model_info") or {}).get("id") for e in groups]
     assert len(set(ids)) == 4 and all(ids), f"group ids not distinct/non-empty: {ids}"
     # Speak failover order: ming first, breeze second.
@@ -83,9 +124,10 @@ def test_c31_group_rows_render():
         and names.count("Embedding") == 1
     groups = [e for e in _rows(cfg)
               if str(e.get("model_name")) in ("Listen", "Speak", "Embedding")]
-    assert len(groups) == 4 and all(A.is_c31_tier_group_row(e) for e in groups), (
+    assert len(groups) == 4 and all(_is_group_row(e) for e in groups), (
         f"rendered C31 groups drifted: {groups}")
     assert not A.uniqueness_violations(cfg), \
         f"rendered uniqueness law fails on the C31 groups: {A.uniqueness_violations(cfg)}"
-    assert not A.check_reasoning_effort_levels(cfg), \
-        f"id-only group rows must not trip the level census: {A.check_reasoning_effort_levels(cfg)}"
+    assert not A.check_reasoning_effort_levels(cfg), (
+        "group rows (Listen's mode included) must not trip the "
+        f"level census: {A.check_reasoning_effort_levels(cfg)}")

@@ -744,6 +744,7 @@ config: &litellmConfig
       order: 1
     model_info:
       id: listen-qwen3-asr-1.7b
+      mode: audio_transcription
   - model_name: Speak
     litellm_params:
       model: openai/ming3-tts-0.5b

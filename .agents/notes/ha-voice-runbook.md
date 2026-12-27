@@ -22,7 +22,7 @@ database step is part of this runbook.
 | MCP auth | Bearer long-lived token (`HA_TOKEN`) first; OAuth 2.0 PKCE fallback if rejected |
 | STT group | `Listen` (LiteLLM group, via ai-router) |
 | TTS group | `Speak` (LiteLLM group, via ai-router) |
-| Wyoming endpoint | `dev-wyoming-openai:10300` (ClusterIP, TCP) on dev |
+| Wyoming endpoint | `wyoming-openai:10300` (ClusterIP, TCP) on dev |
 | Pipecat host | `voice.spencerslab.com` (gpu, port 7860) |
 
 The `Listen` / `Speak` names are the post-rename LiteLLM group names
@@ -43,8 +43,8 @@ The `Listen` / `Speak` names are the post-rename LiteLLM group names
 
 1. In the HA UI: Settings → Devices & services → Add integration →
    Wyoming Protocol.
-2. Enter host `dev-wyoming-openai` and port `10300`. This is the
-   `wyoming-openai` Service on dev (ClusterIP, TCP 10300,
+2. Enter host `wyoming-openai` and port `10300`. This is the
+   `wyoming-openai:10300` Service on dev (ClusterIP, TCP 10300,
    `WYOMING_URI: tcp://0.0.0.0:10300`, language `en`), pointed at the
    `Listen` / `Speak` groups through ai-router. The Service is
    ClusterIP-only by design — Wyoming clients reach it in-cluster, so
@@ -86,6 +86,10 @@ this proxy-based integration instead.
    only unmatched utterances fall through to the conversation agent.
    That ordering is the point of a fallback pipeline — do not disable
    it, or every utterance goes straight to the LLM.
+4. If the Assist pipeline picker will not offer the `Listen` / `Speak`
+   groups, use the bare rows as the fallback instead: `qwen3-asr-1.7b`
+   (STT) / `ming3-tts-0.5b` (TTS). This is a deploy-side pick only,
+   never a values default.
 
 ## Step 4 — MCP Server integration (owner-side)
 

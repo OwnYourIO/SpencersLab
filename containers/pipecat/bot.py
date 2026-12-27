@@ -14,6 +14,7 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI, WebSocket
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from loguru import logger
 from mcp.client.session_group import StreamableHttpParameters
 from pipecat.audio.turn.smart_turn.local_smart_turn_v3 import LocalSmartTurnAnalyzerV3
@@ -268,6 +269,16 @@ app = FastAPI()
 # Resolved from this file, not the working directory, so the same
 # route serves from /app in the image and from a dev checkout.
 INDEX_HTML = Path(__file__).resolve().parent / "static" / "index.html"
+
+# The client page's import map resolves ./vendor against the page URL,
+# so the bundles need a real /vendor route or every import 404s.
+app.mount(
+    "/vendor",
+    StaticFiles(
+        directory=Path(__file__).resolve().parent / "static" / "vendor",
+    ),
+    name="vendor",
+)
 
 
 @app.get("/health")

@@ -62,7 +62,10 @@ def _group_rows(cfg):
 def test_c01_values_carry_listen_and_speak_with_renamed_ids():
     """C01 AC1: Listen x1 and Speak x2 (ming order 1, breeze order 2) with
     the listen-*/speak-* model_info.ids; Embedding unchanged; the four
-    rows keep the exact pre-rename member shape."""
+    rows keep the exact pre-rename member shape. Re-pinned by C10
+    (2026-12-27): Listen alone carries model_info.mode:
+    audio_transcription — the proved proxy read — the other three
+    rows stay id-only."""
     cfg = A.chart_values()["config"]
     rows = _group_rows(cfg)
     assert len(rows) == 4, f"C01: Listen/Speak/Embedding rows are {len(rows)}, want 4"
@@ -76,8 +79,18 @@ def test_c01_values_carry_listen_and_speak_with_renamed_ids():
         assert params.get("model") == model, f"C01: {key} model {params.get('model')!r} != {model!r}"
         assert params.get("api_base") == api_base, f"C01: {key} api_base drifted: {api_base!r}"
         assert params.get("order") == order, f"C01: {key} order {params.get('order')!r} != {order}"
-        assert set(entry.get("model_info") or {}) == {"id"}, (
-            f"C01: {key} model_info must stay id-only")
+        info = entry.get("model_info") or {}
+        if key[0] == "Listen":
+            # C10 re-pin: the proved read lets this row alone carry
+            # the mode byte; a wrong or extra byte still reddens.
+            assert set(info) == {"id", "mode"} \
+                and info.get("mode") == "audio_transcription", (
+                    f"C01/C10: Listen model_info must be id + "
+                    f"mode: audio_transcription: {info}")
+        else:
+            assert set(info) == {"id"}, (
+                f"C01: {key} model_info must stay id-only — the "
+                "mode allowance stops at Listen")
         seen[key] = entry
     assert set(seen) == set(RENAMED_GROUPS), (
         f"C01: group keys present {sorted(seen)} != renamed set {sorted(RENAMED_GROUPS)}")

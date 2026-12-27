@@ -138,7 +138,7 @@ charts:
     ServerSideApply: "false"
   # Wyoming OpenAI proxy for the dev HA instance: Wyoming is TCP 10300,
   # not HTTP, and its only consumers are in-cluster (dev-home-assistant
-  # and future satellites at dev-wyoming-openai:10300), so the trio's
+  # and future satellites at wyoming-openai:10300), so the trio's
   # proxy leg is N/A by design — same ClusterIP-only, no-ingress
   # posture as mosquitto above. An ingress.subdomains HTTP entry would
   # be a dead route, not a proxy leg.
