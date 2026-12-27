@@ -13,9 +13,10 @@
 #   t2[C07 AC1]  .opencode/opencode.jsonc carries dev-research and
 #                dev-research-ddg, each with the fleet's exact
 #                remote-entry shape (remote/disabled:false).
-#                [AD-503 C15, dated 2026-12-26: both rows now carry an
-#                explicit timeout {catalog: 60000, execution: 1800000}
-#                — omission was proven to leave a 60.009 s cap (C11).]
+#                [AD-503 C15/C17, dated 2026-12-26: both rows carry
+#                timeout {catalog: 60000} only — C17 deletes the C15
+#                execution: 1800000 cap, restoring the grounded
+#                12-hour execution default (43200000 ms).]
 #   t1[AD-503 C13]  both rendered servers carry the writable-/tmp
 #                fix (TMPDIR=/tmp, tmp emptyDir volume, mcp container
 #                volumeMount at /tmp). C14's GET / 404 is proxy-owned
@@ -229,17 +230,19 @@ for key, url in (("dev-research", "https://mcp.dev.scifi.farm/research/mcp"),
     for frag in ('"type": "remote"', '"disabled": false'):
         if frag not in block:
             sys.exit(f"FAIL: t2: {key} entry lacks {frag} (fleet remote-entry shape)")
-    # AD-503 C15 (AC1): an explicit timeout object — omission was proven
-    # to leave a 60.009 s cap (C11), so the old "no timeout" pin is
-    # re-pinned to catalog 60000 / execution 1800000.
-    for frag in ('"timeout"', '"catalog": 60000', '"execution": 1800000'):
+    # AD-503 C17 (AC1): timeout {catalog: 60000} only — execution is
+    # absent so the 12-hour execution default applies (schema + docs +
+    # binary; the C15 1800000 cap is deleted, not raised).
+    for frag in ('"timeout"', '"catalog": 60000'):
         if frag not in block:
-            sys.exit(f"FAIL: t2: {key} entry lacks {frag} (AD-503 C15 AC1: explicit "
-                     "raised execution; omission leaves a 60.009 s cap)")
+            sys.exit(f"FAIL: t2: {key} entry lacks {frag} (AD-503 C17 AC1)")
+    if '"execution"' in block:
+        sys.exit(f"FAIL: t2: {key} carries an execution key — C17 deletes the "
+                 "30-minute cap; execution must be absent (AD-503 C17 AC1)")
     for banned in ('"oauth"', '"headers"'):
         if banned in block:
             sys.exit(f"FAIL: t2: {key} must NOT carry {banned} — the key rides server-side (fleet shape)")
-print("ok: t2: dev-research + dev-research-ddg carry the fleet shape + the C15 timeout object (C07 AC1; AD-503 C15 AC1)")
+print("ok: t2: dev-research + dev-research-ddg carry the fleet shape + timeout {catalog: 60000} only (C07 AC1; AD-503 C17 AC1)")
 PY
   checks=$((checks + 1))
 fi

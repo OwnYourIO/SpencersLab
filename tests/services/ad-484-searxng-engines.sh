@@ -25,12 +25,23 @@
 #                    [AD-503 C02: hackernews joins keep-enabled
 #                    (disabled: false); the 3 dictionary-utility engines
 #                    join the disabled arm.]
+#   t3[AD-503 C18 AC1]  the rendered settings.yml carries the
+#                    resilience shape (RESEARCH.md § SearXNG
+#                    resilience, ranked order): outgoing.
+#                    max_request_timeout 8.0, per-engine timeout 4–5
+#                    for openlibrary/wttr.in/wolframalpha only,
+#                    search.ban_time_on_fail 30 / max_ban_time_on_fail
+#                    300, and no suspended_times/request_timeout
+#                    churn; charts/searxng/values.yaml sets
+#                    GRANIAN_BLOCKING_THREADS (16–32) on main, with
+#                    no GRANIAN_WORKERS and the 100m CPU request
+#                    unchanged.
 #
 # Charts render from a /tmp/opencode COPY after `helm dependency update`
 # (charts/**/charts is gitignored; the worktree is never written) —
 # registry-unreachable is skip-with-warning, per dev-mcp-fleet.sh t2/t3.
 #
-# Usage: bash tests/services/ad-484-searxng-engines.sh [t1] [t2]
+# Usage: bash tests/services/ad-484-searxng-engines.sh [t1] [t2] [t3]
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)" || { echo "fail: not in repo"; exit 2; }
@@ -69,18 +80,18 @@ trap 'rm -rf "$WORK"' EXIT
 
 # --- shared: copy + dependency update + lint + render -------------------------
 sx_render=""
-if want t1 || want t2; then
+if want t1 || want t2 || want t3; then
   [ -d "$SEARXNG_CHART" ] ||
     fail "t1: $SEARXNG_CHART does not exist (nothing to dependency-update, lint, or render)"
   if [ -z "$helm_bin" ]; then
-    skip "t1-t2: no helm binary; the searxng render was not run"
+    skip "t1-t3: no helm binary; the searxng render was not run"
   else
     sx_copy="$WORK/searxng"
     cp -R "$SEARXNG_CHART"/. "$sx_copy"/
     sx_dep_log="$WORK/dep.log"
     if ! (cd "$sx_copy" && "$helm_bin" dependency update .) >"$sx_dep_log" 2>&1; then
       if grep -qiE 'dial tcp|no such host|connection refused|TLS handshake|network is unreachable|Failed to download|failed to fetch|could not download' "$sx_dep_log"; then
-        skip "t1-t2: helm dependency update could not reach the registry for $SEARXNG_CHART here; not run (log at $sx_dep_log)"
+        skip "t1-t3: helm dependency update could not reach the registry for $SEARXNG_CHART here; not run (log at $sx_dep_log)"
       else
         tail -n 30 "$sx_dep_log" >&2
         fail "helm dependency update failed for $SEARXNG_CHART (log at $sx_dep_log)"
@@ -142,6 +153,28 @@ engines = (s or {}).get("engines")
 if not isinstance(engines, list):
     sys.exit(f"FAIL: settings.yml engines is {engines!r}, expected a list")
 print(json.dumps([{"name": e.get("name"), "disabled": e.get("disabled")} for e in engines]))
+PY
+}
+
+# Full settings.yml parse for t3 (the C18 resilience shape); the render
+# runs once and is shared with t1/t2.
+settings_json() {
+  python3 - "$sx_render" <<'PY'
+import json, sys, yaml
+
+docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+es = [d for d in docs if d.get("kind") == "ExternalSecret"
+      and (d.get("metadata") or {}).get("name") == "searxng"]
+if len(es) != 1:
+    sys.exit(f"FAIL: expected exactly one ExternalSecret named searxng, got {len(es)}")
+tmpl = (((es[0].get("spec") or {}).get("target") or {}).get("template") or {}).get("data") or {}
+settings = tmpl.get("settings.yml")
+if settings is None:
+    sys.exit(f"FAIL: the target Secret template has no settings.yml key (keys: {sorted(tmpl)})")
+s = yaml.safe_load(settings)
+if not isinstance(s, dict):
+    sys.exit(f"FAIL: settings.yml parsed to {s!r}, expected a mapping")
+print(json.dumps(s))
 PY
 }
 
@@ -247,6 +280,103 @@ for n in KEEP_DISABLED:
 if bad:
     sys.exit("FAIL: t2: " + "; ".join(bad))
 print(f"ok: t2: {len(KEEP_ENABLED)} keep-enabled engines stay enabled; {len(KEEP_DISABLED)} dict/IP-blocked engines stay disabled (C02 AC1+AC2)")
+PY
+    checks=$((checks + 1))
+  fi
+fi
+
+# --- t3: resilience shape — response-budget caps + thread lift (C18 AC1) ----
+# Ranked order from RESEARCH.md § SearXNG resilience: the response
+# budget is capped first (max_request_timeout + the three slow
+# general engines), then generic-failure bans stop the 5 s re-query
+# churn, and the blocking-thread ceiling lifts on the chart side.
+# The settings.yml shape is a parity pin: it must move with the
+# template edit, in the same commit. Values are parsed from
+# charts/searxng/values.yaml directly (the main container env), not
+# from a render, so a GRANIAN_* change reddens here even if the
+# template render still passes.
+if want t3; then
+  if [ -z "$sx_render" ]; then
+    skip "t3: no render (see skip above)"
+  else
+    SETTINGS_JSON="$(settings_json)" SEARXNG_VALUES="$SEARXNG_CHART/values.yaml" python3 - <<'PY'
+import json, os, sys, yaml
+
+s = json.loads(os.environ["SETTINGS_JSON"])
+bad = []
+
+def num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+# Response budget: the slowest-engine max() is capped at 8.0 s, so a
+# /search degrades to unresponsive_engines instead of hanging past
+# gpt-researcher's 20 s client timeout.
+outgoing = s.get("outgoing") or {}
+if not num(outgoing.get("max_request_timeout")) or outgoing.get("max_request_timeout") != 8.0:
+    bad.append(f"outgoing.max_request_timeout={outgoing.get('max_request_timeout')!r}, want 8.0 (C18 AC1)")
+# request_timeout is left alone (3.0 default): raising it alone would
+# lengthen every search's budget.
+if "request_timeout" in outgoing and outgoing.get("request_timeout") != 3.0:
+    bad.append(f"outgoing.request_timeout={outgoing.get('request_timeout')!r}, want it left at the 3.0 default (C18 AC1)")
+# Generic-failure bans: flat 30 s instead of re-querying every 5 s.
+search = s.get("search") or {}
+if search.get("ban_time_on_fail") != 30:
+    bad.append(f"search.ban_time_on_fail={search.get('ban_time_on_fail')!r}, want 30 (C18 AC1)")
+if search.get("max_ban_time_on_fail") != 300:
+    bad.append(f"search.max_ban_time_on_fail={search.get('max_ban_time_on_fail')!r}, want 300 (C18 AC1)")
+# Typed suspended_times stay at the pin's 180/3600/180 — untouched.
+if "suspended_times" in search:
+    bad.append("search.suspended_times is present — the C18 fix leaves the pin's "
+               "suspended_times alone (RESEARCH.md pin-vs-docs contradiction)")
+if search.get("formats") != ["html", "json"]:
+    bad.append(f"search.formats={search.get('formats')!r}, want ['html', 'json'] (the JSON API the MCP servers consume)")
+
+engines = {e.get("name"): e for e in (s.get("engines") or [])}
+# Only the three slow general engines get a per-engine timeout (4–5 s);
+# every other engine keeps the outgoing.request_timeout default, so the
+# max() that sets the response budget drops from 9–10 s to ≤ 5 s.
+for name in ("openlibrary", "wttr.in", "wolframalpha"):
+    e = engines.get(name)
+    if e is None:
+        bad.append(f"engine {name!r} missing from the roster (C18 AC1)")
+    elif not num(e.get("timeout")) or not (4 <= e.get("timeout") <= 5):
+        bad.append(f"engine {name!r} timeout={e.get('timeout')!r}, want 4–5 (C18 AC1)")
+    elif name != "wttr.in" and e.get("disabled") is not False:
+        bad.append(f"engine {name!r} renders disabled={e.get('disabled')!r}, want false (keep-enabled)")
+    elif name == "wttr.in" and e.get("disabled") is True:
+        bad.append("engine 'wttr.in' renders disabled: true — the timeout cap must not disable it")
+timed = sorted(n for n, e in engines.items() if "timeout" in e)
+if timed != ["openlibrary", "wolframalpha", "wttr.in"]:
+    bad.append(f"engines carrying a timeout key: {timed}, want exactly "
+               "['openlibrary', 'wolframalpha', 'wttr.in'] (C18 AC1)")
+
+# Thread ceiling: GRANIAN_BLOCKING_THREADS on the main container only
+# (16–32 per RESEARCH.md §2; the C18 probe shows the knee). No
+# GRANIAN_WORKERS (suspension state is in-memory per process) and no
+# CPU request raise (no CPU limit is set, so throttling is not the
+# mechanism).
+values = yaml.safe_load(open(os.environ["SEARXNG_VALUES"]))
+main = (((values.get("app-template") or {}).get("controllers") or {}).get("searxng") or {}) \
+    .get("containers", {}).get("main") or {}
+env = main.get("env") or {}
+if "GRANIAN_BLOCKING_THREADS" not in env:
+    bad.append("main container env has no GRANIAN_BLOCKING_THREADS (C18 AC1)")
+else:
+    try:
+        threads = int(env["GRANIAN_BLOCKING_THREADS"])
+    except (TypeError, ValueError):
+        threads = None
+    if threads is None or not (16 <= threads <= 32):
+        bad.append(f"GRANIAN_BLOCKING_THREADS={env.get('GRANIAN_BLOCKING_THREADS')!r}, want an int in 16–32 (C18 AC1)")
+if "GRANIAN_WORKERS" in env:
+    bad.append("GRANIAN_WORKERS is set — worker counts multiply upstream load and split suspension state (C18 AC1)")
+if ((main.get("resources") or {}).get("requests") or {}).get("cpu") != "100m":
+    bad.append(f"main resources.requests.cpu={((main.get('resources') or {}).get('requests') or {}).get('cpu')!r}, "
+               "want '100m' unchanged (C18 AC1)")
+if bad:
+    sys.exit("FAIL: t3: " + "; ".join(bad))
+print("ok: t3: settings.yml carries max_request_timeout 8.0, ban 30/300, the three "
+      "4–5 s engine timeouts, and main carries GRANIAN_BLOCKING_THREADS 16–32 (AD-503 C18 AC1)")
 PY
     checks=$((checks + 1))
   fi

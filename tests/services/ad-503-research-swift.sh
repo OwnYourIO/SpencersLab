@@ -12,8 +12,8 @@
 #                research (the post-C13/C14 entry, inherited whole).
 #   t2[C12 AC1]  .opencode/opencode.jsonc carries dev-research-swift
 #                mirroring dev-research exactly: remote, disabled:false,
-#                the C15 timeout object (catalog 60000 / execution
-#                1800000), no oauth/headers.
+#                timeout {catalog: 60000} only (AD-503 C17: execution
+#                absent, 12-hour default), no oauth/headers.
 #
 # The render follows ad-503-research-ddg.sh t1's fixture lift (the dev
 # hivetools slice lifted the way production lifts it); registry-
@@ -180,7 +180,7 @@ PY
   fi
 fi
 
-# --- t2: client row mirrors dev-research, C15 timeout included ----------
+# --- t2: client row mirrors dev-research, C17 timeout shape ----------
 if want t2; then
   python3 - "$OC_CFG" <<'PY'
 import re, sys
@@ -205,15 +205,19 @@ if '"url": "https://mcp.dev.scifi.farm/research-swift/mcp"' not in block:
 for frag in ('"type": "remote"', '"disabled": false'):
     if frag not in block:
         sys.exit(f"FAIL: t2: dev-research-swift entry lacks {frag} (fleet remote-entry shape)")
-# AD-503 C15 (AC1): the C15 sweep includes this entry — an explicit
-# timeout object, since omission leaves a 60.009 s cap (C11).
-for frag in ('"timeout"', '"catalog": 60000', '"execution": 1800000'):
+# AD-503 C17 (AC1): timeout {catalog: 60000} only — execution is
+# absent so the 12-hour execution default applies (schema + docs +
+# binary; the C15 1800000 cap is deleted, not raised).
+for frag in ('"timeout"', '"catalog": 60000'):
     if frag not in block:
-        sys.exit(f"FAIL: t2: dev-research-swift entry lacks {frag} (AD-503 C15 AC1)")
+        sys.exit(f"FAIL: t2: dev-research-swift entry lacks {frag} (AD-503 C17 AC1)")
+if '"execution"' in block:
+    sys.exit("FAIL: t2: dev-research-swift carries an execution key — C17 deletes the "
+             "30-minute cap; execution must be absent (AD-503 C17 AC1)")
 for banned in ('"oauth"', '"headers"'):
     if banned in block:
         sys.exit(f"FAIL: t2: dev-research-swift must NOT carry {banned} — the key rides server-side")
-print("ok: t2: dev-research-swift mirrors dev-research, with the C15 timeout object (C12 AC1; AD-503 C15 AC1)")
+print("ok: t2: dev-research-swift mirrors dev-research, timeout {catalog: 60000} only (C12 AC1; AD-503 C17 AC1)")
 PY
   checks=$((checks + 1))
 fi

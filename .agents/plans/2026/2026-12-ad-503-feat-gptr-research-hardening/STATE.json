@@ -25,8 +25,8 @@
       "watcher": "ses_d50cff311ffej4PrVX4YqeZyZN"
     }
   ],
-  "current_wave": 7,
-  "updated_at": "2026-12-26T15:01:10-07:00",
+  "current_wave": 8,
+  "updated_at": "2026-12-26T16:41:46-07:00",
   "kickoff": {
     "slug": "ad-503-feat-gptr-research-hardening",
     "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-503-feat-gptr-research-hardening",
@@ -537,10 +537,58 @@
           "summary": "AC met repo-side; fresh-pair live readback owed post-merge"
         }
       ]
+    },
+    "C17": {
+      "status": "done",
+      "wave": 8,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d4b29c2fdffeelDE30Ki0oC4S9",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4b29c2fdffeelDE30Ki0oC4S9",
+          "status": "DONE",
+          "commit": "957220c054433bb9d1a9e8f2750d951dda9be1ee",
+          "summary": "Deleted execution only on all four dev-research* rows; catalog 60000 kept; omission falls back to 12 h default"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d4b20e087ffeGBW1wA4z5rE1Nh",
+          "status": "APPROVED",
+          "summary": "All four t2 suites pass; diff is exactly four one-key deletions"
+        }
+      ]
+    },
+    "C18": {
+      "status": "done",
+      "wave": 8,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d4b1caf33ffeznRl9vO7GqYWdq",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d4b1caf33ffeznRl9vO7GqYWdq",
+          "status": "DONE",
+          "commit": "403e1ceeb25211618c174be6b161bac676076250",
+          "summary": "GRANIAN_BLOCKING_THREADS=16, max_request_timeout 8.0, per-engine timeout 5 x3, ban 30/300; client patch withheld pending probe gate; gpu parity read recorded"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d4b17bfdaffekkXoEsRJlFaiu4",
+          "status": "APPROVED",
+          "summary": "AC1 met; AC2/AC3 concurrency probe owed post-resync"
+        }
+      ]
     }
   },
   "blocked": [],
   "deferred": [],
   "approval_note": "USER-APPROVED 2026-12-25 in the batched round (owner answers Q1-Q8, all first-option except Q5 SearXNG dictionary-utility disables). Planning-stop basis: LARGE (4+ containers/charts/services: 2 containers, 2 charts, 3 hivetools services); Deployment HITL stop by default.",
-  "followup_note": "Post-merge follow-up chunks C12-C15 appended 2026-12-26 (owner direction; landing head d78a391ae, PR #622 merge b004d8d50). Wave 5: C13/C14/C15; wave 6: C12. C01-C11 unchanged (done). C16 appended 2026-12-26 (owner direction, post-#623 deploy at head 434fdbf47): full LDR rename local-deep-research -> researcher, wave 7, depends_on []."
+  "followup_note": "Post-merge follow-up chunks C12-C15 appended 2026-12-26 (owner direction; landing head d78a391ae, PR #622 merge b004d8d50). Wave 5: C13/C14/C15; wave 6: C12. C01-C11 unchanged (done). C16 appended 2026-12-26 (owner direction, post-#623 deploy at head 434fdbf47): full LDR rename local-deep-research -> researcher, wave 7, depends_on []. C17 + C18 appended 2026-12-26 (owner direction, post-#624 at head bb4d43d4a): wave 8, depends_on [] each."
 }

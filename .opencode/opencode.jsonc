@@ -93,8 +93,7 @@
         "url": "https://mcp.dev.scifi.farm/research/mcp",
         "disabled": false,
         "timeout": {
-          "catalog": 60000,
-          "execution": 1800000
+          "catalog": 60000
         }
       },
       // Second gptr instance on the DuckDuckGo retriever (AD-503 C07) —
@@ -105,8 +104,7 @@
         "url": "https://mcp.dev.scifi.farm/research-ddg/mcp",
         "disabled": false,
         "timeout": {
-          "catalog": 60000,
-          "execution": 1800000
+          "catalog": 60000
         }
       },
       // Third gptr instance with SMART_LLM on Small (AD-503 C12) — same
@@ -117,8 +115,7 @@
         "url": "https://mcp.dev.scifi.farm/research-swift/mcp",
         "disabled": false,
         "timeout": {
-          "catalog": 60000,
-          "execution": 1800000
+          "catalog": 60000
         }
       },
       // researcher MCP server (LearningCircuit/local-deep-research, AD-503 C10) — the
@@ -129,8 +126,7 @@
         "url": "https://mcp.dev.scifi.farm/researcher/mcp",
         "disabled": false,
         "timeout": {
-          "catalog": 60000,
-          "execution": 1800000
+          "catalog": 60000
         }
       },
       // Actual Budget (wuulf) MCP, both tiers (cf-156) — project-scoped by

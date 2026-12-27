@@ -20,10 +20,12 @@
 #                    /research -> mcp-mcp-research-proxy:8000.
 #   t2[C03 AC3]      .opencode/opencode.jsonc carries dev-research with the
 #                    fleet's exact remote-entry shape.
-#                    [AD-503 C15, dated 2026-12-26: the row now carries an
-#                    explicit timeout {catalog: 60000, execution: 1800000}
-#                    — omission was proven to leave a 60.009 s cap (C11),
-#                    so the old "no timeout object" pin is re-pinned.]
+#                    [AD-503 C15/C17, dated 2026-12-26: the row carries
+#                    timeout {catalog: 60000} only — C17 deletes the
+#                    C15 execution: 1800000 cap, restoring the grounded
+#                    12-hour execution default (43200000 ms, schema +
+#                    docs + binary; EXPLORE.md § 30-minute timeout
+#                    grounding). The old 60.009 s premise is refuted.]
 #   t3[C03 AC4]      rulesync generate --check clean (overview.md row edit +
 #                    regeneration committed together).
 #   t4[C03 AC6]      tests/renovate/dockerfile-pins.sh still green with the
@@ -218,10 +220,10 @@ if want t2; then
   grep -q 'https://mcp.dev.scifi.farm/research/mcp' "$OC_CFG" \
     || fail "t2: dev-research does not point at https://mcp.dev.scifi.farm/research/mcp"
   # Fleet remote-entry shape: type remote + disabled:false, plus the
-  # AD-503 C15 explicit timeout object. Omission was proven to leave a
-  # 60.009 s cap (C11), so the old "no timeout object" pin is re-pinned
-  # to catalog 60000 / execution 1800000 (30 min, above LDR's worst
-  # case and the measured 3.4 min detailed_research).
+  # AD-503 C17 timeout shape — catalog 60000 only, execution absent.
+  # execution defaults to 43200000 ms (12 h) when omitted (schema +
+  # docs + local binary, EXPLORE.md § 30-minute timeout grounding);
+  # the C15 execution: 1800000 cap is deleted, not raised.
   python3 - "$OC_CFG" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
@@ -243,14 +245,17 @@ else:
 for frag in ('"type": "remote"', '"disabled": false'):
     if frag not in block:
         sys.exit(f"FAIL: t2: dev-research entry lacks {frag} (fleet remote-entry shape)")
-for frag in ('"timeout"', '"catalog": 60000', '"execution": 1800000'):
+for frag in ('"timeout"', '"catalog": 60000'):
     if frag not in block:
-        sys.exit(f"FAIL: t2: dev-research entry lacks {frag} (AD-503 C15 AC1: "
-                 "explicit raised execution; omission leaves a 60.009 s cap)")
+        sys.exit(f"FAIL: t2: dev-research entry lacks {frag} (AD-503 C17 AC1)")
+if '"execution"' in block:
+    sys.exit("FAIL: t2: dev-research carries an execution key — C17 deletes the "
+             "30-minute cap; execution must be absent so the 12-hour default "
+             "applies (AD-503 C17 AC1)")
 for banned in ('"oauth"', '"headers"'):
     if banned in block:
         sys.exit(f"FAIL: t2: dev-research must NOT carry {banned} — the key rides server-side")
-print("ok: t2: dev-research carries the fleet shape + the C15 timeout object (C03 AC3; AD-503 C15 AC1)")
+print("ok: t2: dev-research carries the fleet shape + timeout {catalog: 60000} only (C03 AC3; AD-503 C17 AC1)")
 PY
   checks=$((checks + 1))
 fi

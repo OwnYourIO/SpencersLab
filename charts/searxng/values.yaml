@@ -24,6 +24,11 @@ app-template:
             SEARXNG_BIND_ADDRESS: "0.0.0.0"
             REDIS_URL: "redis://localhost:6379/0"
             TZ: Etc/UTC
+            # The image bakes 4 blocking threads and each /search holds one
+            # until its slowest engine answers, so 4 concurrent searches
+            # saturate the server. 16 covers DEEP_RESEARCH_CONCURRENCY=4
+            # with headroom; the post-resync probe gates raising to 32.
+            GRANIAN_BLOCKING_THREADS: "16"
           envFrom:
             - secretRef:
                 name: *chartName

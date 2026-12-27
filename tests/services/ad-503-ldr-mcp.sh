@@ -21,11 +21,10 @@
 #                fleet shape: remote, disabled:false, no headers;
 #                oauth only as an explicit `false` if the smoke
 #                recorded a sticky needs_auth badge.
-#                [AD-503 C15, dated 2026-12-26: the row now carries an
-#                explicit timeout {catalog: 60000, execution: 1800000}
-#                — omission was proven to kill calls at 60.009 s while
-#                the server completed orphaned (C11), so the old
-#                "no timeout" pin is re-pinned.]
+#                [AD-503 C15/C17, dated 2026-12-26: the row carries
+#                timeout {catalog: 60000} only — C17 deletes the C15
+#                execution: 1800000 cap, restoring the grounded
+#                12-hour execution default (43200000 ms).]
 #
 # The render follows ad-388-gptr-mcp.sh t1's fixture lift; registry-
 # unreachable is skip-with-warning, per that suite.
@@ -209,20 +208,21 @@ if '"url": "https://mcp.dev.scifi.farm/researcher/mcp"' not in block:
 for frag in ('"type": "remote"', '"disabled": false'):
     if frag not in block:
         sys.exit(f"FAIL: t2: dev-researcher entry lacks {frag} (fleet remote-entry shape)")
-# AD-503 C15 (AC1): an explicit timeout object — omission was proven
-# to leave a 60.009 s cap (C11), so the old "no timeout" pin is
-# re-pinned to catalog 60000 / execution 1800000 (30 min, above LDR's
-# worst-case generate_report and the measured 3.4 min detailed_research).
-for frag in ('"timeout"', '"catalog": 60000', '"execution": 1800000'):
+# AD-503 C17 (AC1): timeout {catalog: 60000} only — execution is
+# absent so the 12-hour execution default applies (schema + docs +
+# binary; the C15 1800000 cap is deleted, not raised).
+for frag in ('"timeout"', '"catalog": 60000'):
     if frag not in block:
-        sys.exit(f"FAIL: t2: dev-researcher entry lacks {frag} (AD-503 C15 AC1: "
-                 "explicit raised execution; omission leaves a 60.009 s cap)")
+        sys.exit(f"FAIL: t2: dev-researcher entry lacks {frag} (AD-503 C17 AC1)")
+if '"execution"' in block:
+    sys.exit("FAIL: t2: dev-researcher carries an execution key — C17 deletes the "
+             "30-minute cap; execution must be absent (AD-503 C17 AC1)")
 if '"headers"' in block:
     sys.exit("FAIL: t2: dev-researcher must NOT carry \"headers\" — the key rides server-side")
 if '"oauth"' in block and '"oauth": false' not in block:
     sys.exit("FAIL: t2: an oauth key other than explicit false — the key rides server-side, "
              "oauth:false is only the recorded needs_auth-badge verdict")
-print("ok: t2: dev-researcher carries the fleet shape + the C15 timeout object (C10 AC2; AD-503 C15 AC1)")
+print("ok: t2: dev-researcher carries the fleet shape + timeout {catalog: 60000} only (C10 AC2; AD-503 C17 AC1)")
 PY
   checks=$((checks + 1))
 fi
