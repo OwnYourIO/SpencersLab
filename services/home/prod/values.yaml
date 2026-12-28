@@ -1203,7 +1203,7 @@ hivetools:
     # is the platform Keycloak OIDC the commented block below re-enables.
     wuulf-budget:
       enabled: true
-      image: sstefanov/actual-mcp:v1.15.1
+      image: sstefanov/actual-mcp:v1.16.0
       transport: streamable-http
       mcpPort: 3000
       # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
@@ -1256,7 +1256,7 @@ hivetools:
     # same server-side Actual key, so the flag alone decides who may write.
     wuulf-budget-admin:
       enabled: true
-      image: sstefanov/actual-mcp:v1.15.1
+      image: sstefanov/actual-mcp:v1.16.0
       transport: streamable-http
       mcpPort: 3000
       # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
