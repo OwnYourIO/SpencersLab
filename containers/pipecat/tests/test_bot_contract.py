@@ -208,15 +208,18 @@ def test_llm_via_ai_router_with_env_driven_model():
 
 def test_mcp_client_targets_ha_streamable_http_with_both_auth_shapes():
     source = _source()
-    """C03 Q2/Q3: MCPClient (streamable HTTP) to
-    https://home-assistant.scifi.farm:8123 + /api/mcp, supporting
-    BOTH Bearer long-lived token (HA_TOKEN, first) and OAuth PKCE
-    (fallback)."""
+    """C03 Q2/Q3, re-pinned by C11: MCPClient (streamable HTTP) to
+    https://home-assistant.scifi.farm/api/mcp (no port — the dev
+    Traefik ingress terminates TLS on 443), supporting BOTH Bearer
+    long-lived token (HA_TOKEN, first) and OAuth PKCE (fallback)."""
     assert "MCPClient" in source, "C03 AC6: MCPClient missing"
     assert "StreamableHttpParameters" in source or "streamable" in source.lower(), (
         "C03 AC6: MCPClient must use streamable HTTP parameters")
-    assert "home-assistant.scifi.farm:8123" in source, (
-        "C03 Q2: HA host https://home-assistant.scifi.farm:8123 missing from bot.py")
+    assert "home-assistant.scifi.farm:8123" not in source, (
+        "C11: dead :8123 port survives in bot.py — the dev Traefik "
+        "ingress terminates TLS on 443, so the HA host carries no port")
+    assert 'HA_MCP_URL = os.getenv("HA_MCP_URL", "https://home-assistant.scifi.farm/api/mcp")' in source, (
+        "C11: HA_MCP_URL must be an os.getenv read with the no-port default")
     assert "/api/mcp" in source, "C03 Q2: HA MCP path /api/mcp missing"
     assert "HA_TOKEN" in source and "Bearer" in source, (
         "C03 Q3: Bearer long-lived-token (HA_TOKEN) auth shape missing")

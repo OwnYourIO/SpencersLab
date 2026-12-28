@@ -8,16 +8,17 @@ Wyoming, conversation-agent, Assist pipeline, or MCP Server config is
 managed in this repo. This file documents; it never configures.
 
 Access the HA instance at the LAN host
-`https://home-assistant.scifi.farm:8123` (the dev instance,
-`dev-home-assistant:8123` in-cluster). The HA database credential for
-that instance is already filled repo-side (see "Credentials"), so no
-database step is part of this runbook.
+`https://home-assistant.scifi.farm` (the dev instance,
+`dev-home-assistant:8123` in-cluster). The dev Traefik ingress
+terminates TLS on 443, so the public host carries no port. The HA
+database credential for that instance is already filled repo-side
+(see "Credentials"), so no database step is part of this runbook.
 
 ## Decided shape
 
 | Fact | Decided value |
 |---|---|
-| HA host / port | `home-assistant.scifi.farm` on port `8123` |
+| HA host / port | `home-assistant.scifi.farm` (no port — dev Traefik terminates TLS on 443) |
 | MCP transport | Streamable HTTP at `/api/mcp` (primary) |
 | MCP auth | Bearer long-lived token (`HA_TOKEN`) first; OAuth 2.0 PKCE fallback if rejected |
 | STT group | `Listen` (LiteLLM group, via ai-router) |
@@ -96,7 +97,7 @@ this proxy-based integration instead.
 1. In the HA UI: Settings → Devices & services → Add integration →
    MCP Server.
 2. Use the primary Streamable HTTP endpoint
-   `https://home-assistant.scifi.farm:8123/api/mcp`. The legacy SSE
+   `https://home-assistant.scifi.farm/api/mcp`. The legacy SSE
    path, `/mcp_server/sse`, is secondary only — use it only if the
    Streamable HTTP `/api/mcp` endpoint is unavailable.
 3. Auth is Bearer first: the long-lived access token created under
@@ -113,8 +114,8 @@ this proxy-based integration instead.
 
 The Pipecat bot runs on **gpu** (`gpu-pipecat`, namespace `default`,
 public host `voice.spencerslab.com:7860`) and reaches HA on **dev**
-over the LAN host `https://home-assistant.scifi.farm:8123` — the MCP
-client dials `https://home-assistant.scifi.farm:8123/api/mcp` with
+over the LAN host `https://home-assistant.scifi.farm` — the MCP
+client dials `https://home-assistant.scifi.farm/api/mcp` with
 Streamable HTTP parameters, Bearer first (`HA_TOKEN`), OAuth PKCE
 fallback. Its other legs stay in-cluster or public: realtime STT
 goes direct to the Radiance Service DNS on gpu, and LLM/TTS batch
@@ -135,7 +136,7 @@ ArgoCD-synced pipecat deployment (auth). Record them here as owed —
 never claim passing.
 
 - **Reachability smoke (Q2) — OWED.** From a gpu-cluster pod, verify
-  `https://home-assistant.scifi.farm:8123` is reachable and that
+  `https://home-assistant.scifi.farm` is reachable and that
   `/api/mcp` answers. Outcome: not run in this session (no gpu pod
   access; owner-mint + ArgoCD sync gate the run). If unreachable,
   flag `NEEDS_INFO` with the observed failure and do not invent an

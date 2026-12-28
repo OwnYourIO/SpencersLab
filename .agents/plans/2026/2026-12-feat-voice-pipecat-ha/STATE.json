@@ -1,6 +1,6 @@
 {
   "feature": "2026/2026-12-feat-voice-pipecat-ha",
-  "plan_status": "approved",
+  "plan_status": "pending",
   "plan_approval": {
     "basis": "owner batched round 2026-12-23 \u2014 all 8 open questions answered and confirmed (Q8 deviated from the plan's best guess: mint fresh items; Q6 stays an open placeholder inside the approved plan)",
     "approved_at": "2026-12-23T14:52:20-07:00"
@@ -9,7 +9,7 @@
   "coord_session_reason": "no rename performed \u2014 no Session origin line in launch; leg-2 script not run",
   "test_session": "ses_d5b1b916cffe4ThbilPyJxGPlm",
   "current_wave": 2,
-  "updated_at": "2026-12-23T17:45:08-07:00",
+  "updated_at": "2026-12-28T01:44:41-07:00",
   "kickoff": {
     "slug": "feat-voice-pipecat-ha",
     "type": "feat",
@@ -148,6 +148,26 @@
       "review_rounds": 0,
       "last_verdict": null,
       "handoffs": []
+    },
+    "C11": {
+      "status": "pending",
+      "wave": 2,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C12": {
+      "status": "pending",
+      "wave": 2,
+      "depends_on": [
+        "C11"
+      ],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
     }
   },
   "blocked": [],
@@ -157,7 +177,7 @@
     "Radiance fleet / LiteLLM model_list work \u2014 out of scope (working up to LiteLLM)"
   ],
   "plan_replan": {
-    "basis": "owner's four follow-up items (2026-12-23), grounded by explore scout ses_d5a842fc9ffeSGsWC6zcbAcInV \u2014 persisted in EXPLORE.md's rework section; C01-C04 stay done, rework adds C05-C07",
-    "replanned_at": "2026-12-23T17:45:08-07:00"
+    "basis": "owner's four follow-up items (2026-12-23), grounded by explore scout ses_d5a842fc9ffeSGsWC6zcbAcInV \u2014 persisted in EXPLORE.md's rework section; C01-C04 stay done, rework adds C05-C07; 2026-12-28 follow-up adds C11 (owner-reported gpu-pipecat ConnectError \u2014 bot.py hardcodes the dead :8123 port; grounded by the owner's log read, no scout); 2026-12-28 second follow-up adds C12 (owner ruling 2026-12-28: HA_MCP_URL must come from a secret, not plain chart env \u2014 moves both HA URLs into the pipecat-ha ExternalSecret via the bitwarden-uri store, wyoming C07 precedent; URI-field shape decided base+template)",
+    "replanned_at": "2026-12-28T01:44:41-07:00"
   }
 }

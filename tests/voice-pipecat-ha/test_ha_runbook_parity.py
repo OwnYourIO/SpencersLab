@@ -27,12 +27,19 @@ def _runbook_text() -> str:
 
 
 def test_runbook_names_the_decided_endpoint_and_mcp_path():
-    """C04 AC3 / Q2: the LAN host home-assistant.scifi.farm on
-    port 8123 and the Streamable HTTP MCP path /api/mcp."""
+    """C04 AC3 / Q2, re-pinned by C11: the LAN host
+    home-assistant.scifi.farm with no port (the dev Traefik
+    ingress terminates TLS on 443) and the Streamable HTTP MCP
+    path /api/mcp."""
     text = _runbook_text()
     assert "home-assistant.scifi.farm" in text, (
         "C04: runbook never names the decided HA host home-assistant.scifi.farm")
-    assert "8123" in text, "C04: runbook never names HA port 8123"
+    assert "home-assistant.scifi.farm:8123" not in text, (
+        "C11: runbook still steers to the dead :8123 public port")
+    assert "https://home-assistant.scifi.farm/api/mcp" in text, (
+        "C11: runbook never names the no-port MCP endpoint")
+    assert "443" in text, (
+        "C11: runbook must note the dev Traefik ingress terminates TLS on 443")
     assert "/api/mcp" in text, "C04: runbook never names the MCP path /api/mcp"
     assert "Streamable" in text or "streamable" in text.lower(), (
         "C04: runbook must name the Streamable HTTP MCP transport")
@@ -98,15 +105,20 @@ def test_runbook_names_the_legacy_sse_path_as_secondary():
 
 
 def test_bot_py_ha_config_matches_the_runbook_decided_shape():
-    """C04 AC3 / C03 seam: bot.py's HA client config consumes the
-    same decided shape the runbook pins — same host, port and
-    /api/mcp path, Bearer-first with OAuth PKCE fallback."""
+    """C04 AC3 / C03 seam, re-pinned by C11: bot.py's HA client
+    config consumes the same decided shape the runbook pins — same
+    host, no port, and /api/mcp path, Bearer-first with OAuth PKCE
+    fallback."""
     assert BOT.is_file(), (
         "containers/pipecat/bot.py missing — C03 has not landed, so "
         "the C04 parity arm cannot grade the HA client config")
     text = BOT.read_text()
-    assert "home-assistant.scifi.farm:8123" in text, (
-        "C04/C03: bot.py HA host/port differs from the runbook's decided shape")
+    assert "home-assistant.scifi.farm:8123" not in text, (
+        "C11: bot.py still carries the dead :8123 port the runbook dropped")
+    assert 'os.getenv("HA_MCP_URL", "https://home-assistant.scifi.farm/api/mcp")' in text, (
+        "C11: bot.py HA_MCP_URL is not the no-port os.getenv read")
+    assert 'os.getenv("HA_TOKEN_ENDPOINT", "https://home-assistant.scifi.farm/auth/token")' in text, (
+        "C11: bot.py HA_TOKEN_ENDPOINT is not the no-port os.getenv read")
     assert "/api/mcp" in text, "C04/C03: bot.py HA MCP path differs from the runbook"
     assert "HA_TOKEN" in text and "Bearer" in text, (
         "C04/C03: bot.py must carry the Bearer (HA_TOKEN) auth shape the runbook pins")

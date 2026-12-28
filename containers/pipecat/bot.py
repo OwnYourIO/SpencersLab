@@ -58,8 +58,10 @@ AI_ROUTER_URL = "https://ai-router.spencerslab.com/v1"
 # TTS rides the LiteLLM Speak group through ai-router, not a bare model.
 TTS_MODEL = "Speak"
 
-HA_MCP_URL = "https://home-assistant.scifi.farm:8123/api/mcp"
-HA_TOKEN_ENDPOINT = "https://home-assistant.scifi.farm:8123/auth/token"
+# The dev Traefik ingress terminates TLS on 443, so the HA host
+# carries no explicit port; both URLs stay env-overridable.
+HA_MCP_URL = os.getenv("HA_MCP_URL", "https://home-assistant.scifi.farm/api/mcp")
+HA_TOKEN_ENDPOINT = os.getenv("HA_TOKEN_ENDPOINT", "https://home-assistant.scifi.farm/auth/token")
 
 # The chart env (charts/pipecat/values.yaml) supplies TTS_VOICE, so
 # this placeholder only fires when the env is unset; it marks the

@@ -76,3 +76,12 @@ C01-C04 are done; the rework adds three mergeable chunks, each one dev session, 
 Owner item 4 (bot.py provenance — Pipecat ships no official container image; the in-repo Dockerfile is the standard pattern) needs NO chunk: recorded in DECISIONS.md only.
 
 Open questions added by the replan: None — all four items are grounded (EXPLORE rework section).
+
+## Follow-up (2026-12-28 — C11, owner-reported failure)
+
+| id | title | size | wave | depends_on | why |
+|----|-------|------|------|------------|-----|
+| C11 | HA MCP URL env-configurable — drop the dead :8123 port | S | 2 | [] | owner-reported gpu-pipecat ConnectError: bot.py hardcodes `:8123` but the dev Traefik ingress terminates TLS on 443 — nothing listens on 8123; supersedes the Q2 port fact (host stays, port goes; env-readable) |
+| C12 | HA_MCP_URL out of plain chart env — into the pipecat-ha ExternalSecret | S | 2 | [C11] | owner ruling 2026-12-28: HA_MCP_URL must come from a secret (C11's plain-env placement was wrong); bitwarden-uri URI field (base URL) composes both HA endpoints via the ESO template, wyoming C07 precedent |
+
+Open questions added by this follow-up: None — the failure is grounded by the owner's gpu-pipecat log read.
