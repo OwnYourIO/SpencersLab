@@ -1,0 +1,165 @@
+bitwardenIds:
+  # First-admin credentials (LOGIN item `mediarium`: username + password).
+  mediarium: OVERRIDE_VIA_CUSTOM_VALUES
+  # Preset admin API key (LOGIN item `mediarium-api-key`: password field only).
+  mediarium-api-key: OVERRIDE_VIA_CUSTOM_VALUES
+  # qBittorrent Web UI credentials (LOGIN item `mediarium-qb`): username and
+  # password, with the qBittorrent URL in its URI field.
+  mediarium-qb: OVERRIDE_VIA_CUSTOM_VALUES
+
+domain: OVERRIDE_VIA_APPSET
+
+# Settings file rendered by templates/configmap-mediarium-config.yaml and
+# mounted read-only into /config by the config-file persistence entry.
+# Parent-context only: the app-template subchart must not read it.
+configFile:
+  enabled: true
+  name: mediarium-config
+
+# ServiceMonitor for authenticated /metrics scraping. Off by default:
+# enabling waits on the live preset-key check, not on a render alone.
+monitoring:
+  serviceMonitor:
+    enabled: false
+
+app-template:
+  global:
+    nameOverride: &chartName mediarium
+
+  controllers:
+    mediarium:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      pod:
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          fsGroupChangePolicy: OnRootMismatch
+          # Shared-media group, so files on the SeaweedFS share stay group-readable.
+          supplementalGroups: [2000]
+      containers:
+        flaresolverr:
+          image:
+            repository: ghcr.io/flaresolverr/flaresolverr
+            # Newest immutable tag verified 2026-12-27 via GHCR tags/list
+            # and the upstream GitHub latest release (v3.5.2).
+            tag: v3.5.2
+            pullPolicy: IfNotPresent
+          env:
+            LOG_LEVEL: info
+          probes:
+            liveness: &probes
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: 8191
+                periodSeconds: 10
+            readiness: *probes
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            # Chromium writes its profile under the container filesystem.
+            readOnlyRootFilesystem: false
+        mediarium:
+          dependsOn: flaresolverr
+          image:
+            repository: ghcr.io/rdborg/mediarium
+            tag: 4.2.2
+            pullPolicy: IfNotPresent
+          env:
+            TZ: America/Denver
+            PUID: "1000"
+            PGID: "1000"
+            APP_PORT: "8264"
+            DOWNLOADS_DIR: /media/downloads
+            MOVIES_DIR: /media/movies
+            TV_DIR: /media/tv
+            MUSIC_DIR: /media/music
+            MEDIARIUM_ADMIN_USERNAME_FILE: /run/secrets/admin-username
+            MEDIARIUM_ADMIN_PASSWORD_FILE: /run/secrets/admin-password
+            MEDIARIUM_ADMIN_API_KEY_FILE: /run/secrets/admin-api-key
+          # ${QB_*} substitution at apply-at-start reads the container env,
+          # so the mediarium-qb Secret must be present as env, not only as a file.
+          envFrom:
+            - secretRef:
+                name: mediarium-qb
+          probes:
+            liveness: &mediarium-probes
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /api/version
+                  port: 8264
+                periodSeconds: 10
+            readiness: *mediarium-probes
+            startup:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /api/version
+                  port: 8264
+                failureThreshold: 30
+                periodSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 2
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: false
+
+  service:
+    mediarium:
+      controller: *chartName
+      type: ClusterIP
+      ports:
+        http:
+          port: 8264
+
+  persistence:
+    config:
+      # PVC rendered by templates/pvc-mediarium-default.yaml in this chart.
+      existingClaim: *chartName
+      globalMounts:
+        - path: /config
+    media:
+      # Shared SeaweedFS library claim; never recreate the static PV/PVC.
+      existingClaim: media
+      globalMounts:
+        - path: /media
+    config-file:
+      # Settings file from templates/configmap-mediarium-config.yaml.
+      # Single-file subPath mount: a whole-directory mount would shadow
+      # the /config PVC above.
+      type: configMap
+      name: mediarium-config
+      globalMounts:
+        - path: /config/mediarium-config.yaml
+          subPath: mediarium-config.yaml
+          readOnly: true
+    secrets:
+      type: secret
+      name: mediarium
+      globalMounts:
+        - path: /run/secrets
+          readOnly: true

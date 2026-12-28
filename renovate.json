@@ -747,6 +747,28 @@
         "* 1-6 * * *"
       ],
       "automerge": true
+    },
+    {
+      "description": "Point the changelog fetcher at the Mediarium upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/rdborg/mediarium"
+      ],
+      "sourceUrl": "https://github.com/rdborg/Mediarium",
+      "changelogUrl": "https://github.com/rdborg/Mediarium/releases"
+    },
+    {
+      "description": "Point the changelog fetcher at the FlareSolverr upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/flaresolverr/flaresolverr"
+      ],
+      "sourceUrl": "https://github.com/FlareSolverr/FlareSolverr",
+      "changelogUrl": "https://github.com/FlareSolverr/FlareSolverr/releases"
     }
   ]
 }

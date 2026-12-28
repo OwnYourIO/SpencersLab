@@ -1,0 +1,20 @@
+{{- if .Values.monitoring.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mediarium
+spec:
+  namespaceSelector:
+    matchNames:
+      - default
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mediarium
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 60s
+      bearerTokenSecret:
+        name: mediarium-metrics-key
+        key: api-key
+{{- end }}

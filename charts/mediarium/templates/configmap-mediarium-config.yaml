@@ -1,0 +1,23 @@
+{{- if .Values.configFile.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.configFile.name }}
+data:
+  mediarium-config.yaml: |
+    formatVersion: 1
+    settings:
+      publicUrl: https://mediarium.{{ .Values.domain }}
+      torrentEnabled: false
+      flareSolverrUrl: http://localhost:8191
+    downloadClient:
+      kind: qbittorrent
+      url: "${QB_URL}"
+      username: "${QB_USERNAME}"
+      password: "${QB_PASSWORD}"
+      category: mediarium
+    systemOptions:
+      updateCheck: false
+      autoInstall: false
+    indexers: []
+{{- end }}

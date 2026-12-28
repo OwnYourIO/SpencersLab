@@ -1,0 +1,152 @@
+{
+  "feature": "2026/2026-12-ad-522-feat-pilot-mediarium",
+  "plan_status": "approved",
+  "coord_session": "ses_d45dcfb93ffevOxwIYG8JSRUrt",
+  "test_session": null,
+  "current_wave": 1,
+  "updated_at": "2026-12-27T18:51:41-07:00",
+  "kickoff": {
+    "slug": "ad-522-feat-pilot-mediarium",
+    "type": "feat",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-522-feat-pilot-mediarium",
+    "branch": "ad-522-feat-pilot-mediarium",
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_mode": "PR",
+    "coord_dropdown": "coord-board-pr",
+    "card_id": "qZnJEubXAt23Db6Ej",
+    "card_number": 522,
+    "board": "TNQJ2BrXenZovngTS",
+    "swimlane": "jLzy39L7djCRr67SF",
+    "executing_list": "qZ9CLZqCRbv7NQQ6R",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": "gpu-ai/Medium",
+    "resolved_models": {
+      "route": "gpu-ai/Medium",
+      "plan": "gpu-ai/Medium",
+      "code": "gpu-ai/Medium",
+      "context": "gpu-ai/Medium"
+    },
+    "models": {
+      "plan": "gpu-ai/Medium",
+      "code": "gpu-ai/Medium"
+    },
+    "local": false,
+    "provider": "Local",
+    "interactive": "Async",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "claim": {
+      "setId": "88057add-0683-45b7-ac5a-bd0fccd0834d",
+      "note": "RUN SUPERSEDED takeover 2026-12-28: fresh re-registration after the sanctioned continue-anyway answer; supersedes setId 70d7ed5d-274f-4847-b660-2cb02944d81e"
+    },
+    "preload": {
+      "at": "this run",
+      "tool": "preload_board",
+      "cards": "scoped In Process read",
+      "degraded": false
+    },
+    "card_details": {
+      "at": "this run",
+      "tool": "get_card_details",
+      "degraded": false
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d45928d03ffeHDH0bY8ivIGlLm",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "dev DONE commit d0a9e0b6b784e9a135ccbd009d0e05275a894d80 (ses_d45928d03ffeHDH0bY8ivIGlLm)",
+        "review APPROVED (ses_d4586f997ffepnhPph6nmnYIBm); plan Commands re-run pass; CI read-back: 2 pull_request runs on d0a9e0b, running at coord check",
+        "fix round: PVC moved into charts/mediarium/templates/pvc-mediarium-default.yaml, commit 7ec65f6, review APPROVED (ses_d4433bfd4ffeffm7hMIvrqtXzU)",
+        "fix round: shared media claim mount /data -> /media, commit cfe5b0e, review APPROVED (ses_d442e1b43ffeH0Dt4A258tT9v3); plan/chunk text amended to match"
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d4580720bffeI4vdILLqE0Tvg7",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "dev DONE commit 7cdf11ae1b1f8f19bc9548833b210b6387deb39d (ses_d4580720bffeI4vdILLqE0Tvg7)",
+        "review APPROVED (ses_d4573e8c3ffe6m7YtsrHHSh0PX); camelCase config keys verified upstream-equivalent; CI read-back pending at coord check"
+      ]
+    },
+    "C03": {
+      "status": "blocked",
+      "wave": 3,
+      "depends_on": ["C02"],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "dev_session": "ses_d456e8b55ffeKNNbg9OLAHMLmE",
+      "last_verdict": "BLOCKED",
+      "handoffs": [
+        "dev BLOCKED at precondition (ses_d456e8b55ffeKNNbg9OLAHMLmE): no media-mediarium Application/Pod/ExternalSecrets/PVC on media cluster; PR #640 unmerged (revision: not live); custom-values UUIDs still <PLACEHOLDER>. No edits made."
+      ]
+    },
+    "C04": {
+      "status": "blocked",
+      "wave": 4,
+      "depends_on": ["C03"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d43eac5beffekbgxfw2QQ4hOsK",
+      "last_verdict": "BLOCKED (live criteria only; code portion APPROVED)",
+      "handoffs": [
+        "dev code portion DONE commit 28222d972b2041d284d7d919cc5c460c030bee65 (ServiceMonitor + mediarium-metrics-key ExternalSecret, gate off; bearerTokenSecret verified in prometheus-operator-crds 34.0.0, Alloy consumes ServiceMonitors)",
+        "review APPROVED (code portion) (ses_d43e13f58ffeKNIEP97uUsDoF3). Live criteria unmet: PR #640 unmerged, no live pod — OIDC enable, preset-key /metrics check, Alloy pickup, gate flip all pending the merge."
+      ]
+    },
+    "C05": {
+      "status": "pending",
+      "wave": 4,
+      "depends_on": ["C03"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C06": {
+      "status": "pending",
+      "wave": 5,
+      "depends_on": ["C03", "C04", "C05"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "prs": [
+    {
+      "number": 640,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/640",
+      "head": "ad-522-feat-pilot-mediarium",
+      "base": "main",
+      "head_sha": "614b1b525",
+      "opened_by": "agent-deploy (Initial Deployment)",
+      "state": "open, mergeable: true; CI running on head sha at hand-back"
+    }
+  ],
+  "initial_deployment": {
+    "entry": "charts.mediarium in services/media/prod/values.yaml",
+    "revision": "ad-522-feat-pilot-mediarium",
+    "live": false,
+    "note": "Until PR #640 lands on main the root appset still reads main; revision: not yet effective."
+  }
+}

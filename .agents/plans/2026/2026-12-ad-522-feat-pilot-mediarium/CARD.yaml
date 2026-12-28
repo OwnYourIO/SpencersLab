@@ -1,0 +1,43 @@
+# CARD.yaml — snapshot of card AD-522 at plan approval (2026-12-27, coord write).
+# Source: one get_card_details call after post-plan write-back (Sessions stack written,
+# all 46 unchecked checklist items pruned). A snapshot, never a freeze; reconciler refreshes on human change.
+card:
+  id: qZnJEubXAt23Db6Ej
+  card_number: 522
+  board_id: TNQJ2BrXenZovngTS
+  title: "Pilot Mediarium on the media cluster (alongside the arr stack)"
+  list: Executing
+  labels: []
+  dependencies: []
+  description: |
+    Pilot Mediarium on the media cluster, alongside the existing arr stack.
+    Approach (owner-supplied snippet): pilot first alongside the arr stack,
+    disable built-in torrent/Usenet engines, point torrent indexers at
+    qBittorrent and Usenet at SABnzbd; OIDC with Keycloak; config-as-code
+    settings file in ArgoCD, scrape /metrics, secrets via *_FILE env vars;
+    own manifests (Helm chart still "coming soon"). Keep Lidarr (and beets);
+    point a copy of the music library at Mediarium with "Import existing"
+    (no move/rename) and compare album identification before write access.
+    Sanctioned rounds: agent-explore (media-cluster grounding) and
+    agent-research (Mediarium deployment shape), both DONE this run.
+custom_fields:
+  Sessions: "[ad-522-feat-pilot-mediarium](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d45dcfb93ffevOxwIYG8JSRUrt)"
+  Difficulty: null
+  Coord: coord-board-pr
+  Interactive: null
+  Parallel sessions: null
+  Provider: null
+  Variant: null
+  PRs: null
+checklists:
+  - title: Model(s)
+    items: []  # blank -> inherit; pruned at plan approval; owner tier directive gpu-ai/Medium for this run
+  - title: Services
+    items: []  # blank -> media from card description; pruned at plan approval
+  - title: Type
+    items: []  # blank -> feat from card description/launch slug; pruned at plan approval
+  - title: Lifecycle
+    items: []  # blank -> default 9 stages; pruned at plan approval
+  - title: Human in the Loop
+    items: []  # blank -> Deployment always (single new service, not LARGE); pruned at plan approval
+comments: [claim comment, plan-approved comment (see card thread)]

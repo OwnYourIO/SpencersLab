@@ -78,3 +78,13 @@ explo:
 audiomuse-ai:
   bitwardenIds:
     audiomuse-ai: 07f2f69a-1aac-46b9-a0d3-b4cb0176c171
+# Mediarium (charts/mediarium). Three Bitwarden LOGIN items:
+#   mediarium         = first-admin username + password.
+#   mediarium-api-key = preset admin API key, in the password field.
+#   mediarium-qb      = qBittorrent Web UI username + password, with the
+#                       qBittorrent URL in the item's URI field.
+mediarium:
+  bitwardenIds:
+    mediarium: f7b628ec-2544-4c28-a476-b1a501487d99
+    mediarium-api-key: 5aa1c7f3-e551-422c-aac4-b52e009cbf97
+    mediarium-qb: e32aebd3-bbcc-4b24-af89-b52e009d1475

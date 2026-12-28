@@ -71,6 +71,10 @@ charts:
   audiomuse-ai:
     namespace: default
     ServerSideApply: "true"
+  mediarium:
+    namespace: default
+    ServerSideApply: "false"
+    revision: ad-522-feat-pilot-mediarium
 
 ingress:
   subdomains:
@@ -161,6 +165,12 @@ ingress:
     minuspod:
       service: media-minuspod
       port: 8000
+
+    # Mesh-only pilot (Q9): no serviceName, so generic-ingress.yaml renders
+    # exactly one Ingress and no external-dns duplicate; no proxy entries.
+    mediarium:
+      service: media-mediarium
+      port: 8264
     betanin:
       serviceName: betanin
       service: media-betanin
