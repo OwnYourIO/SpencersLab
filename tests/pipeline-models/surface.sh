@@ -354,6 +354,12 @@ if n(f1) != n(f2):
 PY
 
 # --- M1: agents-models local-mapping contracts (AC1–AC3) -----------------------
+# Current-law re-pin (2026-12-28, feat-planning-medium): the contract
+# names tier picks and carries no route grammar, no favorited-models
+# table, and no Dense+Local q27 route. The picker, Flash+Local,
+# blank-inherit, provider-posture and Dense-hosted legs below still
+# grade live law; the retired-lane legs became absence bars, and the
+# role-default / class-lane tables take the structural legs.
 if want m1; then
   for f in "$PM_SRC" "$PM_GEN"; do
     [ -f "$f" ] || fail "M1[AC1]: $f missing"
@@ -368,233 +374,127 @@ if want m1; then
     fi
     grep -qE 'Qwen 27b' "$f" \
       && fail "M1[AC1 cf-106 C02]: $f still names the retired vocabulary label 'Qwen 27b' in current-state prose — C02 renames it to Qwen Dense (the transition ALIAS sentence is the only sanctioned survivor, and it lives in the boards skill, not here)"
-    # 27b + Local → the q27 radiance lane (2026-11-feat-radiance-multi-instance
-    # D20 supersedes the cf-83/cf-106 `gpu-ai/qwen3.8-27b-q4` route: the owner
-    # chose "everything → radiance[-family]" over the 502-trap recommendation).
-    # The unless-escape rides the new row.
+    # Dense + Local: the q27 route is retired with the rewrite — no
+    # Dense+Local row may route to gpu-ai/qwen3.8-27b-radiance. The
+    # live Dense law is the hosted route when Local is unchecked.
     grep -qF 'gpu-ai/qwen3.8-27b-radiance' "$f" \
-      || fail "M1[AC1 re-pinned cf-radiance C02/D20]: $f never routes Qwen Dense + Local to gpu-ai/qwen3.8-27b-radiance (owner ruling 2026-11-22 D20 — red until C02 lands the row move)"
-    python3 "$TMP/win.py" --ci "$f" 400 'qwen3.8-27b-radiance' 'unless' \
-      || fail "M1[AC1 re-pinned cf-radiance C02/D20]: $f's Dense+Local route lacks the 'unless another quant is requested' escape clause"
-    # The accepted consequence must sit beside the route (chunk AC1 verbatim
-    # requirement): the lane rests at replicas 0 and answers 502-loud until a
-    # manual scale-up — accepted at ruling time, recorded so nobody refiles it.
-    python3 "$TMP/win.py" --ci "$f" 700 'qwen3.8-27b-radiance' '502' \
-      || fail "M1[AC1 re-pinned cf-radiance C02/D20]: $f routes Dense+Local to gpu-ai/qwen3.8-27b-radiance without the accepted-consequence sentence (the lane rests at replicas 0, so the route answers 502-loud until a manual scale-up — D20 records it as accepted, not a bug)"
-    # Stale-route bar (word-boundary-safe by the trailing ' unless'): the
-    # pre-D20 Dense+Local row must be gone from current-state prose.
+      && fail "M1[AC1 current-law re-pin]: $f still routes Qwen Dense + Local to gpu-ai/qwen3.8-27b-radiance — the q27 lane is retired; Dense without Local routes to the hosted dense picker row"
+    python3 "$TMP/win.py" --ci "$f" 200 'Qwen Dense' 'without' 'Local' 'hosted dense' \
+      || fail "M1[AC1 current-law re-pin]: $f does not state Qwen Dense checked without Local -> the hosted dense route (picker row 2)"
+    # Stale-route bar: the pre-D20 Dense+Local row must be gone from
+    # current-state prose.
     phrased 'gpu-ai/qwen3.8-27b-q4 unless' "$f" \
-      && fail "M1[AC1 re-pinned cf-radiance C02/D20]: $f still routes Qwen Dense + Local to gpu-ai/qwen3.8-27b-q4 — D20 moved the explicit Dense+Local row to gpu-ai/qwen3.8-27b-radiance (the 27b-q4 id survives ONLY as the class table's 10+/background leg, which carries no 'unless' clause)"
-    # Flash+Local combination rule, pinned verbatim (cf-83 re-pin: same
-    # phrases, new route)
-    grep -qF 'assume Qwen Flash Next' "$f" \
-      || fail "M1[AC1]: $f lacks the combination rule's pinned phrasing 'assume Qwen Flash Next' (cf-83 keeps the phrase — red only if dev deleted it)"
-    grep -qF 'gpu-ai/qwen3.8-flash-next-tp2' "$f" \
-      || fail "M1[AC1 re-pinned AD-437 C20]: $f never routes Flash+Local to gpu-ai/qwen3.8-flash-next-tp2 (the Flash+Local default moves to the radiance lane — DECISIONS D4/D16)"
-    grep -qF 'There is no plain-flash local route' "$f" \
+      && fail "M1[AC1]: $f still routes Qwen Dense + Local to gpu-ai/qwen3.8-27b-q4 — the 27b-q4 id survives ONLY as the class table's background leg, which carries no 'unless' clause"
+    # Flash+Local combination rule, pinned to the current phrasing: the
+    # fleet-default lane, gpu-ai/qwen3.8-flash-next-tp2.
+    python3 "$TMP/win.py" --ci "$f" 200 'Qwen Flash' 'Local' 'fleet-default' 'qwen3.8-flash-next-tp2' \
+      || fail "M1[AC1 current-law re-pin]: $f does not route Flash+Local to the fleet-default lane gpu-ai/qwen3.8-flash-next-tp2"
+    phrased 'There is no plain-flash local route' "$f" \
       || fail "M1[AC1]: $f lacks the pinned 'There is no plain-flash local route.' clause (cf-83 keeps this phrase too)"
-    # AC1 absence guard pins the ROUTE FORM, not the bare id: strata-q4 and q3
-    # legitimately survive as documented alternates (the cf-radiance re-pin
-    # keeps strata as ONE alternate sentence), so only a routed string is stale.
     grep -qF 'assume Qwen Flash Next: `gpu-ai/qwen3.8-flash-next-strata`' "$f" \
       && fail "M1[AC1]: $f still carries the pre-ruling route string 'assume Qwen Flash Next: gpu-ai/qwen3.8-flash-next-strata' — the owner ruling 2026-11-09 re-keyed the default to -strata-q4, and 2026-11-22 (D4/D16) moved it again to -radiance"
     grep -qF 'assume Qwen Flash Next: `gpu-ai/qwen3.8-flash-next-strata-q4`' "$f" \
-      && fail "M1[AC1 re-pinned cf-radiance C02]: $f still ROUTES Flash+Local to gpu-ai/qwen3.8-flash-next-strata-q4 — the 2026-11-22 ruling moves the default to gpu-ai/qwen3.8-flash-next-radiance; strata-q4 survives as the documented ALTERNATE sentence, never as the route string"
-    # AC2 documented-alternate (agents-models only, PM pair only): the
-    # alternate sentence must co-locate q3 with its explicit-request escape —
-    # windowed, not bare grep, so a stray mention elsewhere cannot satisfy it.
-    python3 "$TMP/win.py" --ci "$f" 300 'qwen3.8-flash-next-q3' 'explicit' \
-      || fail "M1[AC2]: $f no longer documents qwen3.8-flash-next-q3 as the explicit-request alternate in the combination bullet (cf-83 Q1)"
-    # cf-radiance C02: strata-q4 keeps exactly one survivor slot here, in the
-    # same documented-alternate shape (it leaves the DEFAULT tables everywhere
-    # else — the M8-F flip pins that).
-    python3 "$TMP/win.py" --ci "$f" 300 'qwen3.8-flash-next-strata-q4' 'alternate' \
-      || fail "M1[AC1 re-pinned cf-radiance C02]: $f no longer documents qwen3.8-flash-next-strata-q4 as an alternate in the combination bullet (the 2026-11-22 move demotes the Strata default to ONE documented alternate — it does not delete it)"
-    # Blank Model(s) / Local-only is INHERIT, not an id (cf-178 C04, ruling 8 +
-    # D35c): the fleet default has no dedicated route alias, so the blank answer
-    # passes no `model` and the provider config resolves it. The superseded
-    # needle demanded the literal gpu-ai/qwen3.8-flash-next-radiance beside
-    # "no model" — that id's own route lost its provider at D35, so the needle
-    # was pinning the retired shape, and AC1/R1 forbid an id here anyway.
-    python3 "$TMP/win.py" --ci "$f" 300 'no model' 'inherit' \
-      || fail "M1[AC1 re-pinned cf-178 C04]: $f's Local-only/blank default is not the inherit rule (blank Model(s) must say pass no \`model\` + inherit; D35 retired the dedicated fleet-default hop, so no id may stand there)"
-    # stale q6 mappings removed outright
+      && fail "M1[AC1]: $f still ROUTES Flash+Local to gpu-ai/qwen3.8-flash-next-strata-q4 — the default is the fleet-default lane now; strata-q4 survives as no alternate at all"
+    # Pruned-lane absence bars: the strata/q3 alternates and the q6
+    # family left the contract with the rewrite — they must not
+    # reappear as documented alternates, rows, or routes.
+    grep -qF 'qwen3.8-flash-next-q3' "$f" \
+      && fail "M1[AC2 current-law re-pin]: $f still names qwen3.8-flash-next-q3 — the pruned alternate family has no place in the current-law contract"
+    grep -qF 'qwen3.8-flash-next-strata-q4' "$f" \
+      && fail "M1[AC1 current-law re-pin]: $f still names qwen3.8-flash-next-strata-q4 — the Strata alternate is pruned from the current-law contract"
+    grep -qF 'strix' "$f" \
+      && fail "M1[AC3 current-law re-pin]: $f names strix — the pruned Strata sibling has no place in the current-law contract"
     grep -qF 'qwen3.8-flash-q6' "$f" && fail "M1[AC1]: $f still references qwen3.8-flash-q6 — C06 drops it outright, not as a fallback"
     grep -qF '27b → `gpu-ai/qwen3.8-27b-q6`' "$f" && fail "M1[AC1]: $f still maps 27b to q6 as the default route"
     grep -qF 'basename + `-q6`' "$f" && fail "M1[AC1]: $f still states the basename + -q6 assumption rule (stale after the q4 re-cut)"
-    # favorited-models table (cf-83 Q2: exactly one gpu-ai flash-next row,
-    # keyed strata, replacing the q3 row)
-    # Tier table (chunk AC1's first sentence, checked structurally): the two
-    # DEFAULT-model rows — planning and code — must both carry the radiance
-    # lane. The FINAL-review row names the run's planning-tier model, not a
-    # literal, so it is excluded by construction.
-    # Tier table (chunk AC1's first sentence, checked structurally). C04's prose
-    # replaced the per-role default table with the Routes table, so the two
-    # DEFAULT-model tiers are rows there rather than two `agent-*` rows. The
-    # ruling this leg pins is unchanged: the owner's "for everything" means
-    # planning and code resolve to the same served lane. cf-205 C11 era re-pin
-    # (owner ruling D-P34, 2026-12-13): the planning lineage moves from the
-    # retired `route:planning` to the grammar base `route:plan` (chunks/C11.md
-    # Tasks-2: superseded, same lane same `xhigh` byte), so the key is read
-    # era-tolerantly — the bare M1..M7 set holds green across the rewrite
-    # window, and the same served-lane law grades both eras. Asserting the id
-    # here is locality-legal — agents-models is the ONE file AC1 allows an id in.
-    if ! python3 - "$f" <<'PY'
-import re, sys
-import yaml
-rows = {}
-for line in open(sys.argv[1], encoding="utf8").read().splitlines():
-    m = re.match(r"^\|\s*`(route:[a-z-]+)`\s*\|(.*)$", line)
-    if m:
-        rows[m.group(1)] = m.group(2)
-plan_key = "route:plan" if "route:plan" in rows else "route:planning"  # D-P34 supersession, dated 2026-12-13
-missing = [r for r in (plan_key, "route:code") if r not in rows]
-if missing:
-    print("routes table lacks " + ", ".join(missing)); sys.exit(1)
-# [cf-205 C13, dated 2026-12-13: the sanctioned id is READ from the chart, not spelled.
-# D-P42 moved the planning-lineage and code rows off the long-context lane onto the
-# flash TP1 leg, and a lane re-pin moves again; what this leg owns is the owner's
-# "for everything" ruling — both rows resolve to ONE and the SAME flash-pack backend,
-# which is the same lane the chart pins them on.]
-cfg = yaml.safe_load(open("charts/litellm/values.yaml", encoding="utf8"))["config"]
-# [AD-437 ROUND-3 C16 re-pin, dated: F4 moved the grammar rows to the impl
-# class with the route names riding model_group_alias (DECISIONS :52) — the
-# engine read resolves route -> alias target -> group. The two pinned cells'
-# law is unchanged: the id is still READ from the chart, never recalled.]
-_groups = {str(e.get("model_name")): str((e.get("litellm_params") or {}).get("model", "")).rsplit("/", 1)[-1]
-           for e in cfg["model_list"]
-           if re.match(r"^(?:impl:)?route:", str(e.get("model_name", "")))}
-_alias = {str(k): (v.get("model") if isinstance(v, dict) else v)
-          for k, v in ((cfg.get("router_settings") or {}).get("model_group_alias") or {}).items()}
-served = {k: _groups.get(v) for k, v in _alias.items() if k.startswith("route:")}
-# pre-F4 shape: route names were the groups themselves
-served.update((k, v) for k, v in _groups.items() if k.startswith("route:"))
-want = {k: served.get(k) for k in (plan_key, "route:code")}
-if None in want.values():
-    print("chart pins no engine for " + ", ".join(k for k, v in want.items() if v is None)); sys.exit(1)
-if len(set(want.values())) > 1:
-    print(f"the chart splits the two default-model rows: {want} — D4/D16 'for everything' is ONE lane"); sys.exit(1)
-served_id = want[plan_key]
-bad = [r for r in (plan_key, "route:code") if f"gpu-ai/{served_id}" not in rows[r]]
-if bad:
-    print(f"default-tier routes do not name the engine the chart pins ({served_id}): " + ", ".join(bad)); sys.exit(1)
-PY
-    then fail "M1[AC1 re-pinned cf-178 C04 + cf-205 C11/D-P34, backend read cf-205 C13/D-P42]: $f's routes table does not put the engine the chart pins on BOTH default-model routes (the planning-lineage row — route:plan in the grammar era, route:planning before C11 — plus route:code; the owner's 'for everything' ruling, DECISIONS D4/D16; the id is read from charts/litellm/values.yaml so a lane retarget moves no needle here)"; fi
-    # The provider-posture sentence still describing the default as the local
-    # DENSE route is stale prose about the very row C02 moves.
-    phrased 'the local dense route for both tiers' "$f" \
-      && fail "M1[AC1 cf-radiance C02]: $f still calls the blank-Model(s) answer 'the local dense route for both tiers' — C02 re-words the posture sentence for the radiance MoE lane"
-    # cf-205 C15 era re-anchor (2026-12-14, owner ruling D-P47, chunks/C15.md
-    # Tests-3): the favorited row's PROVIDER cell follows the pick-id law —
-    # `gpu-ai` pre-T1, `gpu-llama` once the flip moves the row's provider (the
-    # client pick becomes gpu-llama/<id>). The ROW, its id and its clauses are the
-    # law; the provider cell is era data — the pair reads keep this green across
-    # the flip window without weakening anything (the row must exist EXACTLY once
-    # for the strix leg below to hold its single-home law).
-    grep -qE '\| `(gpu-ai|gpu-llama)` \| `qwen3.8-flash-next-strata-q4` \|' "$f" \
-      || fail "M1[AC3, provider-pair re-anchored cf-205 C15/D-P47]: $f's favorited table has no row keyed qwen3.8-flash-next-strata-q4 under gpu-ai (pre-T1) or gpu-llama (post-flip) — a q3 or plain-strata row is stale (owner ruling 2026-11-09 re-keys the row)"
-    python3 "$TMP/win.py" --ci "$f" 400 'qwen3.8-flash-next-strata' 'peers' 'arena' \
-      || fail "M1[AC3]: $f's strata row lacks the peers/arena operations clause (dedicated Strata pod through the outer llama-swap peers seam; the IQ3_S arena pin makes cold start minutes-long — the serving truth D4 records)"
-    # Inverted from the cf-58 q3+solo window: a peer-served model is invisible
-    # to the outer matrix's SOLO-eviction semantics, so that claim may no
-    # longer sit on the default route's row (D4 — it describes only the
-    # legacy q3/q4 solo-set rungs).
-    grep -E '\| `(gpu-ai|gpu-llama)` \| `qwen3.8-flash-next-strata-q4` \|' "$f" | grep -qiF 'solo' \
-      && fail "M1[AC3]: the strata-q4 row still claims SOLO/matrix eviction — the clause must be the peers/arena one (cf-83 D4)"
-    # cf-radiance C02: the inventory rows keep their ids but not the DEFAULT
-    # claims. The Strata row loses "the Flash+Local default" prose; the radiance
-    # row loses "opt-in for now" (it IS the default now, D16/D27).
-    grep -E '\| `(gpu-ai|gpu-llama)` \| `qwen3.8-flash-next-strata-q4` \|' "$f" | grep -qiE 'flash\+local (default|combo)' \
-      && fail "M1[AC1 cf-radiance C02]: $f's strata-q4 favorited row still calls it the Flash+Local default/combo route — 2026-11-22 moves that default to the radiance lane; the row keeps its serving prose, drops the default claim"
-    grep -F '| `gpu-ai` | `qwen3.8-flash-next-radiance` |' "$f" | grep -qiF 'opt-in for now' \
-      && fail "M1[AC1 cf-radiance C02]: $f's radiance favorited row still says 'opt-in for now' — the lane is the runner default since the 2026-11-22 ruling (D16)"
-    # The q27 row keeps its NEVER-default + 502-idle law verbatim (chunk AC6) —
-    # presence, not absence — and its runner-literal sentence must re-attribute
-    # to radiance (it used to say the runner literal stays 27b-q4).
-    python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-27b-radiance' 'never a default' \
-      || fail "M1[AC6 cf-radiance C02]: $f's q27-radiance row lost its 'NEVER a default route' sentence (the parked-lane law survives the routing move intact)"
-    phrased 'runner-model literal stay fn/27b-q4' "$f" \
-      && fail "M1[AC6 cf-radiance C02]: $f still attributes the runner-model literal to fn/27b-q4 in the q27 row — the 2026-11-22 ruling moves the runner to gpu-ai/qwen3.8-flash-next-radiance (D16), so the sentence re-attributes"
-    python3 "$TMP/win.py" --ci "$f" 900 'runner' 'qwen3.8-flash-next-radiance' \
-      || fail "M1[AC6 cf-radiance C02]: $f never re-attributes the runner-model literal to gpu-ai/qwen3.8-flash-next-radiance (the D16 move must be stated in current-state prose, not just in the tier table)"
-    grep -qF '| `qwen3.8-flash-next-q3`' "$f" \
-      && fail "M1[AC2]: $f still carries a favorited row keyed qwen3.8-flash-next-q3 — q3's alternate status is rule text, never a table row (Q2; red before C01)"
-    # Q3: the -strix sibling is named inside the strata row's operations
-    # clause ONLY — never as a row, never in route syntax, never elsewhere.
-    grep -qF 'gpu-ai/qwen3.8-flash-next-strata-strix' "$f" \
-      && fail "M1[AC3]: $f gives -strix the gpu-ai/ route form — strix is never agent-routable (Q3/D7)"
-    grep -F 'strix' "$f" | grep -Ev '\| `(gpu-ai|gpu-llama)` \| `qwen3.8-flash-next-strata-q4` \|' | grep -q . \
-      && fail "M1[AC3]: $f names strix outside the strata-q4 row's operations clause (Q3: that clause is strix's one location; C15 note: the row's provider cell moves gpu-ai -> gpu-llama at T1, the strix sibling string stays gpu-ai-prefixed history — D-P45 historical-surface posture, a re-prefix there would red the bar two lines above)"
-    # [AD-437 m1 re-freeze, dated: the C06-era positive q6-alternate needle died
-    # with the card's drops — the 27b-q6 row left the doc with the q6 family.
-    # Re-anchored onto the SHIPPED C07 alternate posture: the combination
-    # bullet now names the alternate set as NONE LIVE (the strata/q3 ids left
-    # the provider maps with the C04 prune), windowed so the sentence reads as
-    # one passage.]
-    python3 "$TMP/win.py" --ci "$f" 300 'documented alternates' 'none live' \
-      || fail "M1[AC1 re-pinned AD-437 C07]: $f's combination bullet lost the shipped alternate posture ('Documented alternates … none live') — the C04 prune emptied the alternate set, and the sentence must say so"
-    # cf-106 C02 (OQ-7 ruling, ask 10): the ROUTING default flips local-first —
-    # a blank Model(s) resolves to the dense local route for BOTH tiers, and
-    # openrouter becomes the documented explicit-choice/fallback provider.
-    # cf-radiance C02 re-cuts the blank-Model(s) default: both tiers resolve to
-    # the local radiance MoE lane (the D4/D16 "for everything" ruling).
-    # cf-178 C04 re-pin (ruling 8 + D35c): the BLANK Model(s) answer is no
-    # longer an id at all — the fleet default has no dedicated route alias, so a
-    # blank card inherits and the provider config resolves it. The old needle
-    # demanded the retired public id beside the blank case, and that id now has
-    # no provider, so the needle was pinning a shape the owner retired.
-    python3 "$TMP/win.py" --ci "$f" 300 'blank model(s)' 'inherit' 'dedicated route alias' \
-      || fail "M1[AC4 re-pinned cf-178 C04]: $f does not state the blank Model(s) answer as inherit with no dedicated route alias (D35c: the fleet default lost its hop, so a blank card passes no \`model\`)"
+    # Blank Model(s) / Local-only is INHERIT, not an id (cf-178 C04,
+    # ruling 8 + D35c): the fleet default has no dedicated route
+    # alias, so the blank answer passes no `model` and the provider
+    # config resolves it.
+    python3 "$TMP/win.py" --ci "$f" 300 'no model' 'inherit' \
+      || fail "M1[AC1 re-pinned cf-178 C04]: $f's Local-only/blank default is not the inherit rule (blank Model(s) must say pass no \`model\` + inherit)"
+    python3 "$TMP/win.py" --ci "$f" 300 'blank' 'inherit' 'pass no' \
+      || fail "M1[AC4 current-law re-pin]: $f does not state the blank Model(s) answer as inherit with no dedicated pick (Call law: 'Blank means inherit. Pass no \`model\`')"
     python3 "$TMP/win.py" --ci "$f" 700 'blank model(s)' 'inherit' 'both tiers' \
-      || fail "M1[AC4 re-pinned cf-178 C04]: $f does not say the inherit answer covers BOTH tiers (the 'for everything' ruling now reads: blank inherits for planning and code alike)"
+      || fail "M1[AC4 re-pinned cf-178 C04]: $f does not say the inherit answer covers BOTH tiers (blank inherits for planning and code alike)"
     python3 "$TMP/win.py" --ci "$f" 700 'gpu-ai' 'default' 'openrouter' 'fallback' \
       || fail "M1[AC4 cf-106 C02]: $f never states the local-first provider posture (gpu-ai is the default, openrouter the documented explicit-choice/fallback) — unchanged by C04 (the lane moves, the posture stands)"
-    # An explicit Qwen Dense check WITHOUT Local still routes openrouter — the
-    # flip changes the default, not the label's own mapping (chunk AC4).
-    # Window 500 -> 600 (cf-178 C04): the mapping itself is unchanged and still
-    # asserted by co-location; C04's routes table inserted lines between the
-    # dense row and the hosted row, pushing the pair just past the old span.
-    # cf-205 C11 NEEDLE-SET RE-ANCHOR (owner ruling D-P34, dated 2026-12-13 —
-    # a re-anchor, not a widening): the old pair ('dense' + 'openrouter/qwen/
-    # qwen3.8-27b') was really the PLACEMENT probe — its duty was the dense-row
-    # ↔ hosted-row adjacency (span 594 of 600; a cf-205 row inserted between
-    # them measured 3736 and reddened the bare suite, which is how the C04/C07
-    # rows came to land ABOVE route:dense-local). D-P34 retires the dense row
-    # itself, so the pair's C11-shape minimum span measures 4647 (test-session
-    # sim, 2026-12-13) — the adjacency is gone BY RULING. Placement moved to
-    # charts/litellm/tests/test_alias_surface.py::test_cf205_alias_trio_parity
-    # (grammar rows strictly above `(hosted)`, owner role order, census +
-    # dated retirement ledger, rung-vs-render). This window now pins what it
-    # always also pinned — the Qwen Dense → qwen3.8-27b picker mapping — at
-    # its own home, the size-order list in Kickoff picker mapping (measured
-    # min span 19 chars in BOTH eras; the 600 window size is kept untouched).
+    # An explicit Qwen Dense check WITHOUT Local still routes openrouter.
     python3 "$TMP/win.py" --ci "$f" 600 'Qwen Dense' 'qwen/qwen3.8-27b' \
-      || fail "M1[AC4 cf-106 C02, needle-set re-anchored cf-205 C11/D-P34]: $f no longer pairs Qwen Dense with qwen/qwen3.8-27b in one passage — the picker mapping itself is untouched by C11 (only the alias table's dense row retired with a date), so this red means the mapping moved or a label changed"
+      || fail "M1[AC4 cf-106 C02]: $f no longer pairs Qwen Dense with qwen/qwen3.8-27b in one passage — the picker mapping itself is untouched"
     # Teeth: strip every line naming the picker id from a copy — the window
     # must close (the pair is load-bearing, not an always-pass co-location).
     grep -vF 'qwen/qwen3.8-27b' "$f" >"$TMP/m1-window-stripped.md"
     python3 "$TMP/win.py" --ci "$TMP/m1-window-stripped.md" 600 'Qwen Dense' 'qwen/qwen3.8-27b' >/dev/null 2>&1 \
-      && fail "M1[AC4 cf-205 C11 teeth]: a copy stripped of every qwen/qwen3.8-27b line still passes the window — the re-anchored needle is inert"
-    # Favorited-models table order (cf-106 C02, OQ-7): local rows FIRST, ids and
-    # verification notes unchanged — the re-order IS the posture, so it is
-    # pinned structurally (first gpu-ai/gpu-moe row precedes the first
-    # openrouter row) instead of by prose.
+      && fail "M1[AC4 teeth]: a copy stripped of every qwen/qwen3.8-27b line still passes the window — the needle is inert"
+    # Role defaults + Tier picks (current-law structural leg): the
+    # planning lane is Medium, agent-board is Small, and the picks
+    # name the backends the chart pins — read, never recalled.
     if ! python3 - "$f" <<'PY'
 import re, sys
-text = open(sys.argv[1]).read()
-rows = [l for l in text.splitlines() if re.match(r"^\|\s*`(gpu-ai|gpu-moe|openrouter)`\s*\|", l)]
-if not rows:
-    print("no favorited-models table rows found"); sys.exit(1)
-first_local = next((i for i, l in enumerate(rows) if "`gpu-ai`" in l or "`gpu-moe`" in l), None)
-first_or = next((i for i, l in enumerate(rows) if "`openrouter`" in l), None)
-if first_local is None or first_or is None:
-    print("the favorited table lost one of the two providers"); sys.exit(1)
-if first_local > first_or:
-    print(f"first local row at {first_local}, first openrouter row at {first_or} — the local rows must come FIRST (OQ-7 local-first default)"); sys.exit(1)
+import yaml
+text = open(sys.argv[1], encoding="utf8").read()
+def section(name):
+    m = re.search(rf"(?ms)^## {re.escape(name)}[^\n]*\n(.*?)(?=^## |\Z)", text)
+    assert m, f"no '## {name}' section"
+    return m.group(1)
+tiers, roles = section("Tier picks"), section("Role defaults")
+def row(sec, needle):
+    return next((ln for ln in sec.splitlines() if needle in ln), "")
+assert "gpu-ai/Medium" in row(roles, "agent-plan") and "planning lane" in row(roles, "agent-plan"), \
+    "agent-plan does not ride the planning lane, gpu-ai/Medium"
+assert "gpu-ai/Medium" in row(roles, "Final whole-plan review"), \
+    "the final whole-plan review does not ride the planning lane, gpu-ai/Medium"
+assert "gpu-ai/Small" in row(roles, "agent-board") and "Easy `Small`" in row(roles, "agent-board") and "Hard `Medium`" in row(roles, "agent-board"), \
+    "agent-board does not ride Small (Easy Small, Hard Medium)"
+assert "gpu-ai/Medium" in row(roles, "agent-coord"), "agent-coord does not ride gpu-ai/Medium"
+inherit = row(roles, "agent-explore")
+assert all(a in inherit for a in ("agent-explore", "agent-research", "agent-dev", "agent-review", "agent-deploy")) and "Inherit" in inherit, \
+    "the inherit group does not cover explore/research/dev/review/deploy"
+cfg = yaml.safe_load(open("charts/litellm/values.yaml", encoding="utf8"))["config"]
+small = [e for e in cfg["model_list"] if str(e.get("model_name")) == "Small"]
+assert len(small) == 1 and str(small[0]["litellm_params"]["model"]) == "hosted_vllm/swift-qwen4-35b-tp1", \
+    "chart Small row does not pin hosted_vllm/swift-qwen4-35b-tp1"
+assert "swift-qwen4-35b-tp1" in row(tiers, "gpu-ai/Small"), "Tier picks Small row does not name the chart-pinned backend"
+med1 = [e for e in cfg["model_list"] if str(e.get("model_name")) == "Medium" and e["litellm_params"].get("order") == 1]
+assert len(med1) == 1 and str(med1[0]["litellm_params"]["model"]) == "hosted_vllm/muse-glimmer-30b-i4r", \
+    "chart Medium order:1 row does not pin hosted_vllm/muse-glimmer-30b-i4r"
+assert "muse-glimmer-30b-i4r" in row(tiers, "gpu-ai/Medium"), "Tier picks Medium row does not name the chart-pinned order:1 backend"
 PY
-    then fail "M1[AC4 cf-106 C02]: $f's favorited-models table does not lead with the local rows (ids and verification notes unchanged — only the order moves)"; fi
+    then fail "M1[current-law re-pin]: $f's Role defaults / Tier picks do not put the planning lane on Medium and agent-board on Small, with the chart-read backends (Small swift-tp1, Medium glimmer-q4)"; fi
+    # Class-lane model table (current-law structural leg): the
+    # serving-class -> tier mapping stays byte-stable, the
+    # ai-router path carries the class front-side, and the table
+    # stays the law for the gpu-llama picks.
+    if ! python3 - "$f" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+m = re.search(r"(?ms)^## Class-lane model table[^\n]*\n(.*?)(?=^## |\Z)", text)
+assert m, "no '## Class-lane model table' section"
+sec = m.group(1)
+rows = [ln for ln in sec.splitlines() if ln.startswith("|") and "---" not in ln and "Class input" not in ln]
+assert len(rows) == 6, f"class-lane table carries {len(rows)} data rows, want 6"
+expect = [
+    ("Interactive", "1 Interactive", "qwen3.8-27b-radiance-urgent", "3 / 2", "8"),
+    ("Urgent", "2 Urgent", "qwen3.8-27b-radiance-urgent", "3 / 2", "8"),
+    ("High", "3 High", "qwen3.8-27b-radiance-urgent", "3 / 2", "8"),
+    ("Default", "4 Normal", "qwen3.8-27b-radiance", "0 / 0", "4"),
+    ("Low", "5 Low", "qwen3.8-27b-radiance-low", "0 / 0", "0"),
+    ("background", "background", "qwen3.8-27b-q4", "n/a", "n/a"),
+]
+for word, tier, rung, priority, ledger in expect:
+    hit = [ln for ln in rows if f"`{word}`" in ln or (word == "background" and "background" in ln)]
+    assert hit and tier in hit[0] and rung in hit[0] and priority in hit[0] and f"| {ledger}" in hit[0], \
+        f"class-lane row off: {word} {tier} {rung} {priority} {ledger}"
+flat = re.sub(r"\s+", " ", sec)
+assert "front-config" in flat and "not forwarded" in flat, \
+    "the ai-router front-config class law is missing from the class-lane section"
+assert "stays the law for the `gpu-llama` provider" in flat, \
+    "the table is not stated as the law for the gpu-llama provider's picks"
+PY
+    then fail "M1[current-law re-pin]: $f's Class-lane model table is off (five tiers + background leg, byte-stable q27 ledger, ai-router front-config law, gpu-llama path law)"; fi
   done
-  ok "M1[AC1–AC4, re-pinned cf-radiance C02]: agents-models carries the four-option picker with Qwen Dense replacing Qwen 27b (no fifth option, no stale 27b label, stale q6 routes still gone), BOTH tier rows and the Local-only/blank defaults on gpu-ai/qwen3.8-flash-next-radiance, the D20 Dense+Local route to gpu-ai/qwen3.8-27b-radiance with its unless-escape and accepted-502 sentence, the pinned combination bullet routing Flash+Local to radiance with the strata-q4/q3 route strings gone and both ids documented as alternates, an explicit Dense check still mapping to openrouter, the favorited inventory without the stale default claims, and a favorited table that still leads with the local rows"
+  ok "M1[current-law re-pin]: agents-models carries the four-option picker (Qwen Dense, no fifth option, no stale 27b label), Dense without Local -> hosted dense, Flash+Local -> the fleet-default lane with no plain-flash route, no q27/strata/q3/strix/q6 routes, blank = inherit for both tiers, local-first provider posture, Role defaults on picks (planning Medium, agent-board Small, chart-read backends), and the class-lane table"
 fi
 
 # --- M2: agents-kickoff — four options, cites, strata derivation (AC1–AC3) -----

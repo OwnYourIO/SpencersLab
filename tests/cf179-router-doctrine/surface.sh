@@ -6,13 +6,14 @@
 # run's), and the loop files stay byte-unchanged (D17: the runner literal
 # moves only at the transition).
 #
-# Dated 2026-12-22 (AD-441 C03): c3 is re-pointed — the live 77-row alias
-# table is retired and the arm grades the dated AD-441 retirement record
-# (removal set + tier-pick replacement) in source and mirror instead.
-#
-# Designed-red until C05 lands (c1/c3-note arms). c2's needles exist TODAY and
-# must stay green through C05; c4 pins the loop files TODAY and they must stay
-# byte-identical through the whole run.
+# Current-law re-pin (2026-12-28, feat-planning-medium): the dated
+# loud-502 revocation and the verbatim llama-swap loud law are history,
+# not live law, and the route:* alias table is gone. c1 grades the
+# surviving ai-router front-config class law, c2 the surviving
+# gpu-llama / llama-swap path law beside the class-lane table, and c3
+# the tier-pick-only surface (four picks, Role defaults, no route:
+# surface) in source and mirror. c4 pins the loop files TODAY and they
+# must stay byte-identical through the whole run.
 #
 # cf-205 (2026-12-11) note on scope, so nobody hunts for a missing arm here:
 # this suite keeps its four arms and its bare run stays the C01..C05 bar the
@@ -85,98 +86,125 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 WORK=$(mktemp -d /tmp/opencode/cf179-doctrine.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
 
-# --- c1: the scoped, dated revocation sentence (AC4 half 1) -----------------------
+# --- c1: the ai-router front-config class law (current-law re-pin) ----------------
 if want c1; then
   cat >"$WORK/c1win.py" <<'PY'
 import sys, re
 path = sys.argv[1]
-text = open(path, encoding="utf8").read().lower()
-# Window law (tests/pipeline-models win.py precedent): the four tokens must
-# sit inside one <=900-char window — the sentence must tie the REVOCATION to
-# the ai-router PATH, the DATE and the loud-502 law it revokes, not scatter.
-tokens = ["ai-router", "loud", "revok", "2026-12-09"]
+text = re.sub(r"\s+", " ", open(path, encoding="utf8").read()).lower()
+# Window law (tests/pipeline-models win.py precedent): the tokens must sit
+# inside one <=900-char window — the class law must tie the ai-router
+# PATH to the front-config property and the non-forwarding of a
+# client-sent priority, not scatter.
+tokens = ["ai-router", "front-config", "not a client field", "not forwarded"]
 positions = [m.start() for m in re.finditer(re.escape(tokens[0]), text)]
 if not any(all(t in text[pos:pos + 900] for t in tokens[1:]) for pos in positions):
-    print("REVOKE-SENTENCE-MISSING: no <=900-char window carries ai-router + loud + revoked + 2026-12-09 — the D15 amendment must be one quotable dated sentence")
+    print("FRONT-CONFIG-LAW-MISSING: no <=900-char window carries ai-router + front-config + not-a-client-field + not-forwarded")
     sys.exit(1)
 print("c1-ok")
 PY
-  out=$(python3 "$WORK/c1win.py" "$SRC" 2>&1) || fail "c1[AC4-1] (C05 pending until green): $out"
-  [ -f "$MIRROR" ] && { grep -qiE 'revoked' "$MIRROR" || fail "c1[AC4-1]: $SRC carries the amendment but the generated mirror $MIRROR does not — rulesync generate was not committed with the sources"; }
-  # Teeth: strip every line mentioning revocation -> the window closes.
-  grep -viE 'revok' "$SRC" >"$WORK/c1-plant.md"
+  out=$(python3 "$WORK/c1win.py" "$SRC" 2>&1) || fail "c1: $out"
+  [ -f "$MIRROR" ] && { grep -qiE 'front-config' "$MIRROR" || fail "c1: $SRC carries the front-config class law but the generated mirror $MIRROR does not — rulesync generate was not committed with the sources"; }
+  # Teeth: strip every line carrying the front-config law -> the window closes.
+  grep -viE 'front-config' "$SRC" >"$WORK/c1-plant.md"
   python3 "$WORK/c1win.py" "$WORK/c1-plant.md" >/dev/null 2>&1 \
-    && fail "c1 teeth: a revocation-stripped copy still passes — the window arm is an always-pass"
-  ok "c1[AC4-1]: the ai-router-path loud-502 REVOCATION is one dated (2026-12-09) quotable sentence in the source and its mirror; the revocation-stripped plant reddens"
+    && fail "c1 teeth: a front-config-stripped copy still passes — the window arm is an always-pass"
+  ok "c1: the ai-router class law (front-config property, client-sent priority not forwarded) is one quotable passage in the source and its mirror; the stripped plant reddens"
 fi
 
-# --- c2: the llama-swap-era loud sentences survive verbatim (AC4 half 2) -----------
+# --- c2: the gpu-llama / llama-swap path law beside the class-lane table -----------
+# Current law: the class-lane table stays the law for the gpu-llama
+# provider's picks on the llama-swap path, while the ai-router path
+# (c1) carries the class front-side. The dated loud-502 sentences this
+# arm used to quote verbatim are history and have no live subject.
 if want c2; then
+  cat >"$WORK/c2check.py" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+flat = re.sub(r"\s+", " ", text).lower()
+errs = []
+# The provider posture: gpu-llama addresses the llama-swap host, keyless.
+if not any("llama-swap" in flat[p:p + 400] and "keyless" in flat[p:p + 400]
+           for p in (m.start() for m in re.finditer("gpu-llama", flat))):
+    errs.append("no passage pairs gpu-llama with the llama-swap host and the keyless law")
+m = re.search(r"(?ms)^## Class-lane model table[^\n]*\n(.*?)(?=^## |\Z)", text)
+if not m:
+    errs.append("no '## Class-lane model table' section")
+else:
+    sec = m.group(1)
+    for word, tier in (("Interactive", "1"), ("Urgent", "2"), ("High", "3"),
+                       ("Low", "5")):
+        row = next((ln for ln in sec.splitlines()
+                    if ln.startswith("|") and f"`{word}`" in ln and f"| {tier} " in ln), None)
+        if not row:
+            errs.append(f"class-lane table lacks the {word} tier row")
+    if not any(ln.startswith("|") and "`Default`" in ln and "| 4 Normal" in ln
+               for ln in sec.splitlines()):
+        errs.append("class-lane table lacks the Default (4 Normal) tier row")
+    if "background" not in sec.lower() or "qwen3.8-27b-q4" not in sec:
+        errs.append("class-lane table lacks the background leg (qwen3.8-27b-q4)")
+    if "stays the law for the `gpu-llama` provider" not in re.sub(r"\s+", " ", sec):
+        errs.append("the table is not stated as the law for the gpu-llama provider's picks on the llama-swap path")
+if errs:
+    print(";".join(errs)); sys.exit(1)
+print("c2-ok")
+PY
   for f in "$SRC" "$MIRROR"; do
-    grep -qF 'neither health-checks nor hides peers' "$f" \
-      || fail "c2[AC4-2]: $f lost the llama-swap-era sentence 'neither health-checks nor hides peers' — the loud-502 law stays VERBATIM on the llama-swap path, which is every client's path until T1 (D15's second half)"
-    grep -qE 'loud, never silent' "$f" \
-      || fail "c2[AC4-2]: $f lost the 'loud, never silent' clause (the pipeline prose that QUOTES the resting-lane behavior must keep quoting a real behavior)"
+    python3 "$WORK/c2check.py" "$f" >/dev/null 2>&1 \
+      || fail "c2: $f lost the gpu-llama/llama-swap path law or the class-lane table (the table stays the law for gpu-llama picks; the ai-router front-config law is c1's)"
   done
-  # Teeth: strip the sentence from a copy -> red.
-  grep -vF 'neither health-checks nor hides peers' "$SRC" >"$WORK/c2-plant.md"
-  grep -qF 'neither health-checks nor hides peers' "$WORK/c2-plant.md" \
+  # Teeth: strip every gpu-llama line from a copy -> the shipped checker reddens.
+  grep -vF 'gpu-llama' "$SRC" >"$WORK/c2-plant.md"
+  grep -qF 'gpu-llama' "$WORK/c2-plant.md" \
     && fail "c2 teeth: the planted strip did not remove the needle — vacuous"
-  ok "c2[AC4-2]: the llama-swap-era loud-502 sentences stand verbatim in source and mirror (the amendment is scoped, not a replacement)"
+  python3 "$WORK/c2check.py" "$WORK/c2-plant.md" >/dev/null 2>&1 \
+    && fail "c2 teeth: a gpu-llama-stripped copy still passes — the path-law arm is an always-pass"
+  ok "c2: the gpu-llama keyless llama-swap law and the class-lane table (five tiers + background leg, law for gpu-llama picks) stand in source and mirror; the stripped plant reddens"
 fi
 
-# --- c3: alias table retired with AD-441 (C03 re-point, dated 2026-12-22) ------
-# The live 77-row alias table graded here through AD-437 is removed with
-# AD-441: all 11 bases x 7 variants, keep set 0. This arm now grades the
-# dated AD-441 retirement record that replaces it — the removal set and
-# the tier-pick replacement, in source and mirror — plus the surviving
-# dated-history facts the old arm also held (the provision note and the
-# D17 route:runner retirement row). The old route-centric / backend-read
-# pin shape has no live subject left; re-pointing it onto the record is
-# the AD-441 disposition, not a weakening of a still-live law.
+# --- c3: tier-pick-only surface (current-law re-pin) ---------------------------
+# The route:* alias table and its retirement records are history. The
+# current law this arm grades: exactly four tier picks, Role defaults
+# on picks (planning lane Medium, agent-board Small), Model Map wins
+# the lane, and no route: surface anywhere in the contract.
 if want c3; then
   cat >"$WORK/c3check.py" <<'PY'
 import sys, re
 path = sys.argv[1]
 text = open(path, encoding="utf8").read()
-lines = text.splitlines()
 errs = []
-if "## Alias table — retired with AD-441" not in text:
-    errs.append("no '## Alias table — retired with AD-441' heading — the retired table must be replaced by a dated AD-441 record")
-for base in ("coord", "explore", "research", "plan", "test", "code", "dev",
-             "review-full", "deploy", "debug", "review-chunk"):
-    if base not in text or "11 bases" not in text or "7 variants" not in text:
-        errs.append(f"retirement record does not name the removal set (11 bases x 7 variants, incl. {base})")
-        break
-if not re.search(r"keep set is 0", text):
-    errs.append("retirement record does not state the keep set is 0 route rows")
-live = [ln for ln in lines if re.match(r"^\|\s*`(route:[a-z0-9-]+)`\s*\|", ln)]
-if live:
-    errs.append(f"live route: table rows survive the AD-441 removal: {live[:3]}… ({len(live)})")
-for pick in ("gpu-ai/Small", "gpu-ai/Medium", "gpu-ai/Large", "gpu-ai/Experiment"):
-    if pick not in text:
-        errs.append(f"retirement record / tier surface does not name the replacement pick {pick}")
-if not (re.search(r"route:\*", text) and re.search(r"provision", text, re.I)):
-    errs.append("the dated provision note beside the (retired) table is missing — dated history must stand")
-rec = next((ln for ln in lines
-            if re.match(r"^\|\s*`route:runner`\s*\(retired \d{4}-\d{2}-\d{2}", ln)), None)
-if rec is None:
-    errs.append("route:runner is no longer a dated retirement row — the D17 record must survive the AD-441 rewrite")
-elif "transition" not in rec.lower() or "`route:coord`" not in rec:
-    errs.append("the route:runner retirement row lost the D17 effective-at-transition law or the recorded route:coord T1-successor recommendation")
+m = re.search(r"(?ms)^## Tier picks[^\n]*\n(.*?)(?=^## |\Z)", text)
+if not m:
+    errs.append("no '## Tier picks' section")
+else:
+    picks = sorted(re.findall(r"^\|\s*`(gpu-ai/(?:Small|Medium|Large|Experiment))`\s*\|", m.group(1), re.M))
+    if picks != ["gpu-ai/Experiment", "gpu-ai/Large", "gpu-ai/Medium", "gpu-ai/Small"]:
+        errs.append(f"Tier picks census is {picks}, want exactly the four tier picks")
+if "route:" in text:
+    errs.append("a route:* surface survives in the contract")
+roles = re.search(r"(?ms)^## Role defaults[^\n]*\n(.*?)(?=^## |\Z)", text)
+if not roles:
+    errs.append("no '## Role defaults' section")
+else:
+    for needle, want in (("agent-plan", "gpu-ai/Medium"), ("agent-board", "gpu-ai/Small")):
+        row = next((ln for ln in roles.group(1).splitlines() if needle in ln), "")
+        if want not in row:
+            errs.append(f"Role defaults {needle} does not ride {want}")
+if "Model Map wins the lane" not in text:
+    errs.append("the Model Map-wins-the-lane law is missing")
 print(";".join(errs) if errs else "c3-ok")
 sys.exit(1 if errs else 0)
 PY
-  python3 "$WORK/c3check.py" "$SRC" || fail "c3[AD-441 C03]: the alias-table retirement record is off the ruled shape (reason above)"
+  python3 "$WORK/c3check.py" "$SRC" || fail "c3: the tier-pick-only surface is off current law (reason above)"
   [ -f "$MIRROR" ] && python3 "$WORK/c3check.py" "$MIRROR" >/dev/null 2>&1 \
-    || fail "c3[AD-441 C03]: $SRC carries the retirement record but the generated mirror $MIRROR does not — rulesync generate was not committed with the sources"
-  # Teeth: a plant resurrecting a live route: table row must redden.
+    || fail "c3: $SRC carries the tier-pick surface but the generated mirror $MIRROR does not — rulesync generate was not committed with the sources"
+  # Teeth: a plant resurrecting a route: row must redden.
   cp "$SRC" "$WORK/c3-plant.md"
   printf '| `route:coord` | resurrected live row | Smart leg |\n' >>"$WORK/c3-plant.md"
   python3 "$WORK/c3check.py" "$WORK/c3-plant.md" >/dev/null 2>&1 \
-    && fail "c3 teeth: a resurrected live route: row still passed — the retirement arm is an always-pass"
-  ok "c3 teeth: a resurrected live route: row reddens the same checker"
-  ok "c3[AD-441 C03]: the 77-row alias table is retired by a dated record naming all 11 bases x 7 variants (keep set 0) and the four gpu-ai tier picks, in source and mirror; the dated provision note and the D17 route:runner retirement row stand"
+    && fail "c3 teeth: a resurrected route: row still passed — the tier-pick arm is an always-pass"
+  ok "c3 teeth: a resurrected route: row reddens the same checker"
+  ok "c3: exactly four tier picks, Role defaults on picks (planning Medium, agent-board Small), Model Map wins the lane, no route: surface — in source and mirror"
 fi
 # --- c4: loop-file scheduler state immutable (AC3, D17; C10-repin scope) ----------
 if want c4; then

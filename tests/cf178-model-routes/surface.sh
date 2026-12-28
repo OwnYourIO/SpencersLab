@@ -18,9 +18,12 @@
 # loud (F4/R2), which is what R3's post-launch-confirmation and R4's ceiling
 # sentence pin.
 #
-# Dated 2026-12-22 (AD-441 C03): R2 is re-pointed — the live route:code row
-# is removed with all 77 route:* rows; the arm grades the dated retirement
-# records + the Small tier replacement instead. R1/R3-R8 stand unchanged.
+# Current-law re-pin (2026-12-28, feat-planning-medium): the contract now
+# names only the four tier picks. R1 grades the pick census, the absence of
+# any route: surface, and the single-carrier law for the one remaining
+# served-id literal; R2 grades the tier picks and Role defaults against
+# the chart (planning lane Medium, agent-board Small). R3-R8 stand
+# unchanged.
 #
 # Red posture (C04 LANDED, 2026-12-07): R1-R8 are all GREEN on this branch. A red
 # here is now a REGRESSION, not an expected state — most recently every arm was
@@ -64,6 +67,9 @@ PC_GEN=".opencode/skills/agents/SKILL.md"
 TEMPLATE=".agents/plans/templates/STATE.json"
 SERVED="gpu-ai/qwen3.8-flash-next-radiance-long-context"
 PUBLIC="gpu-ai/qwen3.8-flash-next-radiance"
+# The one served-id literal the current-law contract still carries: the
+# Flash+Local fleet-default lane in the Kickoff picker mapping.
+FLASH_ID="gpu-ai/qwen3.8-flash-next-tp2"
 NUMBERED="0-pipeline 1-feature-generation 2-dependency-map 4-tdd 5-write-code 7a-docs-user 7b-docs-dev"
 
 checks=0
@@ -86,30 +92,34 @@ else
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
-# Alias-table reader: the agents-models rows that map `route:<name>` to
-# candidate ids in preference order. Absent table => designed-red message
-# naming C04 (R1..R3 all share this reader).
+# Tier-pick reader, re-pinned to the current-law contract: the contract
+# names the four `gpu-ai/<Pick>` tier picks and carries exactly one
+# served-id literal (the Flash+Local fleet-default lane). It holds no
+# `route:` surface at all. The reader asserts all three facts and emits
+# the served-id set in the aliases JSON shape the locality checker
+# below consumes, so R1's sweep and control keep their shape.
 cat >"$TMP/aliases.py" <<'PY'
-import re, sys
+import json, re, sys
 text = open(sys.argv[1], encoding="utf8").read()
-ID = r"(?:gpu-ai|gpu-moe|openrouter)/[A-Za-z0-9._/-]+"
-rows = {}
-for line in text.splitlines():
-    names = re.findall(r"`?(route:[a-z-]+)`?", line)
-    if not names:
-        continue
-    ids = re.findall(ID, line)
-    for n in names:
-        rows.setdefault(n, ids)
-import json
-print(json.dumps(rows))
+assert "route:" not in text, "route:* surface survives in the contract"
+m = re.search(r"(?ms)^## Tier picks[^\n]*\n(.*?)(?=^## |\Z)", text)
+assert m, "no '## Tier picks' section"
+picks = sorted(re.findall(r"^\|\s*`(gpu-ai/(?:Small|Medium|Large|Experiment))`\s*\|", m.group(1), re.M))
+assert picks == ["gpu-ai/Experiment", "gpu-ai/Large", "gpu-ai/Medium", "gpu-ai/Small"], f"tier pick census {picks}"
+served = sorted({i for i in re.findall(r"gpu-ai/[A-Za-z0-9._/-]+", text) if i not in picks})
+assert served == ["gpu-ai/qwen3.8-flash-next-tp2"], f"served-id literals in contract: {served}"
+print(json.dumps({served[0]: served}))
 PY
 
-# --- R1: id locality — one source file carries the route ids (AC1) -------------------
+# --- R1: id locality — tier picks only, one served-id literal, one carrier (AC1) ---
+# Re-pinned to current law: the contract names the four tier picks, holds
+# no `route:` surface, and carries exactly one served-id literal. The
+# locality sweep below grades that literal's single-carrier law.
 if want r1; then
-  ALIASES_JSON=$(python3 "$TMP/aliases.py" "$PM_SRC")
+  ALIASES_JSON=$(python3 "$TMP/aliases.py" "$PM_SRC") \
+    || fail "R1[AC1]: $PM_SRC does not parse as the tier-pick contract (four picks, no route: surface, exactly one served-id literal — this file the ONLY source that carries ids)"
   if [ "$(printf '%s' "$ALIASES_JSON" | tr -d '{}\n ')" = "" ]; then
-    fail "R1[AC1]: no route:* alias table parses out of $PM_SRC (regression: the alias table must hold routes with candidate ids in preference order, this file the ONLY source that carries ids)"
+    fail "R1[AC1]: the tier-pick reader parsed no served-id literal out of $PM_SRC (regression: the Flash+Local fleet-default id must stand in this file alone)"
   fi
   # The locality predicate lives in its own file so the control at the end of
   # this arm runs THE SHIPPED ARM and not a hand-copied lookalike — a control
@@ -153,8 +163,9 @@ LOCALITYPY
   # passed R1, R2, R5, M1, m6, i5 and t2 at once (N3) — AC1’s one-file law was
   # simply unenforced there. The template’s slots must be null, so a real id in
   # it is both a locality breach and an invented default.
-  # The hosted openrouter picker ids need no entry: the alias table names gpu-ai
-  # candidates only, so they are outside this arm's id set by construction.
+  # The hosted openrouter picker ids need no entry: the id set is the one
+  # served-id literal the contract carries, so they are outside this arm's
+  # id set by construction.
   R1_FILES=()
   while IFS= read -r f; do
     [ -n "$f" ] && R1_FILES+=("$f")
@@ -177,14 +188,14 @@ LOCALITYPY
   [ "${#R1_FILES[@]}" -ge 87 ] \
     || fail "R1[AC1]: the .rulesync scope sweep yielded only ${#R1_FILES[@]} files (want >=87 - the post-C03 population (the collapse took four agent-dev/deploy sources out and two in)) - the locality claim would be vacuous, refusing to certify it"
   if ! python3 "$TMP/r1_locality.py" "$ALIASES_JSON" "${R1_FILES[@]}"
-  then fail "R1[AC1]: route-id literals survive outside agents-models — the alias table’s candidates must appear in $PM_SRC (and its generated mirror) alone; every other skill and command cites the route name or inherits. Offending paths print above with line and id; an entry belongs here only for a DIFFERENT chunk's sanctioned carrier, named with its chunk and date the way the four below are"; fi
+  then fail "R1[AC1]: the served-id literal survives outside agents-models — it must appear in $PM_SRC (and its generated mirror) alone; every other skill and command names a tier pick or inherits. Offending paths print above with line and id; an entry belongs here only for a DIFFERENT chunk's sanctioned carrier, named with its chunk and date the way the four below are"; fi
   # Control: plant the served literal into a agents-kickoff copy and run THAT
   # SHIPPED CHECKER over the same file set — a copy carrying the literal must
-  # go red. The plant is done in python because $SERVED is a slashed
+  # go red. The plant is done in python because $FLASH_ID is a slashed
   # provider/id string `s/…/…/` cannot carry: sed died on "unknown option to
   # `s''" and, under set -e, aborted the arm, so the suite printed locality-ok
   # and exited with this control never having run.
-  python3 - "$PK_SRC" "$TMP/r1-kickoff.md" "$SERVED" <<'PLANTPY' \
+  python3 - "$PK_SRC" "$TMP/r1-kickoff.md" "$FLASH_ID" <<'PLANTPY' \
     || fail "R1 control: could not plant the literal (fixture fault)"
 import sys
 src, dst, served = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -195,23 +206,21 @@ if served not in text:
 with open(dst, "w", encoding="utf8") as fh:
     fh.write(text)
 PLANTPY
-  grep -qF "$SERVED" "$TMP/r1-kickoff.md" \
+  grep -qF "$FLASH_ID" "$TMP/r1-kickoff.md" \
     || fail "R1 control: the planted copy does not carry the literal (fixture fault)"
   if python3 "$TMP/r1_locality.py" "$ALIASES_JSON" "$TMP/r1-kickoff.md" \
        "${R1_FILES[@]}" >/dev/null 2>&1; then
     fail "R1 control: a kickoff copy carrying the served literal still passes the shipped checker over the full .rulesync scope — the locality arm is vacuous"
   fi
-  ok "R1[AC1]: every alias candidate id appears in agents-models (source + its generated mirror) ONLY — ${#R1_FILES[@]} files swept across .rulesync/**, .opencode/skills/** and AGENTS.md on a four-entry dated allow-list; planted-literal control caught"
+  ok "R1[AC1]: four tier picks, no route: surface, exactly one served-id literal ($FLASH_ID) in agents-models (source + its generated mirror) ONLY — ${#R1_FILES[@]} files swept across .rulesync/**, .opencode/skills/** and AGENTS.md on a four-entry dated allow-list; planted-literal control caught"
 fi
 
-# --- R2: retired-route records + tier replacement (AD-441 C03 re-point) ----------
-# Dated 2026-12-22 (AD-441 C03): the live route:code row this arm read from
-# charts/litellm/values.yaml is removed with all 77 route:* rows. The arm
-# re-points onto the surviving facts: the dated retirement records keep the
-# id they retired from (route:planning / route:flash-local), the planning
-# lane is now the Small tier pick (chart read: the Small row's backend),
-# and the retired public id still appears only in dated retired/alias
-# sentences. The old live-row preference-order leg has no subject left.
+# --- R2: tier picks + role defaults, chart-read (current-law re-pin) -------------
+# The route:* surface is gone from the contract, so this arm grades what
+# replaces it: the four tier picks and the Role defaults table, read
+# against the chart's own tier rows (backend-read discipline — ids are
+# read, never recalled). The planning lane is Medium (owner ruling
+# 2026-12-28); agent-board stays Small, Easy Small / Hard Medium.
 if want r2; then
   SMALL_BACKEND=$(python3 - <<'SMALLPY'
 import yaml
@@ -220,58 +229,71 @@ rows = [e for e in cfg["model_list"] if str(e.get("model_name")) == "Small"]
 assert len(rows) == 1, f"Small tier row census is {len(rows)}, want exactly 1"
 print(str(rows[0]["litellm_params"]["model"]))
 SMALLPY
-) || fail "R2[AD-441]: could not read the Small tier row's backend from charts/litellm/values.yaml (harness fault)"
+) || fail "R2: could not read the Small tier row's backend from charts/litellm/values.yaml (harness fault)"
   [ "$SMALL_BACKEND" = "hosted_vllm/swift-qwen4-35b-tp1" ] \
-    || fail "R2[AD-441]: the Small tier row rides $SMALL_BACKEND, want hosted_vllm/swift-qwen4-35b-tp1 (the former route:plan / route:code backend, swift-tp1 — RESEARCH §4)"
-  ALIASES_JSON=$(python3 "$TMP/aliases.py" "$PM_SRC")
-  cat >"$TMP/r2_order.py" <<'ORDERPY'
-import json, re, sys
-aliases = json.loads(sys.argv[1])
-text = open(sys.argv[2], encoding="utf8").read()
-served, public = sys.argv[3], sys.argv[4]
+    || fail "R2: the Small tier row rides $SMALL_BACKEND, want hosted_vllm/swift-qwen4-35b-tp1 (lane:swift-tp1-1m, 1048576)"
+  MEDIUM_BACKEND=$(python3 - <<'MEDIUMPY'
+import yaml
+cfg = yaml.safe_load(open("charts/litellm/values.yaml", encoding="utf8"))["config"]
+rows = [e for e in cfg["model_list"] if str(e.get("model_name")) == "Medium" and e["litellm_params"].get("order") == 1]
+assert len(rows) == 1, f"Medium order:1 row census is {len(rows)}, want exactly 1"
+print(str(rows[0]["litellm_params"]["model"]))
+MEDIUMPY
+) || fail "R2: could not read the Medium order:1 backend from charts/litellm/values.yaml (harness fault)"
+  [ "$MEDIUM_BACKEND" = "hosted_vllm/muse-glimmer-30b-i4r" ] \
+    || fail "R2: the Medium order:1 row rides $MEDIUM_BACKEND, want hosted_vllm/muse-glimmer-30b-i4r (glimmer-q4 primary, 1048576)"
+  cat >"$TMP/r2_tiers.py" <<'ORDERPY'
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+small_backend, medium_backend = sys.argv[2], sys.argv[3]
 errs = []
-for alias in ("route:planning", "route:flash-local"):
-    cand = aliases.get(alias)
-    if not cand:
-        errs.append(f"{alias} absent from the dated retirement records")
-    elif cand[0] != served:
-        errs.append(f"{alias} first candidate is {cand[0]!r}, want {served!r} (a record's id never moves)")
-if "11 bases" not in text or "7 variants" not in text or not re.search(r"keep set is 0", text):
-    errs.append("the AD-441 retirement record does not state the removal set (11 bases x 7 variants, keep set 0)")
-if "gpu-ai/Small" not in text or "gpu-ai/Medium" not in text:
-    errs.append("the tier surface does not name the Small/Medium replacement picks")
-live = [ln for ln in text.splitlines() if re.match(r"^\|\s*`route:code`\s*\|", ln)]
-if live:
-    errs.append("a live route:code table row survives the AD-441 removal")
-sent_cut = re.compile(r"[.;]\s")
-for m in re.finditer(re.escape(public) + r"(?![\w.-])", text):
-    start = max((t for t in [text.rfind(".", 0, m.start()), text.rfind(";", 0, m.start()),
-                             text.rfind("\n", 0, m.start())]), default=0)
-    end_c = text.find(".", m.end()); end = end_c if 0 <= end_c else len(text)
-    sentence = text[start:end]
-    if not (re.search(r"(?i)retired|alias", sentence) and re.search(r"20\d\d-\d\d-\d\d", sentence)):
-        errs.append(f"public id appears outside a dated retired/alias sentence: {sentence.strip()[:100]!r}")
+def section(name):
+    m = re.search(rf"(?ms)^## {re.escape(name)}[^\n]*\n(.*?)(?=^## |\Z)", text)
+    return m.group(1) if m else ""
+tiers, roles = section("Tier picks"), section("Role defaults")
+if not tiers or not roles:
+    errs.append("Tier picks / Role defaults section missing")
+if "route:" in text:
+    errs.append("a route:* surface survives in the contract")
+for pick, backend, window in (("Small", small_backend, "1048576"), ("Medium", medium_backend, "1048576")):
+    row = next((ln for ln in tiers.splitlines() if ln.startswith(f"| `gpu-ai/{pick}`")), None)
+    if not row or backend.rsplit("/", 1)[-1] not in row or window not in row:
+        errs.append(f"Tier picks {pick} row does not name the chart-read backend {backend} at {window}")
+medium_row = next((ln for ln in tiers.splitlines() if ln.startswith("| `gpu-ai/Medium`")), "")
+if not all(k in medium_row for k in ("order: 1", "order: 2", "order: 3", "replicas 1", "replicas 0")):
+    errs.append("Medium is not stated as the three-member order failover group (only order:1 up, failover members at replicas 0)")
+def role_row(needle):
+    return next((ln for ln in roles.splitlines() if needle in ln), "")
+for needle, want in (("agent-plan", "gpu-ai/Medium"), ("agent-coord", "gpu-ai/Medium")):
+    if want not in role_row(needle):
+        errs.append(f"Role defaults {needle} does not ride {want}")
+final_row = role_row("Final whole-plan review")
+if "gpu-ai/Medium" not in final_row or "planning lane" not in final_row:
+    errs.append("the final whole-plan review does not ride the planning lane, gpu-ai/Medium")
+board_row = role_row("agent-board")
+if "gpu-ai/Small" not in board_row or "Hard `Medium`" not in board_row:
+    errs.append("agent-board does not ride Small (Easy Small, Hard Medium)")
 if errs:
     print("; ".join(errs)); sys.exit(1)
-print("order-ok")
+print("tiers-ok")
 ORDERPY
-  if ! python3 "$TMP/r2_order.py" "$ALIASES_JSON" "$PM_SRC" "$SERVED" "$PUBLIC"
-  then fail "R2[AD-441]: the dated retirement records / tier replacement are off (regression: route:planning and route:flash-local keep $SERVED, the removal set is 11 bases x 7 with keep set 0, Small/Medium picks replace the rows, and $PUBLIC survives ONLY in a dated retired/alias sentence)"; fi
-  # Control: promote the public id over the served id in a copy -> must redden.
-  python3 - "$PM_SRC" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" <<'PY' \
-    || fail "R2 control: could not plant the literal swap (fixture fault)"
+  if ! python3 "$TMP/r2_tiers.py" "$PM_SRC" "$SMALL_BACKEND" "$MEDIUM_BACKEND"
+  then fail "R2: the tier picks / Role defaults are off current law (regression: Small rides swift-tp1 and Medium rides glimmer-q4 order:1, read from the chart; planning lane is Medium, agent-board is Small)"; fi
+  # Control: demote the planning lane to Small in a copy -> must redden.
+  python3 - "$PM_SRC" "$TMP/r2-demoted.md" <<'PY' \
+    || fail "R2 control: could not demote the planning lane (fixture fault)"
 import sys
-src, dst, served, public = sys.argv[1:5]
+src, dst = sys.argv[1], sys.argv[2]
 t = open(src, encoding="utf8").read()
-t2 = t.replace(served, "@@TMP@@", 200).replace(public, served, 200).replace("@@TMP@@", public, 200)
-assert t2 != t, "swap changed nothing — fixture fault"
+t2 = t.replace("`agent-plan` | `gpu-ai/Medium`", "`agent-plan` | `gpu-ai/Small`", 1)
+assert t2 != t, "demotion changed nothing — fixture fault"
 open(dst, "w", encoding="utf8").write(t2)
 PY
-  if python3 "$TMP/r2_order.py" "$(python3 "$TMP/aliases.py" "$TMP/r2-demoted.md")" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" >/dev/null 2>&1; then
-    fail "R2 control: swapping served/public in the records still passes the SHIPPED checker — the order arm is vacuous"
+  if python3 "$TMP/r2_tiers.py" "$TMP/r2-demoted.md" "$SMALL_BACKEND" "$MEDIUM_BACKEND" >/dev/null 2>&1; then
+    fail "R2 control: a planning lane demoted to Small still passes the SHIPPED checker — the role-defaults arm is vacuous"
   fi
-  ok "R2 control: promoting the public id reddens the same order arm"
-  ok "R2[AD-441]: dated records keep $SERVED for route:planning/route:flash-local, the 77-row removal (11x7, keep 0) and Small/Medium replacement stand, Small rides swift-tp1, and the retired public id appears only in a dated retired/alias sentence"
+  ok "R2 control: demoting the planning lane to Small reddens the same checker"
+  ok "R2: tier picks chart-read (Small swift-tp1, Medium glimmer-q4 order:1 failover), planning lane Medium, agent-board Small (Easy Small / Hard Medium), no route: surface"
 fi
 
 # --- R3: inherit-on-blank stated consistently (AC3) -------------------------------------
