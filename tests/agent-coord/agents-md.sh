@@ -714,6 +714,7 @@ if want c7; then
       .agents/plans/2026/2026-12-ad-503-feat-gptr-research-hardening/*|\
       .agents/plans/2026/2026-12-ad-478-refactor-agent-context-reorg/*|\
       .agents/plans/2026/2026-12-ad-504-chore-single-coord/*|\
+      .agents/plans/2026/2026-12-ad-504-chore-single-coord-1/*|\
       .gitattributes|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\

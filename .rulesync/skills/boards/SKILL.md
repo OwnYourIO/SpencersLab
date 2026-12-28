@@ -37,7 +37,7 @@ the Proof the row names.
 ## Generic laws
 
 - **Claim before anything else.** `pipeline_claim` registers the session for the card before any board move or code edit; the sequencing and the registration answers are `boards-reconcile`'s Parallel pipeline loops — cited, never restated here.
-- **Review is the final destination.** A run hands its card to **Review**; **Finished** is human-owned and no agent moves a card there. `boards-lifecycle`'s Card lifecycle owns the move sequence.
+- **Review is the final destination.** A run hands its card to **Review**; **Finished** is human-owned and no agent moves a card there. The one archive exception: the Finished archive sweep (`boards-reconcile`, single home) moves a card *out of* In Process **Finished**, *into* the Finished swimlane, after 7 days — never Review → **Finished**, never a pickup move. `boards-lifecycle`'s Card lifecycle owns the move sequence.
 - **Labels are human-owned.** Agents never create or mutate labels, with the one creation-time `Research` carve-out named in Board facts below. Board structure, checklists and rules stay human-owned.
 - **No hard-coded site facts.** No skill hard-codes a host, a board key, a field id, a list/swimlane id or a label/field/checklist roster value: hosts, keys and rosters are site facts read live from the control card (pointer contract below); list and swimlane ids resolve live by title. A value that is neither read nor recorded stops the run and is reported — never guessed.
 

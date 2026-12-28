@@ -1,0 +1,10 @@
+# Questions
+
+Append-only. Never delete entries — re-status them: open → resolved. Written only by the coord; everyone reads this at run start (the FRICTION.md discipline).
+
+Questions = every question the coord considered while triaging it before asking the user — each with its possible answers and the one it picked — recorded regardless of which rung settled it.
+
+- 2026-12-27 · placeholder · Does the WeKan v12.99 REST move branch set `listEnteredAt` on the card document (via the explicit `cardMove()` call)? — options: yes (listEnteredAt answers move-into-Finished) | no (fall back to `list_card_activities` moveCard read, or stop and replan) — taken: fall back to `modifiedAt` — the age test uses `listEnteredAt` when the move branch sets it, else `modifiedAt` (not a BLOCKED stop); C01 T1 verifies which stamp the deployed build actually carries, then authors the sweep on that one (owner batched round 2026-12-27) · resolved
+- 2026-12-27 · reversible · With several `Pipeline:` labels on one card, which Finished list wins? — options: first matching in `label_ids` order | last matching | alphabetical — taken: first exact match in `label_ids` order, else `Other` (as guessed; owner batched round 2026-12-27) · resolved
+- 2026-12-27 · reversible · When does `agent-board` run the Finished sweep? — options: on explicit user request only | as a standing duty beside intake | never — taken: explicit user request only, never standing (as guessed; owner batched round 2026-12-27) · resolved
+- 2026-12-27 · placeholder · What if the Finished swimlane or a destination list is missing on a tick? — options: skip whole sweep and report | create the missing list | move into the In Process swimlane — taken: create missing lists — the sweep self-heals the Finished swimlane structure (`create_swimlane` / `create_list`) and proceeds, never falling back to In Process (owner batched round 2026-12-27) · resolved

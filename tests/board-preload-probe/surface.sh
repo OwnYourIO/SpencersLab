@@ -230,12 +230,15 @@ fm = yaml.safe_load(m.group(1)) or {}
 outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
 perms = outer.get("permissions") or fm.get("permissions") or []
 FAMILY = ["opencode api get /api/session*", "opencode api patch /api/session/*",
-          "opencode api post /api/session*", "opencode api post /api/session/*"]
+          "opencode api post /api/session*", "opencode api post /api/session/*",
+          # AD-504 C01 B1: the /agent* deny rides after both post rows; the
+          # family is the four allows plus this one scoped deny, nothing else.
+          "opencode api post /api/session*/agent*"]
 api = [str(p.get("resource", "")) for p in perms
        if p.get("action") == "shell" and str(p.get("resource", "")).startswith("opencode api")]
 errs = []
 if api != FAMILY:
-    errs.append(f"api shell rows {api}, want exactly the four-row /api/session family in order — the OQ6 lift covers ONLY the two session-creation shapes beside get/patch; any other endpoint or verb is the rejected broad mint")
+    errs.append(f"api shell rows {api}, want exactly the four-row /api/session family in order plus the AD-504 C01 B1 /agent* deny after both post rows — the OQ6 lift covers ONLY the two session-creation shapes beside get/patch; any other endpoint or verb is the rejected broad mint")
 if any(str(p.get("resource", "")).startswith("opencode run") for p in perms):
     errs.append("an 'opencode run' shape appeared — OQ6 sanctioned scoped api rows, never the raw CLI run; the probe script remains the live-fire grant")
 print("; ".join(errs))

@@ -1302,6 +1302,7 @@ if want t14; then
       .agents/plans/2026/2026-12-ad-384-feat-card-search-tool/*|\
       .agents/plans/2026/2026-12-ad-478-refactor-agent-context-reorg/*|\
       .agents/plans/2026/2026-12-ad-504-chore-single-coord/*|\
+      .agents/plans/2026/2026-12-ad-504-chore-single-coord-1/*|\
       .gitattributes|\
       .rulesync/skills/pipeline-*/*|.opencode/skills/pipeline-*/*|\
       .agents/plans/2026/2026-12-chore-gpu-model-fleet-cleanup/*|\
@@ -1464,7 +1465,9 @@ perms = (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") o
 API = [{"action": "shell", "resource": "opencode api get /api/session*", "effect": "allow"},
        {"action": "shell", "resource": "opencode api patch /api/session/*", "effect": "allow"},
        {"action": "shell", "resource": "opencode api post /api/session*", "effect": "allow"},
-       {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}]
+       {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"},
+       # AD-504 C01 B1: the session-switch deny after both generic post rows.
+       {"action": "shell", "resource": "opencode api post /api/session*/agent*", "effect": "deny"}]
 # cf-178 C05 ruling 10 / OQ-22: the two rows that make the git credential the
 # push already uses reachable. Admitted as EXACT strings, never as a class — a
 # widened `curl *`, a second host or any other repo path is still an unadmitted
@@ -1487,7 +1490,7 @@ if len(anchors) != 1:
     errs.append(f"want exactly one opencode '*' allow anchor, found {len(anchors)}")
 else:
     i = anchors[0]
-    if perms[i + 1:i + 5] != API:
+    if perms[i + 1:i + 6] != API:
         errs.append("the api four-row family does not sit directly after the opencode '*' allow (pinned splice position)")
 # Controls round (2026-11-29): the scripts leg was a MEMBERSHIP filter —
 # duplicate, denied or reordered script rows all passed it (multi-form

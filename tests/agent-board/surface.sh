@@ -68,11 +68,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 15); do WANT["b$i"]=1; done
+  for i in $(seq 1 16); do WANT["b$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^b([1-9]|1[0-5])$ ]] || fail "unknown check id '$a' (expected B1..B15)"
+    [[ "$lc" =~ ^b([1-9]|1[0-6])$ ]] || fail "unknown check id '$a' (expected B1..B16)"
     WANT["$lc"]=1
   done
 fi
@@ -594,6 +594,21 @@ PY
     grep -qF 'POST /api/session/{id}/agent' "$f" || fail "B15[AD-504 C02]: $f body never names the in-place switch endpoint"
   done
   ok "B15[AD-504 C02 AC2/AC4]: intake carries the Creation-law Coord stamp by label name (no hardcoded id); agent-board body names the agent-coord default and switch endpoint"
+fi
+
+# --- B16 (AD-504 C01 T5/B2): on-request sweep cite + agent-coord-only switch ---
+if want b16; then
+  for f in ".rulesync/skills/boards-intake/SKILL.md" ".opencode/skills/boards-intake/SKILL.md"; do
+    grep -qF 'Finished archive sweep (on request only)' "$f" || fail "B16[AD-504 C01 T5]: $f lacks the on-request sweep duty"
+    grep -qF 'only on an explicit user request' "$f" || fail "B16[AD-504 C01 T5]: $f sweep duty is not explicit-request-only"
+    grep -qF 'never a standing duty' "$f" || fail "B16[AD-504 C01 T5]: $f does not state the sweep is never standing"
+    grep -qF 'agent-coord` only' "$f" || fail "B16[AD-504 C01 B2]: $f lacks the agent-coord-only switch restriction"
+    grep -qF 'never `agent-deploy`' "$f" || fail "B16[AD-504 C01 B2]: $f does not bar the agent-deploy switch target"
+  done
+  if grep -qF 'finished=<scanned>/<aged>/<moved>/<skipped>' .rulesync/skills/boards-intake/SKILL.md; then
+    fail "B16[AD-504 C01 T5]: boards-intake restates the sweep counter/algorithm — single home is boards-reconcile, intake cites only"
+  fi
+  ok "B16[AD-504 C01 T5/B2]: intake carries the on-request-only sweep cite (no second algorithm copy) and the agent-coord-only switch restriction"
 fi
 
 printf 'PASS: agent-board checks (%d ok)\n' "$checks"

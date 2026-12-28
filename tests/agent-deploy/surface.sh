@@ -148,7 +148,9 @@ def sanctioned(r):
             # parent id, post delivers the hand-back prompt); any other api
             # resource stays outside the delta.
             or res in ("opencode api get /api/session*",
-                       "opencode api post /api/session/*"))
+                       "opencode api post /api/session/*",
+                       # AD-504 C01 B1: the session-switch deny after the post row
+                       "opencode api post /api/session*/agent*"))
 def firewall(r):
     return r.get("action") == "skill" and "agents-role" in str(r.get("resource", ""))
 extra = [r for r in dep if r not in dev and not sanctioned(r) and not firewall(r)]
@@ -168,7 +170,8 @@ PY
       'shell|opencode api get /api/session/ses_x|allow' \
       'shell|opencode api delete /api/session/ses_x/form|notallow' \
       'shell|opencode api get /events|notallow' \
-      || fail "t1[AD-310]: $f's session-API verdicts drifted — the parent-prompt post and the parent-id get must be allow; every other api resource stays not-allow (the narrowed fuser pair, never a blanket api row)"
+      'shell|opencode api post /api/session/ses_x/agent|deny' \
+      || fail "t1[AD-310 + AD-504 C01 B1]: $f's session-API verdicts drifted — the parent-prompt post and the parent-id get must be allow, every other api resource stays not-allow (the narrowed fuser pair, never a blanket api row), and the /agent switch sub-path is denied by the B1 row"
   done
   ok "t1[AD-310]: message-leg rows answer allow on source+mirror; off-pair api resources stay not-allow"
 fi

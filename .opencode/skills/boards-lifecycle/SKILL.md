@@ -95,7 +95,7 @@ The spelling law is exact-equality and silent: a `Repo:` label that is not the d
 
 ## Card lifecycle
 
-**Review** is the agent's final destination; **Finished** is human-owned.
+**Review** is the agent's final destination; **Finished** is human-owned — with one archive exception: the Finished archive sweep (`boards-reconcile`, single home) moves a card *out of* In Process **Finished**, *into* the Finished swimlane, after 7 days; it never moves Review → **Finished**.
 
 - **Pickup** → `move_card` to **Executing** + `add_comment` claiming the card: the session line — this run's `Session origin:` link, or the RAW session id when it says UNRESOLVED (fallback recorded in RESULT) — the resolved model tiers (from the routing dropdowns, else the Model(s) checklist), the consumed checklist answers, the resolved slug, and the plan folder path.
 - **Card dump (kickoff, after the folder mint)** — once the plan folder exists (agent-plan mints it), the coordinator writes the claimed card as `CARD.yaml` into that folder from the one claim-time `get_card_details` call — grouped siblings as `CARD-AD-<cardNumber>.yaml`, one dump per card of the group; the format's home is the `wekan-mcp` skill's Card details block section (cited, never restated), and the refresh-on-change is the Reconcile doctrine's (forward reference).
@@ -105,7 +105,7 @@ The spelling law is exact-equality and silent: a `Repo:` label that is not the d
 - **All chunks done + final whole-plan review passed** → `move_card` to **Review** + summary comment: branch, commit range, validation results, plan path, and the forge line — `PR: <url> (<state>)` when the run's forge record has one (the plugin's C13 card↔PR lookup; the one human-readable board surface — forge truth stays on the record, never mirrored onto the board beyond this line) — once the comment lands, `pipeline_release(outcome:"done")` retires the registration (D6 — **Review** is the release point, **Finished** never touches the registry).
 - After the whole-plan review passes, move the card to Review.
 - **The release wakes the reconciler (wake_agents — the reconciler alone)** — every successful release with a non-empty set posts the released card, the outcome and the next-pickable-card instruction to the tracked session through card-runner — outcome-blind: done, abandoned, and a legacy `handoff` release fire it alike (the token is deprecated under ruling A; the Reconcile section's wake contract is the deprecation's home): the coord-side "trigger the shared session when the registration retires" IS this same mechanism plus this doctrine — no second actor — and the coord never pings it itself, it is ending. A wake that cannot be addressed costs only the wake; the next hourly tick self-heals.
-- **Never** `move_card` to **Finished** — a human moves Review → **Finished** (accept) or → **Rework** (send back).
+- **Never** `move_card` to **Finished** — a human moves Review → **Finished** (accept) or → **Rework** (send back). The Finished archive sweep is the one exception, and it moves *out of* In Process **Finished** into the Finished swimlane (single home: `boards-reconcile`) — never Review → **Finished**, never into In Process **Finished**.
 - Card picked from **Rework**: read its full comment history (`list_comments`) first; the comments are the rework context.
 - **Resume vs new run**: apply the D11 rule from `boards-pickup`; a resumed run re-claims without re-minting the slug or re-running kickoff.
 

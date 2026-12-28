@@ -273,9 +273,11 @@ def func(name):
 slim = func('_slim_card')
 if slim is None:
     bad('t3: _slim_card disappeared from server.py')
-for key, wire in (('"card_number"', 'cardNumber'), ('"custom_fields"', 'customFields')):
+for key, wire in (('"card_number"', 'cardNumber'), ('"custom_fields"', 'customFields'), ('"modified_at"', 'modifiedAt')):
     if key not in slim or wire not in slim:
         bad(f't3: _slim_card must emit {key} from the wire key {wire!r} (C01 AC4 — both already ride the /api/cards response, _slim_card was stripping them)')
+if '"modified_at": c.get("modifiedAt")' not in slim:
+    bad('t3: _slim_card must emit modified_at as a bare c.get("modifiedAt") with no default — an absent stamp reads None, never an invented age (AD-504 C01 T2/T3)')
 if "'value'" not in slim and '"value"' not in slim:
     bad('t3: custom_fields must be slimmed to the pinned [{id, value}] entries, not the raw projection (interface shape)')
 
@@ -287,7 +289,7 @@ if lic is None:
     bad('t3: list_cards_in_list disappeared')
 if not re.search(r'card[ _]number', lic, re.I):
     bad('t3: list_cards_in_list docstring must document the projection caveat — card_number is None in the by-list response, use get_card (pinned interface)')
-print('ok: t3 — _slim_card emits card_number + custom_fields as [{id, value}]; list_cards_in_list docstring carries the projection caveat (C01 AC4)')
+print('ok: t3 — _slim_card emits card_number + custom_fields as [{id, value}] + modified_at (bare get, None when absent); list_cards_in_list docstring carries the projection caveat (C01 AC4)')
 PY
   then
     checks=$((checks + 1))

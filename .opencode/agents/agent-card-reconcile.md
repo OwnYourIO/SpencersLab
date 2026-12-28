@@ -85,6 +85,9 @@ permissions:
     resource: opencode api post /api/session/*
     effect: allow
   - action: shell
+    resource: opencode api post /api/session*/agent*
+    effect: deny
+  - action: shell
     resource: opencode api delete /api/session*/form*
     effect: allow
   - action: shell

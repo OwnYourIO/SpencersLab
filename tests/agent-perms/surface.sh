@@ -260,11 +260,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 31); do WANT["a$i"]=1; done
+  for i in $(seq 1 32); do WANT["a$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^a([1-9]|1[0-9]|2[0-9]|3[01])$ ]] || fail "unknown check id '$a' (expected A1..A31)"
+    [[ "$lc" =~ ^a([1-9]|1[0-9]|2[0-9]|3[012])$ ]] || fail "unknown check id '$a' (expected A1..A32)"
     WANT["$lc"]=1
   done
 fi
@@ -818,17 +818,18 @@ def cmd():
         # all six coord sources AND mirrors; the containment duty is unchanged
         # (exactly these rows, no fifth API grant, no other effect).
         want = [sh("opencode api get /api/session*", "allow"), sh("opencode api patch /api/session/*", "allow"),
-                sh("opencode api post /api/session*", "allow"), sh("opencode api post /api/session/*", "allow")]
+                sh("opencode api post /api/session*", "allow"), sh("opencode api post /api/session/*", "allow"),
+                sh("opencode api post /api/session*/agent*", "deny")]
         api = [r for r in p if r.get("action") == "shell" and str(r.get("resource", "")).startswith("opencode api")]
         if api != want:
-            fail(f"api: {path} opencode-api shell rows are {api}, want exactly the four scoped session allows in order "
-                 f"(get, patch, then the two creation rows — the C02 widening; no fifth API grant, no other effect)")
+            fail(f"api: {path} opencode-api shell rows are {api}, want exactly the four scoped session allows in order then the AD-504 C01 B1 /agent* deny after both post rows "
+                 f"(get, patch, then the two creation rows, then the switch deny — the C02 widening plus B1; no other API grant, no other effect)")
         anchors = [i for i, r in enumerate(p) if r == {"action": "opencode", "resource": "*", "effect": "allow"}]
         if len(anchors) != 1:
             fail(f"api: {path} must carry exactly one opencode '*' allow anchor, found {len(anchors)}")
         first = [i for i, r in enumerate(p) if r in want]
-        if not first or p[anchors[0] + 1:anchors[0] + 5] != want:
-            fail(f"api: {path} the four session allows must sit directly after the opencode '*' allow (the pinned splice position; the git tail stays the last rows)")
+        if not first or p[anchors[0] + 1:anchors[0] + 6] != want:
+            fail(f"api: {path} the four session allows plus the /agent* deny must sit directly after the opencode '*' allow (the pinned splice position; the git tail stays the last rows)")
     elif op == "board":
         path = sys.argv[2]
         p = perms(path)
@@ -3233,6 +3234,12 @@ if any(i is None for i in bi):
     errs.append(f"missing C06 base API row(s): {[w['resource'] for w, i in zip(API, bi) if i is None]} (the dispatcher's rows — spawns are TOP-LEVEL sessions via the API, subagents denied)")
 elif bi != sorted(bi):
     errs.append("the C06 base API rows changed relative order (the order is the grant contract)")
+AGENT_DENY = row("shell", "opencode api post /api/session*/agent*", "deny")
+deny_pos = [i for i, p in enumerate(perms) if p == AGENT_DENY]
+if len(deny_pos) != 1:
+    errs.append(f"AD-504 C01 B1: want exactly one /agent* deny row, found {len(deny_pos)}")
+elif bi[2] is None or bi[3] is None or deny_pos[0] <= max(bi[2], bi[3]):
+    errs.append("AD-504 C01 B1: the /agent* deny must sit AFTER both generic post rows — last-match-wins makes a deny above them dead code")
 EXT_PATS = ("opencode api delete /api/session*/form*", "opencode api post /api/session*/form*", "opencode api post /api/session*/interrupt*")
 def ext_class(res):
     for i, pat in enumerate(EXT_PATS):
@@ -3243,7 +3250,7 @@ ext = {i: [] for i in range(3)}
 other_api = []
 for p in api:
     r = str(p.get("resource", ""))
-    if any(r == w["resource"] for w in API):
+    if any(r == w["resource"] for w in API) or r == AGENT_DENY["resource"]:
         continue
     c = ext_class(r)
     if c is None:
@@ -3252,8 +3259,8 @@ for p in api:
         ext[c].append(r)
 if other_api:
     errs.append(f"out-of-class API rows: {other_api} (the C10 extension is exactly the form-delete / form-post / interrupt shapes)")
-if not all(p.get("effect") == "allow" for p in api):
-    errs.append("an API row is not an allow row")
+if not all(p.get("effect") == "allow" for p in api if p != AGENT_DENY):
+    errs.append("an API row is not an allow row (the one AD-504 C01 B1 /agent* deny excepted)")
 if any(ext[i] for i in range(3)) and not all(ext[i] for i in range(3)):
     missing = [n for n, i in zip(("form-delete", "form-post", "interrupt"), range(3)) if not ext[i]]
     errs.append(f"partial C10 extension — missing {missing} (the breach leg needs all three: the Form cancel, the Form post, the interrupt)")
@@ -3345,6 +3352,14 @@ PY
     v=$(python3 "$TMP/family.py" policy "$RECON_SRC" "$cmd" 2>/dev/null || true)
     [ "$v" != "allow" ] || fail "A22[cf-140 C06/C10 AC5]: '$cmd' evaluates allow — the reconciler's shell surface is the API family + ls/pwd/date ONLY; it writes the BOARD (doctrine-bound), never files, never git, never the battery (the test battery is the card-runner family since the C15 re-home)"
   done
+  # AD-504 C01 B1: the switch sub-path is denied while prompt/form/interrupt and
+  # bare session creation stay allowed — the deny must be effective, not just present.
+  v=$(python3 "$TMP/family.py" policy "$RECON_SRC" "opencode api post /api/session/ses_x/agent" 2>/dev/null || true)
+  [ "$v" = "deny" ] || fail "A22[AD-504 C01 B1]: effective verdict for 'opencode api post /api/session/ses_x/agent' is '$v', want deny — the /agent* deny row must win over the generic post rows (last-match-wins)"
+  for cmd in "opencode api post /api/session/ses_x/prompt" "opencode api post /api/session/ses_x/form" "opencode api post /api/session/ses_x/interrupt" "opencode api post /api/session"; do
+    v=$(python3 "$TMP/family.py" policy "$RECON_SRC" "$cmd" 2>/dev/null || true)
+    [ "$v" = "allow" ] || fail "A22[AD-504 C01 B1]: effective verdict for '$cmd' is '$v', want allow — the /agent* deny must be scoped to the switch sub-path only"
+  done
   # Fabricated-drift controls: each mutant must redden reconcile.py with a
   # reason naming the contract it breaks (an uncaught mutant = vacuous pin).
   python3 - "$RECON_SRC" "$TMP/r-splice.md" <<'PY'
@@ -3420,6 +3435,65 @@ PY
       && fail "A22 control: an edit '*' flipped to allow passed the grant pin — the no-files-written contract is not enforced"
   fi
   ok "A22[cf-140 C06/C10 AC5 + cf-254 C01]: the reconciler source + mirror parse and carry the grant set (deny-all baseline, read-* with env denies AFTER, skill/question/execute allows, the single dev-boards* board-write grant, the C06 four session-API rows in order + the staged C10 extension (form-delete/form-post/interrupt, all-or-nothing), shell catch-all with ls/pwd/date after it, edit/subagent denies WITH the cf-254 edit-allow census — charts rules row + one HANDOFF-scoped row after the deny, boundary verdicts pinned); effective verdicts prove the order; the reorder/question-strip/dev-boards-strip/edit-allow mutants all redden"
+fi
+
+# --- A32: AD-504 C01 B1/B2/B3 — the agent-switch deny-row census ---
+# Every agent source carrying a generic session post row except agent-board
+# carries exactly one `opencode api post /api/session*/agent*` deny AFTER all
+# its generic post rows (last-match-wins: a deny above them is dead code), the
+# effective verdict denies /agent while prompt/form/interrupt and bare session
+# creation stay allowed; agent-board carries NO such deny (its agent-coord-only
+# switch stays callable) and carries the agent-coord-only restriction prose.
+if want a32; then
+  if ! python3 - <<'PY'
+import fnmatch, re, sys, yaml
+DENY = {"action": "shell", "resource": "opencode api post /api/session*/agent*", "effect": "deny"}
+GENERIC = ("opencode api post /api/session*", "opencode api post /api/session/*")
+def load(path):
+    m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
+    assert m, f"{path}: no YAML frontmatter"
+    fm = yaml.safe_load(m.group(1)) or {}
+    outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+    return outer.get("permissions") or fm.get("permissions") or []
+def verdict(perms, resource):
+    out = None
+    for p in perms:
+        if p.get("action") == "shell" and fnmatch.fnmatch(resource, str(p.get("resource", ""))):
+            out = p.get("effect")
+    return out or "deny"
+def check_carrier(name, path):
+    perms = load(path)
+    denies = [i for i, p in enumerate(perms) if p == DENY]
+    assert len(denies) == 1, f"{name}: want exactly one /agent* deny row, found {len(denies)}"
+    gen = [i for i, p in enumerate(perms) if p.get("action") == "shell" and p.get("resource") in GENERIC and p.get("effect") == "allow"]
+    assert gen and denies[0] > max(gen), f"{name}: /agent* deny must sit after every generic post row (deny@{denies[0]}, generic@{gen})"
+    assert verdict(perms, "opencode api post /api/session/ses_x/agent") == "deny", f"{name}: /agent verdict is not deny"
+    for cmd in ("opencode api post /api/session/ses_x/prompt", "opencode api post /api/session/ses_x/form",
+                "opencode api post /api/session/ses_x/interrupt"):
+        assert verdict(perms, cmd) == "allow", f"{name}: {cmd} verdict is not allow — the deny must be scoped to /agent"
+    # Bare session creation is allowed only where the carrier holds the bare
+    # `post /api/session*` row (coord/reconciler); deploy/fuser carry only the
+    # `/*` row, so the bare form was never allowed there — B1 changes neither.
+    bare = any(p.get("action") == "shell" and p.get("resource") == "opencode api post /api/session*" and p.get("effect") == "allow" for p in perms)
+    assert (verdict(perms, "opencode api post /api/session") == "allow") == bare, f"{name}: bare session-creation verdict mismatch"
+    print(f"ok: {name} — one /agent* deny after all generic post rows; /agent denied, prompt/form/interrupt/bare session allowed")
+for name, path in (("agent-coord", ".rulesync/subagents/agent-coord.md"),
+                   ("agent-card-reconcile", ".rulesync/subagents/agent-card-reconcile.md"),
+                   ("agent-deploy", ".rulesync/subagents/agent-deploy.md"),
+                   ("agent-fuser", ".rulesync/subagents/agent-fuser.md")):
+    check_carrier(name, path)
+    gen_path = path.replace(".rulesync/subagents/", ".opencode/agents/")
+    assert load(gen_path) and [p for p in load(gen_path) if p == DENY], f"{name}: generated mirror {gen_path} lacks the /agent* deny row"
+board_perms = load(".rulesync/subagents/agent-board.md")
+assert not any(p == DENY for p in board_perms), "agent-board must carry NO /agent* deny row — its agent-coord switch stays callable"
+intake = open(".rulesync/skills/boards-intake/SKILL.md").read()
+assert "agent-coord" in intake and "never `agent-deploy`" in intake and "agent-coord` only" in intake, "boards-intake must carry the agent-coord-only switch restriction (B2)"
+board_body = open(".rulesync/subagents/agent-board.md").read()
+assert "agent-coord` only" in board_body and "never `agent-deploy`" in board_body, "agent-board body must carry the one-line agent-coord-only restriction (B2)"
+print("ok: agent-board — no /agent* deny row; agent-coord-only restriction prose present in boards-intake + agent-board body")
+PY
+  then fail "A32[AD-504 C01 B1/B2/B3]: the agent-switch deny-row census is broken (reason above)"; fi
+  ok "A32[AD-504 C01 B1/B2/B3]: coord/card-reconcile/deploy/fuser each carry exactly one /agent* deny after every generic post row with effective verdicts pinned (/agent denied, prompt/form/interrupt/bare session allowed); agent-board carries no deny and the agent-coord-only restriction prose"
 fi
 
 # --- A24: cf-140 C05 — the dev-lane subagent-source grant surface pin (owner-adopted) ---

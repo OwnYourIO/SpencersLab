@@ -302,6 +302,9 @@ permissions:
   - action: shell
     resource: opencode api post /api/session/*
     effect: allow
+  - action: shell
+    resource: opencode api post /api/session*/agent*
+    effect: deny
   - action: execute
     resource: '*'
     effect: allow

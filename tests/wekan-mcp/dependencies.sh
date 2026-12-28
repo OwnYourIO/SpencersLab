@@ -607,13 +607,15 @@ if '"card_dependencies"' not in s or "cardDependencies" not in s:
     sys.exit(1)
 if '"parent_id"' not in s or "parentId" not in s:
     print("t4: _slim_card must pass parent_id through from the wire key parentId (C01 T4)"); sys.exit(1)
+if '"modified_at": c.get("modifiedAt")' not in s:
+    print("t4: _slim_card must pass modified_at through as a bare c.get(\"modifiedAt\") — the AD-504 C01 T1 pick (REST moves bypass the listEnteredAt stamp); no default, so an absent stamp reads None"); sys.exit(1)
 lic = seg("list_cards_in_list")
 if "/api/cards/" in lic:
     print("t4: list_cards_in_list must NOT gain per-card /api/cards/ fetches to compensate — it stays the strip-accurate by-list read (C01 T4)"); sys.exit(1)
 d = ast.get_docstring(funcs["list_cards_in_list"]) or ""
 if "projection" not in d.lower():
     print("t4: list_cards_in_list docstring must keep documenting the by-list projection strip"); sys.exit(1)
-print("ok: t4 — _slim_card carries card_dependencies + parent_id; list_cards_in_list stays strip-accurate (no N+1 fetch)")
+print("ok: t4 — _slim_card carries card_dependencies + parent_id + modified_at (bare get, None when absent); list_cards_in_list stays strip-accurate (no N+1 fetch)")
 PY
   then fail "t4[C01 AC2]: the passthrough contract is not satisfied (reason above)"; fi
   ok "t4[C01 AC2]: _slim_card passthroughs + by-list strip-accuracy hold"

@@ -95,11 +95,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7; do WANT["r$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8; do WANT["r$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^r[1-7]$ ]] || fail "unknown check id '$a' (expected r1..r7)"
+    [[ "$lc" =~ ^r[1-8]$ ]] || fail "unknown check id '$a' (expected r1..r8)"
     WANT["$lc"]=1
   done
 fi
@@ -213,9 +213,15 @@ def ext_class(res):
     return None
 ext = {i: [] for i in range(3)}
 other_api = []
+AGENT_DENY = row("shell", "opencode api post /api/session*/agent*", "deny")
+deny_pos = [i for i, p in enumerate(perms) if p == AGENT_DENY]
+if len(deny_pos) != 1:
+    errs.append(f"AD-504 C01 B1: want exactly one /agent* deny row, found {len(deny_pos)}")
+elif bi[2] is None or bi[3] is None or deny_pos[0] <= max(bi[2], bi[3]):
+    errs.append("AD-504 C01 B1: the /agent* deny must sit AFTER both generic post rows — last-match-wins makes a deny above them dead code")
 for p in api:
     r = str(p.get("resource", ""))
-    if any(r == w["resource"] for w in API):
+    if any(r == w["resource"] for w in API) or r == AGENT_DENY["resource"]:
         continue
     c = ext_class(r)
     if c is None:
@@ -227,8 +233,20 @@ if other_api:
 if any(ext[i] for i in range(3)) and not all(ext[i] for i in range(3)):
     missing = [n for n, i in zip(("form-delete", "form-post", "interrupt"), range(3)) if not ext[i]]
     errs.append(f"partial C10 extension — missing {missing} (the breach leg needs all three: the Form cancel, the Form post, the interrupt)")
-if not all(p.get("effect") == "allow" for p in api):
-    errs.append("an API row is not an allow row")
+if not all(p.get("effect") == "allow" for p in api if p != AGENT_DENY):
+    errs.append("an API row is not an allow row (the one AD-504 C01 B1 /agent* deny excepted)")
+def shell_verdict(resource):
+    out = None
+    for p in perms:
+        if p.get("action") == "shell" and fnmatch.fnmatch(resource, str(p.get("resource", ""))):
+            out = p.get("effect")
+    return out or "deny"
+if shell_verdict("opencode api post /api/session/ses_x/agent") != "deny":
+    errs.append("AD-504 C01 B1: effective verdict for /api/session/ses_x/agent is not deny — the /agent* deny must win over the generic post rows")
+for cmd in ("opencode api post /api/session/ses_x/prompt", "opencode api post /api/session/ses_x/form",
+            "opencode api post /api/session/ses_x/interrupt", "opencode api post /api/session"):
+    if shell_verdict(cmd) != "allow":
+        errs.append(f"AD-504 C01 B1: effective verdict for {cmd} is not allow — the deny must be scoped to the switch sub-path only")
 SHELL_DENY = row("shell", "*", "deny")
 i_sd = idx(SHELL_DENY)
 if i_sd is None:
@@ -560,7 +578,7 @@ PY
   out=$(python3 "$TMP/contract.py" "$TMP/pipe-leak.md" 2>&1) \
     && fail "r1[C03 AC5] NEGATIVE CONTROL FAILED — the contract accepted the pair PLUS pipeline_claim, so a claim row on the walker (the verb that breaks the ownership test) would pass this pin"
   ok "r1[C03]: the pipeline_* grant pair is pinned (presence, order, position after dev-boards* and before the shell deny) and its absence for claim/release is enforced — the pair fixture is accepted, the pair-plus-claim fixture is rejected"
-  ok "r1[C06 AC1/AC5]: agent source + mirror exist and carry the reconciler grant contract (deny-all baseline, question/execute/skill allows, the single dev-boards* grant, the four C06 base API rows in order + the all-or-nothing C10 extension class — the A22 staged form, pattern-anchored), edit + subagent denies), the MUST-load trio, the pre-C15 compaction paragraph — and the grant controls redden"
+  ok "r1[C06 AC1/AC5 + AD-504 C01 B1]: agent source + mirror exist and carry the reconciler grant contract (deny-all baseline, question/execute/skill allows, the single dev-boards* grant, the four C06 base API rows in order + the all-or-nothing C10 extension class — the A22 staged form, pattern-anchored + exactly one /agent* deny after both post rows with effective verdicts pinned), edit + subagent denies), the MUST-load trio, the pre-C15 compaction paragraph — and the grant controls redden"
 fi
 
 # --- r2: the loop file family shape + model literal + owner-legs tokens ----
@@ -801,6 +819,32 @@ if any(a in ("pipeline_claim", "pipeline_release") for a, _, _ in src):
     print("a claim/release row appeared on the reconciler (never-claims law broken)"); sys.exit(1)
 PY
   ok "r7[AD-504 C02 AC6]: reconciler permission block identical source+mirror, pipeline_* pair exactly {reconcile_state, status}, claim/release absent"
+fi
+
+# --- r8: AD-504 C01 — the Finished archive sweep (single home: boards-reconcile) -
+if want r8; then
+  python3 - ".rulesync/skills/boards-reconcile/SKILL.md" ".opencode/skills/boards-reconcile/SKILL.md" ".rulesync/skills/boards-intake/SKILL.md" <<'PY' || fail "r8[AD-504 C01 T4/T5/T6]: the Finished archive sweep pin is broken (reason above)"
+import sys
+src, gen, intake = (open(p, encoding="utf-8").read() for p in sys.argv[1:4])
+errs = []
+tokens = ("**The Finished archive sweep (AD-504 C01)", "every hourly tick", "preload_board",
+          '`swimlane_titles: ["In Process"]`', "get_card", "modified_at",
+          "`now − modified_at >= 7 days`", "first `Pipeline:` label", "label_ids", "Other",
+          "list_swimlanes", "list_lists", "create_swimlane(board_id, \"Finished\")",
+          "create_list(board_id, <title>, swimlane_id=<Finished swimlane id>)",
+          "tools/list", "never fall back to an In Process list", "`move_card` only",
+          "to_swimlane_id", "finished=<scanned>/<aged>/<moved>/<skipped>")
+for tok in tokens:
+    if tok not in src or tok not in gen:
+        errs.append(f"boards-reconcile sweep lacks (source or mirror): {tok!r}")
+if "finished=<scanned>/<aged>/<moved>/<skipped>" in intake or ">= 7 days" in intake:
+    errs.append("boards-intake restates the sweep algorithm — the algorithm is single-authored in boards-reconcile; intake cites only")
+if "Finished archive sweep (on request only)" not in intake or "only on an explicit user request" not in intake:
+    errs.append("boards-intake lacks the on-request-only sweep duty citing boards-reconcile")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  ok "r8[AD-504 C01 T4/T5/T6]: boards-reconcile carries the Finished archive sweep (every-tick cadence, preload + per-candidate get_card read path, lazy Finished destination resolution by swimlane+list title, age >= 7 days from modified_at only, first-exact-Pipeline: mapping with Other fallback, move_card-only bounds + Q4 create_swimlane/create_list self-heal, finished= counter); boards-intake carries only the on-request cite"
 fi
 
 printf 'card-reconcile surface: %d checks passed\n' "$checks"

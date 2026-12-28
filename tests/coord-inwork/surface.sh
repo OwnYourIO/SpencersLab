@@ -354,7 +354,9 @@ perms = (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") o
 API = [{"action": "shell", "resource": "opencode api get /api/session*", "effect": "allow"},
        {"action": "shell", "resource": "opencode api patch /api/session/*", "effect": "allow"},
        {"action": "shell", "resource": "opencode api post /api/session*", "effect": "allow"},
-       {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}]
+       {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"},
+       # AD-504 C01 B1: the session-switch deny after both generic post rows.
+       {"action": "shell", "resource": "opencode api post /api/session*/agent*", "effect": "deny"}]
 errs = []
 if perms and perms[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     errs.append("deny-baseline first rule changed")
@@ -368,7 +370,7 @@ if len(anchors) != 1:
     errs.append(f"want exactly one opencode '*' allow anchor, found {len(anchors)}")
 else:
     i = anchors[0]
-    if perms[i + 1:i + 5] != API:
+    if perms[i + 1:i + 6] != API:
         errs.append("the api four-row family does not sit directly after the opencode '*' allow (pinned splice position)")
 # Controls round (2026-11-29): the scripts leg was a MEMBERSHIP filter —
 # duplicate, denied or reordered script rows all passed it (multi-form

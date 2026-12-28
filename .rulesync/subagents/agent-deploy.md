@@ -449,6 +449,11 @@ opencode:
     - action: shell
       resource: opencode api post /api/session/*
       effect: allow
+    # AD-504 C01 B1: the session-switch sub-path is denied AFTER the generic
+    # post row — last-match-wins makes a deny placed above it dead code.
+    - action: shell
+      resource: opencode api post /api/session*/agent*
+      effect: deny
     - action: admin*
       resource: '*'
       effect: deny

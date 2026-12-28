@@ -1,0 +1,53 @@
+{
+  "feature": "2026/2026-12-ad-504-chore-single-coord-1",
+  "plan_status": "complete",
+  "final_review": { "note": "Single-chunk run: review-chunk APPROVED (ses_d45dc7ca7ffeDC6wUcPNtu1W6g); no separate review-full round — the chunk review covered the whole plan diff", "pre_existing_reds": ["tests/agent-coord/gate.sh t19", "tests/coord-inwork i3/i4"] },
+  "plan_approval": {
+    "at": "2026-12-27T17:18:29-07:00",
+    "by": "owner (batched round Q1-Q4, all answered)",
+    "basis": "Q1 fall back to modifiedAt (listEnteredAt when the move branch sets it, else modifiedAt — not a BLOCKED stop); Q2 first exact match in label_ids order, else Other; Q3 agent-board explicit request only, never standing; Q4 create missing lists (create_swimlane / create_list self-heal, never In Process fallback). Folded into plan file, DECISIONS.md, QUESTIONS.md (Q1-Q4 resolved), chunks/C01.md."
+  },
+  "plan_file": "2026-12-27-chore-ad-504-single-coord-1.md",
+  "coord_session": "ses_d4aa6a80affeFoPt4EOoyvmCc2",
+  "test_session": null,
+  "current_wave": 1,
+  "updated_at": "2026-12-27T17:18:29-07:00",
+  "kickoff": {
+    "slug": "ad-504-chore-single-coord-1",
+    "type": "chore",
+    "card": "AD-504",
+    "card_number": 504,
+    "card_id": "xx3gdi6an4Jtjfy4y",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-504-chore-single-coord/.agents/worktrees/ad-504-chore-single-coord-1",
+    "branch": "ad-504-chore-single-coord-1",
+    "branch_base": "e614761d6",
+    "lane": "-pr",
+    "local": false,
+    "coord": { "label": "Board PR" },
+    "models": { "plan": "inherit", "code": "inherit" },
+    "models_note": "Inherited (pass no model) per launch brief.",
+    "resolved_models": { "route": "inherited", "plan": "inherit", "code": "inherit", "context": null },
+    "session_model": null,
+    "claim": { "set_id": "aec26208-a3e2-479a-92f1-9c1664b8bd66", "previous_set_ids": ["aa4b5c92-75a0-4074-a9fe-58a459139bd1", "166fbff0-ddd3-4290-bb78-545323daa489"], "takeover": "plan session claimed twice; coord re-registered fresh (aec26208) and holds the run" },
+    "prior_run": { "feature": "2026/2026-12-ad-504-chore-single-coord", "pr": 636, "status": "complete and merged" }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d45f4b186ffek2pU6W2eICoQ1z",
+      "review_session": "ses_d45dc7ca7ffeDC6wUcPNtu1W6g",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        { "agent": "agent-dev", "session": "ses_d45f4b186ffek2pU6W2eICoQ1z", "status": "DONE", "commit": "77a517297", "commands_run": ["rulesync generate --check => pass (twice)", "tests/agent-perms/surface.sh => pass (33 ok)", "tests/card-reconcile/surface.sh => pass (9 ok)", "tests/agent-board/surface.sh => pass (16 ok)", "T1 source-check v12.99 => modified_at pick"] },
+        { "agent": "agent-review", "session": "ses_d45dc7ca7ffeDC6wUcPNtu1W6g", "status": "APPROVED", "commands_run": ["rulesync generate --check => pass (twice)", "tests/agent-perms => pass", "tests/card-reconcile => pass", "tests/agent-board => pass", "tests/wekan-mcp => pass", "npx aislop@0.20.0 ci --changes => pass"] },
+        { "agent": "agent-dev (fix round)", "session": "ses_d45f4b186ffek2pU6W2eICoQ1z", "status": "DONE", "commit": "25d66da0e", "commands_run": ["gate.sh t14 => pass", "rulesync-surface.sh c8 => pass", "agents-md.sh c7 => pass", "rulesync-surface.sh full => pass (27 ok)", "agents-md.sh full => pass (14 ok)"] }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

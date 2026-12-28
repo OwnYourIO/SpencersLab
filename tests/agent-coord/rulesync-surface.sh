@@ -494,22 +494,24 @@ perms = outer.get("permissions") or fm.get("permissions") or []
 API = [{"action": "shell", "resource": "opencode api get /api/session*", "effect": "allow"},
        {"action": "shell", "resource": "opencode api patch /api/session/*", "effect": "allow"},
        {"action": "shell", "resource": "opencode api post /api/session*", "effect": "allow"},
-       {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}]
+       {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"},
+       # AD-504 C01 B1: the session-switch deny after both generic post rows.
+       {"action": "shell", "resource": "opencode api post /api/session*/agent*", "effect": "deny"}]
 api_rows = [p for p in perms if p.get("action") == "shell" and str(p.get("resource", "")).startswith("opencode api")]
 if api_rows != API:
-    print(f"opencode-api rows {api_rows}, want exactly the four-row scoped session family get->patch->post->post in order (containment: the OQ6 lift sanctions the /api/session CREATION rows, nothing beyond the family)")
+    print(f"opencode-api rows {api_rows}, want exactly the four-row scoped session family get->patch->post->post in order plus the AD-504 C01 B1 /agent* deny after both post rows (containment: the OQ6 lift sanctions the /api/session CREATION rows, nothing beyond the family)")
     sys.exit(1)
 anchors = [i for i, p in enumerate(perms) if p == {"action": "opencode", "resource": "*", "effect": "allow"}]
 if len(anchors) != 1:
     print(f"want exactly one opencode '*' allow anchor, found {len(anchors)}")
     sys.exit(1)
-if perms[anchors[0] + 1:anchors[0] + 5] != API:
-    print("the four-row api family does not sit directly after the opencode '*' allow (the pinned splice position — the in-work-mark machinery keeps its anchor whatever the block grows around it)")
+if perms[anchors[0] + 1:anchors[0] + 6] != API:
+    print("the api family (four allows + /agent* deny) does not sit directly after the opencode '*' allow (the pinned splice position — the in-work-mark machinery keeps its anchor whatever the block grows around it)")
     sys.exit(1)
 print("ok")
 PY
   python3 "$TMP/c2api.py" "$AGENT_GEN" \
-    || fail "c2: generated agent-coord mirror violates the four-row session-API family at the pinned position (the cf-126 C02 shape; reason above)"
+    || fail "c2: generated agent-coord mirror violates the session-API family (four allows + AD-504 C01 B1 /agent* deny) at the pinned position (the cf-126 C02 shape; reason above)"
   # Fabricated-drift controls: dropping a creation post row and reordering
   # the head of the family must each redden the SAME shipped checker.
   python3 - "$AGENT_GEN" "$TMP/c2-drop.md" <<'PY'
@@ -545,7 +547,7 @@ PY
   if python3 "$TMP/c2api.py" "$TMP/c2-order.md" >/dev/null 2>&1; then
     fail "c2 control: the reordered get/patch mutant passed — the family ORDER (last-match-wins splice) is not enforced"
   fi
-  ok "c2: generated agent frontmatter — shape/name/color/desc/dev-boards/roster-slot pins plus the four-row session-API family (get→patch→post→post) at the pinned splice position (cf-126 C02/OQ6 re-pin; drop and reorder mutants redden; the port byte-walk stays retired to the absolute family guards)"
+  ok "c2: generated agent frontmatter — shape/name/color/desc/dev-boards/roster-slot pins plus the session-API family (four allows get→patch→post→post + the AD-504 C01 B1 /agent* deny after both post rows) at the pinned splice position (cf-126 C02/OQ6 re-pin; drop and reorder mutants redden; the port byte-walk stays retired to the absolute family guards)"
 fi
 
 # --- c3: the generated agent — body keeps the skeleton ------------------------
@@ -1004,6 +1006,7 @@ if want c8; then
       .agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|\
       .agents/plans/2026/2026-12-ad-478-refactor-agent-context-reorg/*|\
       .agents/plans/2026/2026-12-ad-504-chore-single-coord/*|\
+      .agents/plans/2026/2026-12-ad-504-chore-single-coord-1/*|\
       .gitattributes|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\

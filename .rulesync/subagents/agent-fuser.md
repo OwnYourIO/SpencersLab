@@ -305,6 +305,11 @@ opencode:
     - action: shell
       resource: opencode api post /api/session/*
       effect: allow
+    # AD-504 C01 B1: the session-switch sub-path is denied AFTER the generic
+    # post row — last-match-wins makes a deny placed above it dead code.
+    - action: shell
+      resource: opencode api post /api/session*/agent*
+      effect: deny
     # Fusion hand-back surface: the fuser enters the confirmed base
     # worktree via session_move before writing (agents-role-fuser).
     # `execute` is the Code Mode transport that exposes tools.opencode.*
