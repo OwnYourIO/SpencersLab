@@ -63,9 +63,9 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   `ServiceMonitor` with a bearer secret created after first boot — never
   the unauthenticated D-8 `k8s.grafana.com/*` annotations.
 - 2026-12-27 plan: Music import runs read-only against an owner-made copy
-  at `/media/music-pilot` (`MUSIC_DIR`), with Lidarr and betanin/beets kept
+  at `/media/Music-pilot` (`MUSIC_DIR`), with Lidarr and betanin/beets kept
   authoritative and no write role granted until the owner reviews C05.
-  Alternative rejected: pointing Mediarium at the live `/media/music` —
+  Alternative rejected: pointing Mediarium at the live `/media/Music` —
   the card requires a copy and an explicit write-access decision.
 - 2026-12-27 plan: Torrent-only pilot; SABnzbd/Usenet deferred (Q1, C06
   gate). Alternative rejected: adding a SABnzbd chart in this run — a
@@ -117,11 +117,11 @@ where they conflict; the draft entries stay as history.
   complete the Keycloak callback (the issuer itself is public).
   Supersedes the draft's full public trio.
 - 2026-12-27 rework: Music import runs against the LIVE library
-  (`MUSIC_DIR=/media/music`), not a copy. This raises the risk
+  (`MUSIC_DIR=/media/Music`), not a copy. This raises the risk
   materially: a write by Mediarium would touch the authoritative
   library, so C05's hash/mtime before/after snapshot is a hard BLOCK
   on any difference, and no write role is granted regardless of the
-  identification comparison. Supersedes the draft's `/media/music-pilot`
+  identification comparison. Supersedes the draft's `/media/Music-pilot`
   copy design.
 - 2026-12-27 rework: FlareSolverr ships now, as a same-pod sidecar
   container on `localhost:8191` in the plain `ghcr.io/rdborg/mediarium:4.2.2`
@@ -231,12 +231,38 @@ or `QUESTIONS.md` edit; `plan_status` stays `approved`.
   AC 4 were updated accordingly.
 - **Media path `/media`, not `/data`.**
   `charts/mediarium/values.yaml` now mounts the shared `media`
-  claim at `/media`, with `DOWNLOADS_DIR`/`MOVIES_DIR`/`TV_DIR`/
-  `MUSIC_DIR` under `/media`, and the persistence key renamed
-  `data:` → `media:` (commit `cfe5b0e`). Every Mediarium `/data`
-  reference in the plan file, C01, C02 (AC 2), C03 (task + AC 3),
-  C05, and this file was updated to `/media`; qBittorrent's own
-  `/media` mounts and Jellyfin's `/config/data` are unchanged.
-  The shared-claim mount is `/media`, and qBittorrent already
+  claim at `/media`, with `MOVIES_DIR: /media/Movies`,
+  `MUSIC_DIR: /media/Music`, `DOWNLOADS_DIR: /media/Downloads/`,
+  `TV_DIR: /media/TV`, `EBOOKS_DIR: /media/EBooks`,
+  `AUDIOBOOKS_DIR: /media/AudioBooks`, and
+  `OTHER_DIR: /media/Other`, and the persistence key renamed
+  `data:` → `media:` (commit `cfe5b0e`; env-path case set and the
+  three added `*_DIR` vars from commit `5ac61ab`, see the
+  amendment below). Every Mediarium `/data` reference in the
+  plan file, C01, C02 (AC 2), C03 (task + AC 3), C05, and this
+  file was updated to `/media`; qBittorrent's own `/media`
+  mounts and Jellyfin's `/config/data` are unchanged. The
+  shared-claim mount is `/media`, and qBittorrent already
   mounts the same claim at `/media`, so the same-path assumption
   now holds by construction.
+
+## Replan amendment — env-path case set (2026-12-28, plan)
+
+Text-only amendment reflecting the chart correction already
+landed in code (commit `5ac61ab`, awaiting review); no
+chart/service code, `STATE.json`, `FRICTION.md`, or
+`QUESTIONS.md` edit; `plan_status` stays `approved`.
+
+- **Env-path case set.** `charts/mediarium/values.yaml` now sets
+  exactly `MOVIES_DIR: /media/Movies`, `MUSIC_DIR: /media/Music`,
+  `DOWNLOADS_DIR: /media/Downloads/` (trailing slash preserved),
+  `TV_DIR: /media/TV`, `EBOOKS_DIR: /media/EBooks`,
+  `AUDIOBOOKS_DIR: /media/AudioBooks`, and
+  `OTHER_DIR: /media/Other` — the upstream-verified `*_DIR`
+  names. The four previously lowercase paths are corrected to
+  this case set and the three previously unset vars
+  (`EBOOKS_DIR`, `AUDIOBOOKS_DIR`, `OTHER_DIR`) are added. The
+  forward-looking references in the plan file (Q10), C01 (env
+  list), C05, and this file were updated to these seven;
+  `EXPLORE.md`'s betanin `/media/Music/automation` reference is
+  betanin's path, already correct, and is unchanged.

@@ -83,10 +83,13 @@ app-template:
             PUID: "1000"
             PGID: "1000"
             APP_PORT: "8264"
-            DOWNLOADS_DIR: /media/downloads
-            MOVIES_DIR: /media/movies
-            TV_DIR: /media/tv
-            MUSIC_DIR: /media/music
+            MOVIES_DIR: /media/Movies
+            MUSIC_DIR: /media/Music
+            DOWNLOADS_DIR: /media/Downloads/
+            TV_DIR: /media/TV
+            EBOOKS_DIR: /media/EBooks
+            AUDIOBOOKS_DIR: /media/AudioBooks
+            OTHER_DIR: /media/Other
             MEDIARIUM_ADMIN_USERNAME_FILE: /run/secrets/admin-username
             MEDIARIUM_ADMIN_PASSWORD_FILE: /run/secrets/admin-password
             MEDIARIUM_ADMIN_API_KEY_FILE: /run/secrets/admin-api-key

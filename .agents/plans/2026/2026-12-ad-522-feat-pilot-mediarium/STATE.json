@@ -42,8 +42,8 @@
       "class": "default"
     },
     "claim": {
-      "setId": "88057add-0683-45b7-ac5a-bd0fccd0834d",
-      "note": "RUN SUPERSEDED takeover 2026-12-28: fresh re-registration after the sanctioned continue-anyway answer; supersedes setId 70d7ed5d-274f-4847-b660-2cb02944d81e"
+      "setId": "82ed43ef-cc0d-4d88-af99-c8f35c4dcd09",
+      "note": "RUN SUPERSEDED takeover 2026-12-28 (second): fresh re-registration after the sanctioned continue-anyway answer; supersedes setId 88057add-0683-45b7-ac5a-bd0fccd0834d (which superseded 70d7ed5d-274f-4847-b660-2cb02944d81e)"
     },
     "preload": {
       "at": "this run",
@@ -70,7 +70,8 @@
         "dev DONE commit d0a9e0b6b784e9a135ccbd009d0e05275a894d80 (ses_d45928d03ffeHDH0bY8ivIGlLm)",
         "review APPROVED (ses_d4586f997ffepnhPph6nmnYIBm); plan Commands re-run pass; CI read-back: 2 pull_request runs on d0a9e0b, running at coord check",
         "fix round: PVC moved into charts/mediarium/templates/pvc-mediarium-default.yaml, commit 7ec65f6, review APPROVED (ses_d4433bfd4ffeffm7hMIvrqtXzU)",
-        "fix round: shared media claim mount /data -> /media, commit cfe5b0e, review APPROVED (ses_d442e1b43ffeH0Dt4A258tT9v3); plan/chunk text amended to match"
+        "fix round: shared media claim mount /data -> /media, commit cfe5b0e, review APPROVED (ses_d442e1b43ffeH0Dt4A258tT9v3); plan/chunk text amended to match",
+        "fix round: seven *_DIR env paths corrected to owner's exact /media/Movies, /media/Music, /media/Downloads/, /media/TV, /media/EBooks, /media/AudioBooks, /media/Other, commit 5ac61ab, review APPROVED (ses_d411b7594ffeboYkTy0W2KzhL7); plan/chunk text amended to match"
       ]
     },
     "C02": {
@@ -95,7 +96,8 @@
       "dev_session": "ses_d456e8b55ffeKNNbg9OLAHMLmE",
       "last_verdict": "BLOCKED",
       "handoffs": [
-        "dev BLOCKED at precondition (ses_d456e8b55ffeKNNbg9OLAHMLmE): no media-mediarium Application/Pod/ExternalSecrets/PVC on media cluster; PR #640 unmerged (revision: not live); custom-values UUIDs still <PLACEHOLDER>. No edits made."
+        "dev BLOCKED at precondition (ses_d456e8b55ffeKNNbg9OLAHMLmE): no media-mediarium Application/Pod/ExternalSecrets/PVC on media cluster; PR #640 unmerged (revision: not live); custom-values UUIDs still <PLACEHOLDER>. No edits made.",
+        "re-run after merge: precondition PASSES (Application Synced/Healthy, Pod Ready 2/2 UID 1000, both ExternalSecrets Ready/SecretSynced, PVC Bound 1Gi, FlareSolverr ready, /api/version 4.2.2). Authenticated verification BLOCKED: all settings/config/download-client endpoints return 401, read-only MCP denies Secrets, no credential channel in agent sessions. Owner browser-session steps needed."
       ]
     },
     "C04": {
@@ -141,6 +143,15 @@
       "head_sha": "614b1b525",
       "opened_by": "agent-deploy (Initial Deployment)",
       "state": "open, mergeable: true; CI running on head sha at hand-back"
+    },
+    {
+      "number": 647,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/647",
+      "head": "ad-522-feat-pilot-mediarium",
+      "base": "main",
+      "head_sha": "93de38486d8c6685a33f0519e71f1bbb2b35a5fb",
+      "opened_by": "agent-deploy (follow-up PR after #640 squash-merge)",
+      "state": "open, mergeable: true after owner-approved rebase onto origin/main dropping the #640-squashed commits (kept: takeover record, env paths, env approval) and force-push of the ticket branch only"
     }
   ],
   "initial_deployment": {
