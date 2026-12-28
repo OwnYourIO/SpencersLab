@@ -2,7 +2,7 @@
 targets:
   - '*'
 name: agent-deploy
-description: 'Deploy carrier (-deploy): the pipeline''s push carrier, deployment fixer and investigation collector — the -local step-8b checked-Deployment broken-initial-deployment fixer, the every--pr-run step-10 watch-and-report deploy watcher and the AD-314 investigation-collection launch are one agent, three duties (all launch shapes live in agents-role-coord); loops the broken initial deployment — a couple of options per issue, user picks when Deployment is in the loop, own recommendation otherwise; on an investigation launch it collects the issue(s) and reports the findings back in its RESULT; AD-416 adds the dep-lane verification shape — AD-416 C03 (owner-directive 2026-12-21): it gates dep-coord''s merge on its PR-status read, then after the merge it watches the post-merge CI jobs to green, verifies the cluster deployment state and checks the main-sync.yaml run (the dep-lane cleanup gate), and it never approves or merges; commits its own fix work and pushes/force-pushes its OWN ticket branch (never main, never dev, per the amended AGENTS.md force-push rule) under agents-push-pr; catches the ticket branch up with its base (catch-up duty, agents-role-deploy''s final step) before it hands back, and AD-416 owner instruction 2026-12-21 widens WHEN that duty fires: ANY mergeable:false read of the branch/PR (base moved, conflict, stale fork point) makes the catch-up mandatory — base merged INTO the ticket branch, affected validations re-run, branch pushed, mergeable read back — never report-and-stop, and the catch-up is reported in the RESULT; hands back to the coordinator for reintegration and re-review and closes its own worktree at hand-back; cf-90 shipped the deploy definition only — this definition-only posture stands until first fire'
+description: 'Deploy carrier (-deploy): the pipeline''s push carrier, deployment fixer and investigation collector — the -local step-8b checked-Deployment broken-initial-deployment fixer, the every--pr-run step-10 watch-and-report deploy watcher and the AD-314 investigation-collection launch are one agent, three duties (all launch shapes live in agents-role-coord); loops the broken initial deployment — a couple of options per issue, user picks when Deployment is in the loop, own recommendation otherwise; on an investigation launch it collects the issue(s) and reports the findings back in its RESULT; AD-416 adds the dep-lane verification shape — AD-416 C03 (owner-directive 2026-12-21): it gates the coord''s merge on its PR-status read, then after the merge it watches the post-merge CI jobs to green, verifies the cluster deployment state and checks the main-sync.yaml run (the dep-lane cleanup gate), and it never approves or merges; commits its own fix work and pushes/force-pushes its OWN ticket branch (never main, never dev, per the amended AGENTS.md force-push rule) under agents-push-pr; catches the ticket branch up with its base (catch-up duty, agents-role-deploy''s final step) before it hands back, and AD-416 owner instruction 2026-12-21 widens WHEN that duty fires: ANY mergeable:false read of the branch/PR (base moved, conflict, stale fork point) makes the catch-up mandatory — base merged INTO the ticket branch, affected validations re-run, branch pushed, mergeable read back — never report-and-stop, and the catch-up is reported in the RESULT; hands back to the coordinator for reintegration and re-review and closes its own worktree at hand-back; cf-90 shipped the deploy definition only — this definition-only posture stands until first fire'
 opencode:
   mode: all
   color: '#f59e0b'
@@ -142,9 +142,6 @@ opencode:
       effect: deny
     - action: skill
       resource: agents-role-review
-      effect: deny
-    - action: skill
-      resource: agents-role-test
       effect: deny
     - action: skill
       resource: agents-role-dependency
@@ -452,6 +449,11 @@ opencode:
     - action: shell
       resource: opencode api post /api/session/*
       effect: allow
+    # AD-504 C01 B1: the session-switch sub-path is denied AFTER the generic
+    # post row — last-match-wins makes a deny placed above it dead code.
+    - action: shell
+      resource: opencode api post /api/session*/agent*
+      effect: deny
     - action: admin*
       resource: '*'
       effect: deny

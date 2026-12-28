@@ -75,7 +75,7 @@ the apply steps below, gated by a human-confirmed plan.
   schema-2 snapshot the engine diffs the captured extras against this
   spec and, on drift, emits ONE `update_createcard_checklists` action
   naming the current-generation rules-import artifact
-  `charts/wekan/rules/board-rules-v12.99-hitl-corrected.json`
+  `charts/wekan/rules/board-rules-v13.00-initial-deployment.json`
   (the artifact is re-issued by whichever ticket moved the checklist
   vocabulary; the hitl-trim, research-rounds, cf-124 13-item, cf-140 kickoff-merge,
   cf-106 `board-rules-v12.65-dense.json` and cf-96
@@ -103,9 +103,9 @@ the apply steps below, gated by a human-confirmed plan.
   must not shift); then
   `Interactive`: Real Time, Async, None; `Parallel Sessions`: 1, 2, 4,
   6, 8 (the options are strings — a dropdown stores no int, consumers
-  coerce); then `Coord`: Board PR, Local, Dep Mgr (born board-side outside
-  the engine, so its create action carries the LIVE option ids verbatim —
-  never cf259 mints); then the two TEXT fields `PRs` and `Variant` (no
+  coerce); then `Coord`: PR, Commit-only, Dependency (born board-side outside
+  the engine, so its create action carries the spec's option ids verbatim —
+  never cf259 mints; AD-504 D16 re-minted the ids to `coord-pr` / `coord-commit-only` / `coord-dependency`, and pre-cutover values are consumed through the `boards-kickoff` transition read); then the two TEXT fields `PRs` and `Variant` (no
   options, and their create actions carry no `dropdownItems`). Per absent
   field the engine emits one
   `create_custom_field` carrying its option list — dropdowns only; the text
@@ -237,8 +237,8 @@ through the WeKan UI wizard or Rules → Import JSON, never through any REST
 or MCP call — that is why this leg exists as a runbook action. The agent
 emits the recipe and stops: the owner takes a board backup FIRST, then
 WeKan UI → Rules → Import JSON of the artifact the plan names
-(`charts/wekan/rules/board-rules-v12.99-hitl-corrected.json`,
-the v12.99 corrected-HITL vocabulary generation), which replaces the
+(`charts/wekan/rules/board-rules-v13.00-initial-deployment.json`,
+the v13.00 Initial Deployment vocabulary generation), which replaces the
 createCard rule's extras with the five-checklist v2 shape — the 12-name
 Lifecycle, the 4-name corrected Human in the Loop stop set and **no** `checkItem`
 extra, so nothing arrives checked. MIGRATION ORDER LAW (rules reference

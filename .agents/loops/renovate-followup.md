@@ -3,7 +3,7 @@ name: renovate-followup
 schedule: 0 8 * * *
 enabled: false
 model: <PLACEHOLDER: owner-ruled runner literal>
-agent: agent-dep-mgr
+agent: agent-review
 ---
 
 <!--
@@ -37,4 +37,4 @@ loopFingerprint; a fingerprint-mismatched task sits loopApproval:
 Scheduler decisions stay human-owned.
 -->
 
-Load the `agents-role-dependency` skill and run exactly one nightly walk: list the open renovate PRs through `readonly-forgejo`, read each diff, assess the deployment risk per the skill's walk, and POST the findings on each PR per its comment duty (the changelog ladder included — findings posted on the PR are the deliverable). This is a scheduled run with no coordinator: research/exploration asks ride the RESULT and the card comment, never a spawn. End with the RESULT block per `agents`.
+Load `agents-role-review` and `agents-role-dependency` and run exactly one nightly walk as the review-dependency duty on `agent-review` (AD-504 C03 re-homes this walk from the deleted `agent-dep-mgr`): list the open renovate PRs through `readonly-forgejo`, read each diff, assess the deployment risk per the skill's walk, and POST the findings on each PR per its comment duty (the changelog ladder included — findings posted on the PR are the deliverable). Approve + WIP title-flip only when every gate in `agents-role-dependency` reads good; never merge, never push or commit, no coord present on this scheduled run. Research/exploration asks ride the RESULT and the card comment, never a spawn. End with the RESULT block per `agents`.

@@ -9,7 +9,7 @@ description: >-
   is in the loop, own recommendation otherwise; on an investigation launch it
   collects the issue(s) and reports the findings back in its RESULT; AD-416 adds
   the dep-lane verification shape — AD-416 C03 (owner-directive 2026-12-21): it
-  gates dep-coord's merge on its PR-status read, then after the merge it watches
+  gates the coord's merge on its PR-status read, then after the merge it watches
   the post-merge CI jobs to green, verifies the cluster deployment state and
   checks the main-sync.yaml run (the dep-lane cleanup gate), and it never
   approves or merges; commits its own fix work and pushes/force-pushes its OWN
@@ -132,9 +132,6 @@ permissions:
     effect: deny
   - action: skill
     resource: agents-role-review
-    effect: deny
-  - action: skill
-    resource: agents-role-test
     effect: deny
   - action: skill
     resource: agents-role-dependency
@@ -412,6 +409,9 @@ permissions:
   - action: shell
     resource: opencode api post /api/session/*
     effect: allow
+  - action: shell
+    resource: opencode api post /api/session*/agent*
+    effect: deny
   - action: admin*
     resource: '*'
     effect: deny

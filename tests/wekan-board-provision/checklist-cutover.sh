@@ -110,7 +110,7 @@ FX_DRIFT="$FXDIR/ai-dev-schema2-drift.json"
 FX_MATCH="$FXDIR/ai-dev-schema2-matching.json"
 FX_NOLABEL="$FXDIR/ai-dev-schema2-no-parallel-label.json"
 FX_CASE="$FXDIR/ai-dev-schema2-labelcase.json"
-ARTIFACT="charts/wekan/rules/board-rules-v12.99-hitl-corrected.json"  # AD-309 C02 AC3: the corrected-roster generation (hitl-trim stays applied history)
+ARTIFACT="charts/wekan/rules/board-rules-v13.00-initial-deployment.json"  # AD-504 C04: the Initial Deployment generation (hitl-corrected stays applied history)
 V1=".agents/plans/2026/2026-10-cf-96-feat-dep-tracking-card-pickup/board-rules-v12.65.json"
 # cf-178 C02 (D11 naming, the per-generation re-issue law) + cf-196 D11/D20
 # (placement): the createCard rule-extra artifact is the one re-issued by the
@@ -218,8 +218,8 @@ if len(cc) != 1:
 path = cc[0].get("artifact")
 if not isinstance(path, str):
     print(f"the action must carry an artifact path string, got {path!r}"); sys.exit(1)
-if not re.search(r"board-rules-v12\.99[\w.-]*\.json", path):
-    print(f"the artifact path must name the current-generation rules file (board-rules-v12.99*), got {path}"); sys.exit(1)
+if not re.search(r"board-rules-v13\.00[\w.-]*\.json", path):
+    print(f"the artifact path must name the current-generation rules file (board-rules-v13.00*), got {path}"); sys.exit(1)
 if not path.startswith(sys.argv[2] + "/"):
     print(f"the artifact must live under {sys.argv[2]}/ (the tracked charts home, "
           f"cf-196 D11/D20 placement), got {path} — the engine pointer and the boards "
@@ -227,7 +227,7 @@ if not path.startswith(sys.argv[2] + "/"):
 print("ok")
 PY
   if ! python3 "$TMP/artifact_ptr.py" "$TMP/drift.out" "$ARTIFACT_DIR"; then
-    fail "t2[cf-178 C02]: the drifted schema-2 plan's artifact pointer failed the pins above — the engine pointer still names a previous generation's artifact (the RULES_ARTIFACT constant must point at the tracked charts-home board-rules-v12.99 file)"; fi
+    fail "t2[cf-178 C02]: the drifted schema-2 plan's artifact pointer failed the pins above — the engine pointer still names a previous generation's artifact (the RULES_ARTIFACT constant must point at the tracked charts-home board-rules-v13.00 file)"; fi
   # Non-vacuity controls for the pointer pin (the suite's own checker decides).
   # Every control is the ENGINE's own drift payload mutated in one way, never a
   # hand-written minimal dict: a fabricated payload could pass or fail for shape
@@ -252,7 +252,7 @@ assert len(cc) == 1, "exactly ONE update_createcard_checklists action expected i
 rewritten = []
 for act in payload:
     if act.get("action") == "update_createcard_checklists":
-        act = dict(act, artifact="charts/wekan/rules/board-rules-v12.99.json")
+        act = dict(act, artifact="charts/wekan/rules/board-rules-v13.00.json")
     rewritten.append(act)
 json.dump(rewritten, open(sys.argv[2], "w"))
 changed = [i for i, (a, b) in enumerate(zip(payload, rewritten)) if a is not b]
@@ -294,7 +294,7 @@ PDEF
     python3 "$TMP/artifact_ptr.py" "$TMP/ctl-$defect.json" "$ARTIFACT_DIR" >/dev/null 2>&1 \
       && fail "t2 control: the fabricated '$defect' defect still PASSED the pointer pin — the guard is inert, fix the pin (not the engine)"
   done
-  ok "t2[cf-178 C02/C08 AC1]: drifted schema-2 -> exactly one update_createcard_checklists naming a board-rules-v12.99 artifact under charts/wekan/rules/, control-proven pointer pin with the stale/prev-gen/old-version negatives intact"
+  ok "t2[AD-504 C04/C08 AC1]: drifted schema-2 -> exactly one update_createcard_checklists naming a board-rules-v13.00 artifact under charts/wekan/rules/, control-proven pointer pin with the stale/prev-gen/old-version negatives intact"
 fi
 
 # --- t3: matching schema-2 -> exactly the two In-Process list ensures, zero on the
@@ -449,8 +449,8 @@ if want t6; then
     || fail "t6[C08 T2/AC3]: the human-executed Import-JSON step is not stated (agents emit the recipe and stop — checklist extras are UI/Import-JSON-only, never REST)"
   grep -qiE 'v87' "$SKILL" \
     || fail "t6[C08 T2 HOLD]: the deployed-surface degrade note (:v87 create_label absence, retired by the C10 bump) vanished — the note stays until the bump lands"
-  grep -qE 'board-rules-v12\.99' "$SKILL" \
-    || fail "t6[cf-178 C02]: the skill must point the human import at the tracked charts-home board-rules-v12.99-research-rounds.json (the current-generation artifact; D11 names it for the real pin)"
+  grep -qE 'board-rules-v13\.00' "$SKILL" \
+    || fail "t6[AD-504 C04]: the skill must point the human import at the tracked charts-home board-rules-v13.00-initial-deployment.json (the current-generation artifact; D11 names it for the real pin)"
   # cf-124 C01 AC8, re-cut by cf-178 C02: the hand-managed provision skill never
   # regenerates, so a missed CURRENT-state vocabulary place is PERMANENT drift.
   # The count-shaped stale forms are swept outright (a wrong current count has no
@@ -474,26 +474,26 @@ t = re.sub(r"\s+", " ", open(sys.argv[1]).read())
 # grep-style polarity of the sibling negative legs).
 pointers = re.compile(
     r"current-generation rules-import artifact|Import JSON of the artifact|artifact the plan names")
-bad = [t[m.start():m.end() + 220] for m in pointers.finditer(t) if "v12.99" not in t[m.start():m.end() + 220]]
+bad = [t[m.start():m.end() + 220] for m in pointers.finditer(t) if "v13.00" not in t[m.start():m.end() + 220]]
 if bad:
     print(" || ".join(bad)); sys.exit(0)
 sys.exit(1)
 PY
-  then fail "t6[cf-178 C02 AC8 negative]: the provision skill points a CURRENT-generation import at something other than the v12.99 envelope (the pointer windows above name it)"; fi
+  then fail "t6[AD-504 C04 AC8 negative]: the provision skill points a CURRENT-generation import at something other than the v13.00 envelope (the pointer windows above name it)"; fi
   # The negative must be able to fire: rewrite both pointer slots to the
   # superseded v12.77 envelope and the same checker must flag the copy.
   python3 - "$SKILL" "$TMP/skill-stale-pointer.md" <<'PY'
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
 open(sys.argv[2], "w", encoding="utf-8").write(
-    t.replace("board-rules-v12.99-hitl-corrected.json", "board-rules-v12.77-13item.json"))  # AD-309 C02: the current-generation artifact is the corrected-roster envelope
+    t.replace("board-rules-v13.00-initial-deployment.json", "board-rules-v12.77-13item.json"))  # AD-504 C04: the current-generation artifact is the Initial Deployment envelope
 PY
   if ! python3 - "$TMP/skill-stale-pointer.md" <<'PY' >/dev/null 2>&1
 import re, sys
 t = re.sub(r"\s+", " ", open(sys.argv[1]).read())
 pointers = re.compile(
     r"current-generation rules-import artifact|Import JSON of the artifact|artifact the plan names")
-sys.exit(0 if any("v12.99" not in t[m.start():m.end() + 220] for m in pointers.finditer(t)) else 1)
+sys.exit(0 if any("v13.00" not in t[m.start():m.end() + 220] for m in pointers.finditer(t)) else 1)
 PY
   then fail "t6 control: a skill copy whose current import pointers name the superseded v12.77 envelope escaped the stale-pointer negative — the guard is inert"; fi
   python3 - "$SKILL" <<'PY' || fail "t6[C08 AC3 negative]: the skill says or implies the AGENT applies checklist changes (reason above)"
@@ -506,7 +506,7 @@ for m in re.finditer(r"[^.]*checklist[^.]*", flat, re.I):
         print(s[:160]); sys.exit(1)
 print("ok")
 PY
-  ok "t6[cf-124 C01 + cf-178 C02 + C08 AC3/T2]: skill carries the checklist spec section, schema-2 capture, backup gate, human-executed import, v87 degrade, the v12.99 artifact pointer and the 19 / 12 / 11 generation counts — no stale 13-item or 15-Services count and no superseded CURRENT import pointer (control-proven) — and never says the agent applies"
+  ok "t6[cf-124 C01 + AD-504 C04 + C08 AC3/T2]: skill carries the checklist spec section, schema-2 capture, backup gate, human-executed import, v87 degrade, the v13.00 artifact pointer and the 19 / 12 / 11 generation counts — no stale 13-item or 15-Services count and no superseded CURRENT import pointer (control-proven) — and never says the agent applies"
 fi
 
 # --- t7: the current artifact itself (C01 T3 / AC6; was C08 T3 / AC4) ------------------
@@ -520,7 +520,7 @@ fi
 # retired Model(s) label absent.
 if want t7; then
   [ -f "$ARTIFACT" ] \
-    || fail "t7[cf-178 C02 AC6]: $ARTIFACT does not exist — C02 produces the v12.99 research-rounds rule-extra artifact for the new generation (modify-only, never applied by an agent; the owner imports it). The cf-140/cf-124/cf-106/cf-96 files stay as applied history."
+    || fail "t7[AD-504 C04 AC6]: $ARTIFACT does not exist — C04 produces the v13.00 Initial Deployment rule-extra artifact for the new generation (modify-only, never applied by an agent; the owner imports it). The cf-140/cf-124/cf-106/cf-96 files stay as applied history."
   [ -f "$V1" ] || fail "harness: the v1 artifact $V1 is the Services/Type/Model(s) copy-source and must exist"
   cat >"$TMP/artifact_pins.py" <<'PY'
 import json, re, sys
@@ -571,7 +571,7 @@ assert adds["Human in the Loop"] == ["Research", "Planning", "Final Review", "De
     "(the mirror is the stop-point names; the kickoff stage is plumbing, never a human stop)")
 
 assert run == ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research",
-               "Pre Plan Research", "Planning", "Post Plan Research", "Test Writing",
+               "Pre Plan Research", "Planning", "Post Plan Research", "Initial Deployment",
                "Chunk Development", "Chunk Review", "Final Review", "Deployment",
                "Single Session"], \
     f"boards landed list drifted from the ruled 2026-12-06 order (merged kickoff first, Single Session last): {run}"
@@ -652,7 +652,7 @@ elif defect == "hitl_fourth":     # a FIFTH HITL item on the corrected 4-name se
 elif defect == "lifecycle_old13":  # the superseded 13-name stage list
     find("Lifecycle", "addChecklistWithItems")[0]["checklistItems"] = ",".join(
         ["Session Rename", "Worktree Creation", "Exploration", "Agent Decides Research", "Planning",
-         "Test Writing", "Chunk Development", "Chunk Review", "Final Review", "Deployment",
+         "Initial Deployment", "Chunk Development", "Chunk Review", "Final Review", "Deployment",
          "Single Session", "Follow-up cards created", "Human in the Loop"])
 elif defect == "custom_field":    # D17: a custom-field action the platform cannot execute
     rule.setdefault("extraActions", []).append({"actionType": "setCustomField", "customFieldName": "Priority", "value": "5"})

@@ -202,7 +202,7 @@ for a in plan:
        and norm(a.get("title", "")) in variant_titles:
         print(f"C-variant already carries '{a['title']}' (case/whitespace variant) yet an insert was planned — same-title normalized match must be a no-op (AC2)"); sys.exit(1)
 lc = [a for a in plan if a.get("card") == "C-legacy" and a.get("checklist_title") == "Lifecycle"]
-if {norm(a.get("title", "")) for a in lc} != {norm(t) for t in spec["Lifecycle"]} - {"exploration", "agent decides research", "planning", "test writing", "chunk development", "chunk review", "final review", "deployment", "single session"}:
+if {norm(a.get("title", "")) for a in lc} != {norm(t) for t in spec["Lifecycle"]} - {"exploration", "agent decides research", "planning", "initial deployment", "chunk development", "chunk review", "final review", "deployment", "single session"}:
     print(f"C-legacy Lifecycle inserts are {[a.get('title') for a in lc]} — want exactly the spec names the legacy card lacks (in the cf-178 generation those are the merged kickoff stage plus the two reinstated research rounds; the legacy card's own retired items stay, never deleted)"); sys.exit(1)
 print("ok")
 PY

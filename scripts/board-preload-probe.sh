@@ -67,10 +67,10 @@
 # Evidence lines (`evidence:`) and per-leg artifact files under
 # /tmp/opencode/board-preload-probe/<stamp>/ carry what the citation quotes.
 #
-# Side effects: probe sessions are throwaway top-level `agent-board-coord`
+# Side effects: probe sessions are throwaway top-level `agent-coord`
 # runs titled board-preload-probe-<leg>-* (zero claims, zero board writes —
 # they never touch a real card; LF8/LF9/LF10 only ever call read tools). Every probe
-# run that finishes successfully produces an "OpenCode: agent-board-coord
+# run that finishes successfully produces an "OpenCode: agent-coord
 # finished" push from the question plugin of the instance that served it
 # (manual shape keeps alerting — LF5's safe direction), so expect one per
 # successful LF1/LF2/LF4/LF8/LF9/LF10 leg, with LF4's the pre-announced LF5 test push.
@@ -155,7 +155,7 @@ launch_standalone() {
   jsonf="$RUN_DIR/$leg-run.json"
   logsf="$RUN_DIR/$leg-logs.txt"
   if ! timeout "$PROMPT_TIMEOUT" opencode run --standalone --print-logs --format json \
-      --session "$sid" --agent agent-board-coord --title "board-preload-probe-$leg-$STAMP" \
+      --session "$sid" --agent agent-coord --title "board-preload-probe-$leg-$STAMP" \
       "$prompt" >"$jsonf" 2>"$logsf"; then
     printf 'evidence: %s: launched run exited nonzero (see %s)\n' "$leg" "$logsf" >&2
   fi
@@ -171,7 +171,7 @@ launch_background() {
   jsonf="$RUN_DIR/$leg-run.json"
   logsf="$RUN_DIR/$leg-logs.txt"
   if ! timeout "$PROMPT_TIMEOUT" opencode run --session "$sid" \
-      --agent agent-board-coord "$prompt" >"$jsonf" 2>"$logsf"; then
+      --agent agent-coord "$prompt" >"$jsonf" 2>"$logsf"; then
     ev "$leg: background run exited nonzero (see $logsf)"
     return 1
   fi
@@ -437,7 +437,7 @@ run_lf5() {
   fi
   verdict LF5 pass
   ev "LF5: manual shape + well-formed marker ⇒ reader conjunction keeps alerting (C02 T10 pins the direction; the unit arms are the code-side proof)"
-  ev "LF5: HUMAN leg — the user confirms exactly one 'OpenCode: agent-board-coord finished' push for the LF4 session arrived on the phone"
+  ev "LF5: HUMAN leg — the user confirms exactly one 'OpenCode: agent-coord finished' push for the LF4 session arrived on the phone"
 }
 
 run_lf6() {

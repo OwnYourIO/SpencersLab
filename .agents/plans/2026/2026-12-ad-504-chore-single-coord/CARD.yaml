@@ -1,0 +1,32 @@
+# CARD.yaml — snapshot of card AD-504 at plan approval (2026-12-27, coord write).
+# Source: one get_card_details call after post-plan write-back (Sessions stack written,
+# unchecked checklist items pruned). A snapshot, never a freeze; reconciler refreshes on human change.
+card:
+  id: xx3gdi6an4Jtjfy4y
+  card_number: 504
+  board_id: TNQJ2BrXenZovngTS
+  title: "Reorganize coordinators into one coord with a Coord dropdown, dep as review, and Initial/Final Deployment stages"
+  list: Executing
+  labels: []
+  dependencies: []
+custom_fields:
+  Sessions: "[ad-504-chore-single-coord](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d4aa6a80affeFoPt4EOoyvmCc2)"
+  Difficulty: cf259a4
+  Coord: coord-board-pr
+  Interactive: null
+  Parallel sessions: null
+  Provider: null
+  Variant: null
+  PRs: null
+checklists:
+  - title: Model(s)
+    items: []  # blank -> inherit; pruned at plan approval
+  - title: Services
+    items: [{ title: agent context, finished: true }]
+  - title: Type
+    items: [{ title: chore, finished: true }]
+  - title: Lifecycle
+    items: []  # blank -> default 9 stages; pruned at plan approval
+  - title: Human in the Loop
+    items: []  # blank -> Deployment always; pruned at plan approval
+comments: [claim comment, plan-approved comment (see card thread)]

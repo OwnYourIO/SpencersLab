@@ -323,6 +323,7 @@ model_list:
     order: 1
   model_info:
     id: listen-qwen3-asr-1.7b
+    mode: audio_transcription
   model_name: Listen
 - litellm_params:
     api_base: http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1

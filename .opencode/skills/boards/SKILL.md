@@ -2,16 +2,15 @@
 name: boards
 description: >-
   Generic board-surface contract: overview, load order, generic laws and the
-  site-facts pointer contract for the WeKan board flow. MUST-loaded by the
-  board-coord variants and agent-card-reconcile at run start; never
-  auto-selected.
+  site-facts pointer contract for the WeKan board flow. MUST-loaded by
+  agent-coord and agent-card-reconcile at run start; never auto-selected.
 metadata:
   opencode/autoinvoke: 'false'
 disable-model-invocation: true
 ---
 # Boards
 
-Board-driven intake and exit for the board-coord family and the shared scheduled session (the `agent-card-reconcile` reconciler — the sole scheduled walker since the cf-140 Q-B retirement). The pipeline machinery (plan folders, chunks, gates, RESULT handoffs) is unchanged from `agents` and `agents-role-coord`; this skill defines only the board surface — where work comes from, what the card already answers, how a card moves, and how questions reach the user. The doctrine lives in the five subskills below; this parent carries only the Discovery MAP, the generic laws and the site-facts pointer contract.
+Board-driven intake and exit for the single `agent-coord` (the `Coord` dropdown selects its mode, not its agent) and the shared scheduled session (the `agent-card-reconcile` reconciler — the sole scheduled walker since the cf-140 Q-B retirement). The pipeline machinery (plan folders, chunks, gates, RESULT handoffs) is unchanged from `agents` and `agents-role-coord`; this skill defines only the board surface — where work comes from, what the card already answers, how a card moves, and how questions reach the user. The doctrine lives in the five subskills below; this parent carries only the Discovery MAP, the generic laws and the site-facts pointer contract.
 
 ## Discovery MAP
 
@@ -25,10 +24,8 @@ the Proof the row names.
 | Agent/stage | Load (exact ID) | Gate | Reference | Proof |
 |---|---|---|---|---|
 | agent-board | `boards`, `boards-intake` | Run start — carve-out: owns no plan folder, loads no `agents` parent | `boards-intake` — Intake assistant, the four intake gates and kickoff/mutation authority; `boards` — Generic laws and the site-facts pointer contract | The `## Skills` list in `.rulesync/subagents/agent-board.md` carries `/boards` and `/boards-intake` |
-| agent-board-coord | `boards`, `boards-pickup`, `boards-kickoff`, `boards-lifecycle`, `boards-reconcile` | Run start — load the parent first, then all four subskills, all at once | `boards-pickup` — Card pickup and Intake paths; `boards-kickoff` — Card-driven kickoff; `boards-lifecycle` — Stage map and Card lifecycle; `boards-reconcile` — Reconcile loop and Parallel pipeline loops | The `## Skills` list in `.rulesync/subagents/agent-board-coord.md` carries exactly these five board loads |
-| agent-variant-coord | `boards`, `boards-pickup`, `boards-kickoff`, `boards-lifecycle`, `boards-reconcile` | Run start — load the parent first, then all four subskills, all at once | `boards-pickup` — Card pickup and Intake paths; `boards-kickoff` — Card-driven kickoff; `boards-lifecycle` — Stage map and Card lifecycle; `boards-reconcile` — Reconcile loop and Parallel pipeline loops | The `## Skills` list in `.rulesync/subagents/agent-variant-coord.md` carries exactly these five board loads |
-| agent-card-reconcile | `boards`, `boards-reconcile`, `boards-pickup` | Run start — carve-out: loads no `agents` parent; the scheduled reconciler owns no plan folder | `boards-reconcile` — Reconcile loop, spawn contract and Parallel pipeline loops; `boards-pickup` — Card pickup walk steps 2–5 and the preload consumer | The `## Skills` list in `.rulesync/subagents/agent-card-reconcile.md` carries exactly these three board loads |
-| agent-dep-coord | `boards`, `boards-reconcile` | Run start — its boards load set is owned by another branch (Q26, owner answer 2026-12-24: do not decide it here); mirror the current body list exactly | `boards-reconcile` — Parallel pipeline loops and the Preload consumer dep-lane carve-out (AD-416); `boards-pickup`, `boards-kickoff`, `boards-lifecycle` — owned by another branch, not decided in this row | The `## Skills` list in `.rulesync/subagents/agent-dep-coord.md` carries exactly `/boards` and `/boards-reconcile`; the pickup/kickoff/lifecycle status is left to that other branch |
+| agent-coord | `boards`, `boards-pickup`, `boards-kickoff`, `boards-lifecycle`, `boards-reconcile` | Run start — load the parent first, then all four subskills, all at once | `boards-pickup` — Card pickup and Intake paths; `boards-kickoff` — Card-driven kickoff (Coord transition read and Creation law); `boards-lifecycle` — Stage map and Card lifecycle; `boards-reconcile` — Reconcile loop and Parallel pipeline loops | The `## Skills` list in `.rulesync/subagents/agent-coord.md` carries exactly these five board loads |
+| agent-card-reconcile | `boards`, `boards-reconcile`, `boards-pickup` | Run start — carve-out: loads no `agents` parent; the scheduled reconciler owns no plan folder | `boards-reconcile` — Reconcile loop, spawn contract (single `agent-coord` spawn, `Coord` → mode) and Parallel pipeline loops; `boards-pickup` — Card pickup walk steps 2–5 and the preload consumer | The `## Skills` list in `.rulesync/subagents/agent-card-reconcile.md` carries exactly these three board loads |
 | agent-board — `dev-boards` call shape unclear | `wekan` | Before any `dev-boards` call whose shape is unclear; on demand, never at run start | Load `/wekan`, then read `skills/wekan/wekan-api/SKILL.md` for WeKan API semantics | Cite a call-shape fact present only in the mirrored file read |
 | Board facts — lists | `boards-pickup` | Run start, with `boards-pickup`; resolve list ids live by title | `boards-pickup` — `## Board facts — lists` (walk Rework → Not Started → Low Priority; list membership by title; Timeout and Awaiting Answers are read-only pause/dead-run lists) | Cite the live-resolved list title; no hard-coded list or swimlane id |
 | Board facts — labels | `boards-pickup` | Run start, with `boards-pickup` | `boards-pickup` — `## Board facts — labels` (Research, Pipeline:, Repo:; labels human-owned; one creation-time Research carve-out) | Name the label-doctrine home before applying or citing a label posture |
@@ -41,7 +38,7 @@ the Proof the row names.
 ## Generic laws
 
 - **Claim before anything else.** `pipeline_claim` registers the session for the card before any board move or code edit; the sequencing and the registration answers are `boards-reconcile`'s Parallel pipeline loops — cited, never restated here.
-- **Review is the final destination.** A run hands its card to **Review**; **Finished** is human-owned and no agent moves a card there. `boards-lifecycle`'s Card lifecycle owns the move sequence.
+- **Review is the final destination.** A run hands its card to **Review**; **Finished** is human-owned and no agent moves a card there. The one archive exception: the Finished archive sweep (`boards-reconcile`, single home) moves a card *out of* In Process **Finished**, *into* the Finished swimlane, after 7 days — never Review → **Finished**, never a pickup move. `boards-lifecycle`'s Card lifecycle owns the move sequence.
 - **Labels are human-owned.** Agents never create or mutate labels, with the one creation-time `Research` carve-out named in Board facts below. Board structure, checklists and rules stay human-owned.
 - **No hard-coded site facts.** No skill hard-codes a host, a board key, a field id, a list/swimlane id or a label/field/checklist roster value: hosts, keys and rosters are site facts read live from the control card (pointer contract below); list and swimlane ids resolve live by title. A value that is neither read nor recorded stops the run and is reported — never guessed.
 

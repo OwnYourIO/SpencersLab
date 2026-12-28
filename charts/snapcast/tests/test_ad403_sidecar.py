@@ -393,3 +393,247 @@ def test_enable_avahi_zero_is_paired_with_the_starter():
     assert len(init_containers) == 1 and init_containers[0].get("name") == "dbus-avahi", (
         f"ENABLE_AVAHI=0 without the dbus-avahi initContainer hangs: "
         f"initContainers are {[c.get('name') for c in init_containers]}")
+
+
+# --- AD-403 run 3: C01 idempotent starter ----------------------------------
+# The shared /run emptyDir outlives the starter process, so a restart
+# inherits stale pid/socket files the daemons refuse, and drop: [ALL]
+# removes the capabilities the daemons need to chown and drop privileges.
+# These arms pin the cleanup, the order, and the exact capability set;
+# arms 1-2 are expected-red until the starter lands, arm 3 is green by
+# design and pins the grant to the starter alone.
+
+def _dbus_avahi_starter(spec: dict) -> dict:
+    # The starter is the pod's sole initContainer; naming it here keeps
+    # the three run-3 arms from each re-asserting that shape.
+    init_containers = spec.get("initContainers", [])
+    assert len(init_containers) == 1 and init_containers[0].get("name") == "dbus-avahi", (
+        f"expected the sole dbus-avahi initContainer, got "
+        f"{[c.get('name') for c in init_containers]}")
+    return init_containers[0]
+
+
+def _starter_shell_command(starter: dict) -> str:
+    # The starter runs as `sh -c <script>`; segmenting the joined
+    # command would put the `sh -c` prefix on the first segment and
+    # hide the script's own first step. Extract the -c payload, and
+    # fall back to the joined command/args if the wrapper ever changes.
+    command = list(starter.get("command") or [])
+    if len(command) >= 3 and command[1] == "-c":
+        return str(command[2])
+    return " ".join(str(x) for x in command + list(starter.get("args") or []))
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_starter_capabilities_are_exactly_the_daemon_set():
+    # C01 AC 2: CHOWN lets avahi's make_runtime_dir chown
+    # /run/avahi-daemon to avahi:avahi instead of failing its stat check
+    # with exit 255; SETUID/SETGID let dbus drop to messagebus and avahi
+    # drop to avahi after binding. The set is exact — a superset would
+    # re-admit capabilities no evidenced path needs.
+    starter = _dbus_avahi_starter(_pod_spec(_deployment(_render())))
+    caps = (starter.get("securityContext", {}) or {}).get("capabilities") or {}
+    assert "ALL" in caps.get("drop", []), (
+        f"starter lost capabilities.drop: [ALL], got drop={caps.get('drop')!r}")
+    assert set(caps.get("add") or []) == {"CHOWN", "SETUID", "SETGID"}, (
+        f"starter capabilities.add is {caps.get('add')!r} — expected exactly "
+        "{CHOWN, SETUID, SETGID} under drop: [ALL]")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_starter_command_cleans_stale_run_state_in_order():
+    # C01 AC 3: dbus refuses any pre-existing pid file with no liveness
+    # check on Linux, a stale socket blocks the bind, and the sidecar's
+    # wait tests only pid-file existence — so cleanup must precede the
+    # daemons, directories must be recreated before they, and avahi
+    # stays the foreground exec. No pre-chown: avahi's own chown, now
+    # possible under CHOWN, is the sole ownership mechanism (Q1).
+    starter = _dbus_avahi_starter(_pod_spec(_deployment(_render())))
+    invocation = _starter_shell_command(starter)
+    segments = [s.strip() for s in invocation.split(";")]
+    assert segments and segments[0].startswith("rm -f "), (
+        f"starter command must open with stale-state cleanup, got {invocation!r}")
+    rm_segment = segments[0]
+    for stale_path in (
+        "/run/dbus/dbus.pid",
+        "/run/dbus/system_bus_socket",
+        "/run/avahi-daemon/pid",
+        "/run/avahi-daemon/socket",
+    ):
+        assert stale_path in rm_segment, (
+            f"stale-state cleanup does not remove {stale_path} — a restart "
+            f"inherits it from the shared /run emptyDir: {invocation!r}")
+    assert invocation.index("rm -f") < invocation.index("dbus-daemon"), (
+        f"stale-state cleanup must precede dbus-daemon: {invocation!r}")
+    mkdir_segment = next((s for s in segments if s.startswith("mkdir -p")), "")
+    assert "/run/dbus" in mkdir_segment and "/run/avahi-daemon" in mkdir_segment, (
+        f"mkdir -p must recreate both daemon directories: {invocation!r}")
+    assert invocation.index("rm -f") < invocation.index("mkdir -p") < invocation.index("dbus-daemon"), (
+        f"mkdir -p must follow the cleanup and precede dbus-daemon: {invocation!r}")
+    assert "chown" not in invocation, (
+        f"starter must not pre-chown /run/avahi-daemon — avahi's own "
+        f"make_runtime_dir chown is the sole mechanism (Q1): {invocation!r}")
+    assert invocation.index("dbus-uuidgen --ensure") < invocation.index("dbus-daemon --system"), (
+        f"dbus-uuidgen --ensure must precede dbus-daemon --system: {invocation!r}")
+    assert segments[-1] == "exec avahi-daemon --no-chroot", (
+        f"starter must end with foreground exec avahi-daemon --no-chroot, "
+        f"got last segment {segments[-1]!r}: {invocation!r}")
+    # Last occurrence, not first: the cleanup segment names the
+    # /run/avahi-daemon paths before any daemon starts.
+    assert invocation.index("exec") < invocation.rindex("avahi-daemon"), (
+        f"avahi-daemon must be exec'd, not merely invoked: {invocation!r}")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_sidecar_gains_no_capabilities_add():
+    # C01 AC 4 (negative, preservation): the sidecar starts no daemons
+    # (ENABLE_AVAHI=0), so it needs none of the starter's capabilities.
+    # Granting it any would be cap creep on a root consumer that only
+    # reads the starter's sockets over the shared /run.
+    spec = _pod_spec(_deployment(_render()))
+    sidecar = _container_by_name(spec, "shairport-sync")
+    caps = (sidecar.get("securityContext", {}) or {}).get("capabilities") or {}
+    assert not caps.get("add"), (
+        f"sidecar gained capabilities.add={caps.get('add')!r} — the "
+        "CHOWN/SETUID/SETGID grant belongs to the dbus-avahi starter alone")
+    assert "ALL" in caps.get("drop", []), (
+        f"sidecar lost capabilities.drop: [ALL], got drop={caps.get('drop')!r}")
+    assert _env_map(sidecar).get("ENABLE_AVAHI") == "0", (
+        "sidecar must keep ENABLE_AVAHI=0 paired with the starter")
+
+
+# --- AD-403 run 4: C01 Avahi IPv6-off ConfigMap -----------------------------
+# Avahi 0.8 has no disable-ipv6 key; an unknown key is fatal, so the config
+# must use use-ipv6=no. That alone still leaves an INET6 interface object
+# created while publish_aaaa_on_ipv4 defaults to yes, which keeps the
+# fe80:: address-record churn, so publish-aaaa-on-ipv4=no is required too.
+# All three arms are expected-red until the ConfigMap and its starter-only
+# mount land; never weaken them to pass without that delivery.
+
+def _avahi_sections(content: str) -> dict[str, dict[str, str]]:
+    # Section-wise view of active keys only. Commented lines stay out, so a
+    # commented-out use-ipv6=yes cannot satisfy the use-ipv6=no assertion.
+    sections: dict[str, dict[str, str]] = {}
+    current: str | None = None
+    for raw_line in content.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            current = line[1:-1]
+            sections.setdefault(current, {})
+            continue
+        if current is not None and "=" in line:
+            key, _, value = line.partition("=")
+            sections[current][key.strip()] = value.strip()
+    return sections
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_avahi_config_disables_ipv6_and_preserves_shipped_limits():
+    # C01 AC 2: exactly one ConfigMap carries avahi-daemon.conf, with
+    # IPv6 off in [server] and [publish] and the shipped rate limits
+    # intact. A minimal hand-written file would lose the rate limits,
+    # whose code defaults are 0/0.
+    docs = _render()
+    confs = [d for d in docs if d.get("kind") == "ConfigMap"
+             and "avahi-daemon.conf" in (d.get("data") or {})]
+    assert len(confs) == 1, (
+        f"expected exactly one ConfigMap carrying avahi-daemon.conf, got "
+        f"{len(confs)} — the avahi-conf ConfigMap has not landed")
+    assert (confs[0].get("metadata") or {}).get("name") == "snapcast-avahi-conf", (
+        f"avahi ConfigMap renders as "
+        f"{(confs[0].get('metadata') or {}).get('name')!r} — the persistence "
+        "name must be <release>-avahi-conf or the starter mounts a missing file")
+    sections = _avahi_sections(confs[0]["data"]["avahi-daemon.conf"])
+    assert sections.get("server", {}).get("use-ipv6") == "no", (
+        f"[server] use-ipv6 must be the active value 'no', got "
+        f"{sections.get('server', {}).get('use-ipv6')!r} — use-ipv6=no stops "
+        "the IPv6 sockets; disable-ipv6 does not exist in Avahi 0.8")
+    assert sections.get("server", {}).get("use-ipv4") == "yes", (
+        f"[server] use-ipv4 must stay 'yes', got "
+        f"{sections.get('server', {}).get('use-ipv4')!r} — IPv4 mDNS must "
+        "keep working")
+    assert sections.get("server", {}).get("ratelimit-interval-usec") == "1000000", (
+        "shipped ratelimit-interval-usec=1000000 lost — the ConfigMap must "
+        "carry the full shipped file, not a minimal rewrite")
+    assert sections.get("server", {}).get("ratelimit-burst") == "1000", (
+        "shipped ratelimit-burst=1000 lost — the ConfigMap must carry the "
+        "full shipped file, not a minimal rewrite")
+    assert sections.get("publish", {}).get("publish-aaaa-on-ipv4") == "no", (
+        f"[publish] publish-aaaa-on-ipv4 must be the active value 'no', got "
+        f"{sections.get('publish', {}).get('publish-aaaa-on-ipv4')!r} — "
+        "without it an INET6 interface is still created and fe80:: churn "
+        "persists under use-ipv6=no alone")
+    assert "publish-a-on-ipv6" not in sections.get("publish", {}), (
+        "publish-a-on-ipv6 must stay commented as shipped — with "
+        "use-ipv6=no it is inert and setting it adds no protection")
+    assert "disable-ipv6" not in "\n".join(yaml.safe_dump(d) for d in docs), (
+        "disable-ipv6 appeared in the rendered manifests — it does not "
+        "exist in Avahi 0.8 and the parser exits 255 on the unknown key")
+    assert "disable-ipv6" not in (CHART_DIR / "values.yaml").read_text(), (
+        "values.yaml names disable-ipv6 — a nonexistent, fatal Avahi key; "
+        "use use-ipv6=no and publish-aaaa-on-ipv4=no instead")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_avahi_config_mounts_on_starter_only_at_default_path():
+    # C01 AC 3: the starter mounts the ConfigMap at the daemon's
+    # compiled-in default path, so the unchanged command reads it with
+    # no --file flag. main and shairport-sync run no Avahi daemon, so a
+    # mount on either is dead weight and a second-daemon smell.
+    spec = _pod_spec(_deployment(_render()))
+    starter = _dbus_avahi_starter(spec)
+    volume = _volume_for_mount(spec, starter, "/etc/avahi/avahi-daemon.conf")
+    assert "configMap" in volume, (
+        f"the starter's /etc/avahi/avahi-daemon.conf volume is {volume!r} — "
+        "expected a configMap volume")
+    assert (volume.get("configMap") or {}).get("name") == "snapcast-avahi-conf", (
+        f"the starter's Avahi volume sources "
+        f"{(volume.get('configMap') or {}).get('name')!r} — expected the "
+        "snapcast-avahi-conf ConfigMap or the mount resolves to nothing")
+    mounts = [m for m in starter.get("volumeMounts", [])
+              if m.get("mountPath") == "/etc/avahi/avahi-daemon.conf"]
+    assert len(mounts) == 1 and mounts[0].get("subPath") == "avahi-daemon.conf", (
+        f"the starter's Avahi mount must use subPath 'avahi-daemon.conf', "
+        f"got {mounts!r} — a whole-ConfigMap mount would shadow the path")
+    for name in ("main", "shairport-sync"):
+        ctr = _container_by_name(spec, name)
+        assert not any(m.get("mountPath") == "/etc/avahi/avahi-daemon.conf"
+                       for m in ctr.get("volumeMounts", [])), (
+            f"{name} mounts /etc/avahi/avahi-daemon.conf — the starter is "
+            "the only Avahi daemon")
+        assert not any(m.get("subPath") == "avahi-daemon.conf"
+                       for m in ctr.get("volumeMounts", [])), (
+            f"{name} mounts an avahi-daemon.conf subPath — the starter is "
+            "the only Avahi daemon")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_starter_command_stays_run3_form_with_no_config_write():
+    # C01 AC 4: delivery is the default-path mount, not a command edit.
+    # A printf/sed/redirect or a --file flag would reintroduce the
+    # quoting and stale-write risks the ConfigMap shape avoids, and
+    # would break the run-3 ordering pinned by its own arm.
+    starter = _dbus_avahi_starter(_pod_spec(_deployment(_render())))
+    invocation = _starter_shell_command(starter)
+    assert "--file" not in invocation, (
+        f"starter gained a --file flag: {invocation!r} — the ConfigMap "
+        "mounts at the default path, so no flag is needed")
+    assert "printf" not in invocation, (
+        f"starter writes the Avahi config with printf: {invocation!r} — "
+        "delivery belongs in the ConfigMap mount, not the command")
+    assert "sed" not in invocation, (
+        f"starter edits the Avahi config with sed: {invocation!r} — "
+        "delivery belongs in the ConfigMap mount, not the command")
+    assert ">" not in invocation, (
+        f"starter redirects into a file: {invocation!r} — the command "
+        "must not write avahi-daemon.conf")
+    assert "avahi-daemon.conf" not in invocation, (
+        f"starter references avahi-daemon.conf: {invocation!r} — the "
+        "default-path mount makes any command reference unnecessary")
+    segments = [s.strip() for s in invocation.split(";")]
+    assert segments and segments[-1] == "exec avahi-daemon --no-chroot", (
+        f"starter must still end with foreground exec avahi-daemon "
+        f"--no-chroot, got last segment {segments[-1] if segments else None!r}: "
+        f"{invocation!r}")

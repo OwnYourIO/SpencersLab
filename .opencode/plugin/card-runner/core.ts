@@ -412,18 +412,25 @@ export const FETCH_TIMEOUT_MS = 8_000;
 export const DEFAULT_ENABLED = true;
 
 // The coord roster: exact agent names, whole values (no prefixes, no globs).
-// AD-386 C04 (2026-12-19) merged the four former coord sources into the two
-// survivors; a retired name drops out with its source — the stale-present-
-// tense class in code form, the filter would key on an unloadable agent.
+// AD-504 C01 (2026-12-27) merged the three former coord sources into the
+// single `agent-coord`; a retired name drops out of the live roster with
+// its source — the filter would key on an unloadable agent. The deleted
+// names survive only as legacy entries below: a session already live under
+// one still ages out through the gate's legacy set, never through this
+// match, which is live-only.
 export const BOARD_COORD_AGENTS = [
-  "agent-board-coord",
-  "agent-variant-coord",
-  // AD-376 C04 (owner ruling Q11): the solo dependency-lane coordinator is a
-  // board-coord-class agent — its dep cards are BOARD cards (Q5).
-  "agent-dep-coord",
+  "agent-coord",
   // cf-140 C06: a reconciler tick is board-decision context; the
   // 2026-12-20 ruling makes it the only every-message agent (below).
   "agent-card-reconcile",
+];
+
+// Legacy entries only — never matched by isBoardCoordAgent. Kept so the
+// retirement is auditable in one place; delete with the next cleanup.
+export const BOARD_COORD_LEGACY_AGENTS = [
+  "agent-board-coord",
+  "agent-variant-coord",
+  "agent-dep-coord",
 ];
 
 export function isBoardCoordAgent(agent: unknown): boolean {

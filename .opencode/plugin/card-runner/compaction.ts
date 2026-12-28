@@ -28,20 +28,23 @@ import { appendAudit, joinRun, safeName } from "./index.ts";
 
 export const HANDOFF_ENTRY_KEY = "pipeline-handoff";
 
-// The FULL-leg roster: the two coord names and the reconciler. Membership is
+// The FULL-leg roster: the single coord name and the reconciler. Membership is
 // exact-value, so a name only selects this leg while an agent source answers to
-// it: AD-386 C04 (2026-12-19) merged the four former coord sources into
-// `agent-board-coord` + `agent-variant-coord`, and the retired names drop out
-// with their sources — a kept entry would be dead weight in a live roster, the
-// same reasoning as cf-140 C17 and cf-197 C10 before it. (`agent-board-coord`
-// rejoins as the renamed survivor; cf-197 C10 had dropped it when its alias
-// source died.)
+// it: AD-504 C01 (2026-12-27) merged the three former coord sources into
+// `agent-coord`, and the retired names drop out of the live roster with their
+// sources — a kept entry would be dead weight in a live roster, the same
+// reasoning as cf-140 C17 and cf-197 C10 before it. The deleted names survive
+// only as legacy entries below, never matched here.
 const HANDOFF_FULL_AGENTS = [
+  "agent-coord",
+  "agent-card-reconcile",
+];
+
+// Legacy entries only — never matched by the FULL leg. Kept so the
+// retirement is auditable in one place; delete with the next cleanup.
+export const HANDOFF_LEGACY_AGENTS = [
   "agent-board-coord",
   "agent-variant-coord",
-  "agent-card-reconcile",
-  // AD-376 C04 (owner ruling Q11): the solo dependency-lane coordinator joins
-  // the FULL leg — exact-value match, loadable source only.
   "agent-dep-coord",
 ];
 

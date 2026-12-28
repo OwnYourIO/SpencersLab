@@ -54,9 +54,6 @@ permissions:
     resource: agents-role-review
     effect: deny
   - action: skill
-    resource: agents-role-test
-    effect: deny
-  - action: skill
     resource: agents-role-dependency
     effect: deny
   - action: skill
@@ -305,6 +302,9 @@ permissions:
   - action: shell
     resource: opencode api post /api/session/*
     effect: allow
+  - action: shell
+    resource: opencode api post /api/session*/agent*
+    effect: deny
   - action: execute
     resource: '*'
     effect: allow

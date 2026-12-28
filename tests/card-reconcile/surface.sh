@@ -76,7 +76,7 @@ cd "$(git rev-parse --show-toplevel)"
 AG_SRC=".rulesync/subagents/agent-card-reconcile.md"
 AG_GEN=".opencode/agents/agent-card-reconcile.md"
 LOOPR=".agents/loops/card-reconcile.md"
-GATE=scripts/agent-board-coord-gate.sh
+GATE=scripts/agent-coord-gate.sh
 CR=".opencode/plugin/card-runner/index.ts"
 CR_PLUGIN=".opencode/plugin/card-runner/index.ts"
 CR_DIR=".opencode/plugin/card-runner"
@@ -95,11 +95,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6; do WANT["r$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8; do WANT["r$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^r[1-6]$ ]] || fail "unknown check id '$a' (expected r1..r6)"
+    [[ "$lc" =~ ^r[1-8]$ ]] || fail "unknown check id '$a' (expected r1..r8)"
     WANT["$lc"]=1
   done
 fi
@@ -213,9 +213,15 @@ def ext_class(res):
     return None
 ext = {i: [] for i in range(3)}
 other_api = []
+AGENT_DENY = row("shell", "opencode api post /api/session*/agent*", "deny")
+deny_pos = [i for i, p in enumerate(perms) if p == AGENT_DENY]
+if len(deny_pos) != 1:
+    errs.append(f"AD-504 C01 B1: want exactly one /agent* deny row, found {len(deny_pos)}")
+elif bi[2] is None or bi[3] is None or deny_pos[0] <= max(bi[2], bi[3]):
+    errs.append("AD-504 C01 B1: the /agent* deny must sit AFTER both generic post rows — last-match-wins makes a deny above them dead code")
 for p in api:
     r = str(p.get("resource", ""))
-    if any(r == w["resource"] for w in API):
+    if any(r == w["resource"] for w in API) or r == AGENT_DENY["resource"]:
         continue
     c = ext_class(r)
     if c is None:
@@ -227,8 +233,20 @@ if other_api:
 if any(ext[i] for i in range(3)) and not all(ext[i] for i in range(3)):
     missing = [n for n, i in zip(("form-delete", "form-post", "interrupt"), range(3)) if not ext[i]]
     errs.append(f"partial C10 extension — missing {missing} (the breach leg needs all three: the Form cancel, the Form post, the interrupt)")
-if not all(p.get("effect") == "allow" for p in api):
-    errs.append("an API row is not an allow row")
+if not all(p.get("effect") == "allow" for p in api if p != AGENT_DENY):
+    errs.append("an API row is not an allow row (the one AD-504 C01 B1 /agent* deny excepted)")
+def shell_verdict(resource):
+    out = None
+    for p in perms:
+        if p.get("action") == "shell" and fnmatch.fnmatch(resource, str(p.get("resource", ""))):
+            out = p.get("effect")
+    return out or "deny"
+if shell_verdict("opencode api post /api/session/ses_x/agent") != "deny":
+    errs.append("AD-504 C01 B1: effective verdict for /api/session/ses_x/agent is not deny — the /agent* deny must win over the generic post rows")
+for cmd in ("opencode api post /api/session/ses_x/prompt", "opencode api post /api/session/ses_x/form",
+            "opencode api post /api/session/ses_x/interrupt", "opencode api post /api/session"):
+    if shell_verdict(cmd) != "allow":
+        errs.append(f"AD-504 C01 B1: effective verdict for {cmd} is not allow — the deny must be scoped to the switch sub-path only")
 SHELL_DENY = row("shell", "*", "deny")
 i_sd = idx(SHELL_DENY)
 if i_sd is None:
@@ -330,15 +348,21 @@ i = body.find("## Compaction & fresh-start")
 window = body[i:i + 2000]
 if not re.search(r"card-runner.{0,40}hook", window, re.I | re.S) or "compact pointer" not in window:
     print("the compaction paragraph does not carry the hook shape (the repo-wide card-runner hook re-writes the summary into a compact pointer)"); sys.exit(1)
-# the r3 body tokens.
-if not re.search(r"forward", body, re.I):
-    print("no proxy-forward leg in the body (a tick that found a live reconciler forwards its text)"); sys.exit(1)
-if "delegated" not in body:
-    print("the delegated no-op marker is missing from the body (the proxy-forward exit)"); sys.exit(1)
-if "metadata.pipelineDispatcher" not in body:
-    print("the self-mark metadata.pipelineDispatcher is missing (the marker KEY is retained by plan ruling — renaming cascades gate/loop/plugin/tests for zero gain)"); sys.exit(1)
-if not re.search(r"exactly one reconcile iteration", body, re.I):
-    print("the body must run EXACTLY ONE Reconcile iteration per the boards skill"); sys.exit(1)
+# The Spawn roster section (AD-504 C02): the thinned agent body names
+# the single spawn target and cites the boards skill for the mechanics;
+# the proxy/delegated/pipelineDispatcher tokens live in boards-reconcile
+# now (checked separately in r1 below, not here).
+if "## Spawn roster" not in body:
+    print("the '## Spawn roster' section is missing"); sys.exit(1)
+i = body.find("## Spawn roster")
+window = body[i:i + 2000]
+if "agent-coord" not in window:
+    print("the Spawn roster section never names agent-coord"); sys.exit(1)
+for retired in ("agent-board-coord", "agent-variant-coord", "agent-dep-coord"):
+    if retired in window:
+        print(f"the Spawn roster section still names {retired}"); sys.exit(1)
+if "pipeline_status" not in window or "pipeline_reconcile_state" not in window:
+    print("the Spawn roster section lost the never-claims pipeline_* pair"); sys.exit(1)
 print("ok")
 PY
 
@@ -432,6 +456,12 @@ if want r1; then
   python3 "$TMP/contract.py" "$AG_GEN" || fail "r1[C06 AC5]: the generated mirror $AG_GEN violates the reconciler grant contract — the mirror is the runtime surface"
   python3 "$TMP/bodytok.py" "$AG_SRC" || fail "r1[C06 AC5]: $AG_SRC body contract failed (reason above)"
   python3 "$TMP/bodytok.py" "$AG_GEN" || fail "r1[C06 AC5]: the generated mirror body contract failed (reason above)"
+  # The thinned body's former tokens live in boards-reconcile (AD-478
+  # home move): the delegated/forward/pipelineDispatcher/exactly-one
+  # legs are pinned there, source AND mirror.
+  for f in ".rulesync/skills/boards-reconcile/SKILL.md" ".opencode/skills/boards-reconcile/SKILL.md"; do
+    grep -qi 'forward' "$f" && grep -q 'delegated' "$f" && grep -q 'metadata.pipelineDispatcher' "$f"       && grep -qi 'exactly one reconcile iteration' "$f"       || fail "r1[AD-504 C02]: $f lost a thinned-body token (forward / delegated / metadata.pipelineDispatcher / exactly one Reconcile iteration)"
+  done
   # Negative control 1: strip the question row — the verdict must fall out of
   # allow (the hard rule is the row, not the default).
   python3 - "$AG_SRC" "$TMP/no-question.md" <<'PY'
@@ -548,7 +578,7 @@ PY
   out=$(python3 "$TMP/contract.py" "$TMP/pipe-leak.md" 2>&1) \
     && fail "r1[C03 AC5] NEGATIVE CONTROL FAILED — the contract accepted the pair PLUS pipeline_claim, so a claim row on the walker (the verb that breaks the ownership test) would pass this pin"
   ok "r1[C03]: the pipeline_* grant pair is pinned (presence, order, position after dev-boards* and before the shell deny) and its absence for claim/release is enforced — the pair fixture is accepted, the pair-plus-claim fixture is rejected"
-  ok "r1[C06 AC1/AC5]: agent source + mirror exist and carry the reconciler grant contract (deny-all baseline, question/execute/skill allows, the single dev-boards* grant, the four C06 base API rows in order + the all-or-nothing C10 extension class — the A22 staged form, pattern-anchored), edit + subagent denies), the MUST-load trio, the pre-C15 compaction paragraph — and the grant controls redden"
+  ok "r1[C06 AC1/AC5 + AD-504 C01 B1]: agent source + mirror exist and carry the reconciler grant contract (deny-all baseline, question/execute/skill allows, the single dev-boards* grant, the four C06 base API rows in order + the all-or-nothing C10 extension class — the A22 staged form, pattern-anchored + exactly one /agent* deny after both post rows with effective verdicts pinned), edit + subagent denies), the MUST-load trio, the pre-C15 compaction paragraph — and the grant controls redden"
 fi
 
 # --- r2: the loop file family shape + model literal + owner-legs tokens ----
@@ -611,14 +641,17 @@ import re, sys
 
 text = open(sys.argv[1]).read()
 names = re.findall(r'\.agent\s*==\s*"([^"]+)"', text)
-# AD-386 C04 + AD-379 C04 (Q11) + the 2026-12-20 topology ruling (agent-local-
-# coord subsumed): the liveness set is the three live coord names + the
-# reconciler, with the five retired names legacy-kept (cf-197 C05 shape).
-want = {"agent-board-coord", "agent-variant-coord", "agent-dep-coord", "agent-card-reconcile",
+# AD-504 C01: the liveness set is the two live names (agent-coord +
+# the reconciler) plus the eight retired coord names legacy-kept
+# (cf-197 C05 shape: agent-board-coord, agent-variant-coord and
+# agent-dep-coord retired 2026-12-27; the other five retired
+# 2026-12-19/20 by AD-386 C04 and the topology ruling).
+want = {"agent-coord", "agent-card-reconcile",
+        "agent-board-coord", "agent-variant-coord", "agent-dep-coord",
         "agent-board-coord-local", "agent-board-coord-pr",
         "agent-coord-local", "agent-coord-pr", "agent-local-coord"}
-if len(names) != 9:
-    print(f"{len(names)} name conjuncts, want exactly the nine on the single filter line (the three live coord names + the reconciler + the five legacy-kept retired names)"); sys.exit(1)
+if len(names) != 10:
+    print(f"{len(names)} name conjuncts, want exactly the ten on the single filter line (the two live names + the eight legacy-kept retired names)"); sys.exit(1)
 if set(names) != want:
     print(f"liveness set is {sorted(names)}, want {sorted(want)} — a rename here silently drops a live session from the gate's count (the same-commit law)"); sys.exit(1)
 print("ok")
@@ -634,7 +667,7 @@ sys.exit(0 if len(names) == 4 and "agent-card-reconcile" in names else 1)
 PY
   then fail "r4[C17 AC2] NEGATIVE CONTROL FAILED — the reconciler-leg-stripped gate copy passed (the pin is vacuous)"
   fi
-  ok "r4[C17 AC2]: the gate's liveness set is exactly the four final names (the dispatch conjunct retired with its agent), and the leg-stripped mutant reddens"
+  ok "r4[AD-504 C01]: the gate's liveness set is exactly the ten names (two live + eight legacy-kept), and the leg-stripped mutant reddens"
 fi
 
 # --- r5: WAKE_AGENTS parity — C17 final shape: the single wake agent ---
@@ -757,5 +790,63 @@ PY
   ok "r6[C06]: the card-runner injection roster includes agent-card-reconcile"
 fi
 
+
+# --- r7 (AD-504 C02 AC6): reconciler permission block unchanged ---------------
+# C02 touches only the reconciler's spawn-roster body. The arm pins
+# that the source and the generated mirror carry the SAME ordered
+# permission list (nested vs flat frontmatter normalised), the
+# pipeline_* pair is exactly {pipeline_reconcile_state, pipeline_status}
+# in order, and claim/release stay absent — the never-claims law read
+# from the rows. (The git diff frontmatter hash is the pre-chunk
+# proof; this arm proves the block never drifted from its mirror.)
+if want r7; then
+  python3 - ".rulesync/subagents/agent-card-reconcile.md" ".opencode/agents/agent-card-reconcile.md" <<'PY' || fail "r7[AD-504 C02 AC6]: the reconciler permission block drifted (source != mirror, pipeline_* pair moved, or claim/release appeared)"
+import re, sys, yaml
+def perms(path):
+    m = re.match(r"^---\n(.*?)\n---\n", open(path, encoding="utf-8").read(), re.S)
+    assert m, f"{path}: no frontmatter"
+    fm = yaml.safe_load(m.group(1)) or {}
+    outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+    rows = (outer.get("permissions") or fm.get("permissions") or [])
+    return [(str(r.get("action", "")), str(r.get("resource", "")), str(r.get("effect", ""))) for r in rows]
+src, gen = perms(sys.argv[1]), perms(sys.argv[2])
+if src != gen:
+    print(f"permission lists differ: source {len(src)} rows vs mirror {len(gen)} rows"); sys.exit(1)
+pipe = [(a, r, e) for a, r, e in src if a.startswith("pipeline_")]
+if pipe != [("pipeline_reconcile_state", "*", "allow"), ("pipeline_status", "*", "allow")]:
+    print(f"pipeline_* rows are {pipe}, want exactly the reconcile pair in order"); sys.exit(1)
+if any(a in ("pipeline_claim", "pipeline_release") for a, _, _ in src):
+    print("a claim/release row appeared on the reconciler (never-claims law broken)"); sys.exit(1)
+PY
+  ok "r7[AD-504 C02 AC6]: reconciler permission block identical source+mirror, pipeline_* pair exactly {reconcile_state, status}, claim/release absent"
+fi
+
+# --- r8: AD-504 C01 — the Finished archive sweep (single home: boards-reconcile) -
+if want r8; then
+  python3 - ".rulesync/skills/boards-reconcile/SKILL.md" ".opencode/skills/boards-reconcile/SKILL.md" ".rulesync/skills/boards-intake/SKILL.md" <<'PY' || fail "r8[AD-504 C01 T4/T5/T6]: the Finished archive sweep pin is broken (reason above)"
+import sys
+src, gen, intake = (open(p, encoding="utf-8").read() for p in sys.argv[1:4])
+errs = []
+tokens = ("**The Finished archive sweep (AD-504 C01)", "every hourly tick", "preload_board",
+          '`swimlane_titles: ["In Process"]`', "get_card", "modified_at",
+          "`now − modified_at >= 7 days`", "first `Pipeline:` label", "label_ids", "Other",
+          "list_swimlanes", "list_lists", "create_swimlane(board_id, \"Finished\")",
+          "create_list(board_id, <title>, swimlane_id=<Finished swimlane id>)",
+          "tools/list", "never fall back to an In Process list", "`move_card` only",
+          "to_swimlane_id", "finished=<scanned>/<aged>/<moved>/<skipped>")
+for tok in tokens:
+    if tok not in src or tok not in gen:
+        errs.append(f"boards-reconcile sweep lacks (source or mirror): {tok!r}")
+if "finished=<scanned>/<aged>/<moved>/<skipped>" in intake or ">= 7 days" in intake:
+    errs.append("boards-intake restates the sweep algorithm — the algorithm is single-authored in boards-reconcile; intake cites only")
+if "Finished archive sweep (on request only)" not in intake or "only on an explicit user request" not in intake:
+    errs.append("boards-intake lacks the on-request-only sweep duty citing boards-reconcile")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  ok "r8[AD-504 C01 T4/T5/T6]: boards-reconcile carries the Finished archive sweep (every-tick cadence, preload + per-candidate get_card read path, lazy Finished destination resolution by swimlane+list title, age >= 7 days from modified_at only, first-exact-Pipeline: mapping with Other fallback, move_card-only bounds + Q4 create_swimlane/create_list self-heal, finished= counter); boards-intake carries only the on-request cite"
+fi
+
 printf 'card-reconcile surface: %d checks passed\n' "$checks"
+
 [ "$FAILED" -eq 0 ] || exit 1

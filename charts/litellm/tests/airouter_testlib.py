@@ -187,6 +187,11 @@ def is_c26_fleet_bare_row(entry: dict) -> bool:
 # model_info.id) -> (model, api_base, order); the exact param/info
 # sets are the shape, so a mode/timeout/window byte on any member
 # breaks the identity instead of being absorbed.]
+# [feat-voice-pipecat-ha C10, dated 2026-12-27: the dev trace proved
+# LiteLLM v1.115.1 reads config model_info.mode into group info, so
+# the Listen row alone carries mode: audio_transcription beside its
+# id; Speak/Embedding stay id-only (no TTS/audio_speech literal
+# exists). Every other info byte still breaks the identity.]
 C31_TIER_GROUPS = {
     ("Listen", "listen-qwen3-asr-1.7b"): (
         "openai/qwen3-asr-1.7b",
@@ -206,7 +211,15 @@ C31_TIER_GROUPS = {
 def is_c31_tier_group_row(entry: dict) -> bool:
     info = entry.get("model_info") or {}
     want = C31_TIER_GROUPS.get((str(entry.get("model_name")), info.get("id")))
-    if want is None or set(info) != {"id"}:
+    if want is None:
+        return False
+    # C10 exception: the proxy reads config model_info.mode, so
+    # Listen alone carries it; a mode on any other member (or a
+    # wrong Listen mode) breaks the identity.
+    if str(entry.get("model_name")) == "Listen":
+        if set(info) != {"id", "mode"} or info.get("mode") != "audio_transcription":
+            return False
+    elif set(info) != {"id"}:
         return False
     model, api_base, order = want
     params = entry.get("litellm_params") or {}

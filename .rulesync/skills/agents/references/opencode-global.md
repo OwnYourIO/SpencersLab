@@ -35,16 +35,14 @@ repo's whole claim on the skill: a dependency note, not a copy.
 
 ## Repo consumers (MUST-load `/opencode`)
 
-Five agent sources carry a bare `/opencode` MUST-load line; none of the
-five bodies states what the skill is used for beyond that line, so the
+Three agent sources carry a bare `/opencode` MUST-load line (AD-504 C01 collapsed the three coord sources into one); none of the
+three bodies states what the skill is used for beyond that line, so the
 uses below are the session-API/config questions each role's other
 grants already exercise — recorded as such, not as new duties:
 
 | Agent | Use in practice |
 |---|---|
-| `agent-board-coord` | OpenCode session/config reference for kickoff naming, session moves and the `opencode api` session reads its coord role performs. |
-| `agent-variant-coord` | Same as `agent-board-coord` (the merged flexible coord). |
-| `agent-dep-coord` | Same, plus the dep-lane session-archive / worktree-removal cleanup its role contract names. |
+| `agent-coord` | OpenCode session/config reference for kickoff naming, session moves and the `opencode api` session reads its coord role performs (single coord, AD-504 C01; the dep-lane cleanup rides its `agent-deploy` launch). |
 | `agent-card-reconcile` | Session-status reads for live/dead run triage and session spawning on ticks. |
 | `agent-fuser` | OpenCode run/session reference when comparing parallel runs of one ticket. |
 

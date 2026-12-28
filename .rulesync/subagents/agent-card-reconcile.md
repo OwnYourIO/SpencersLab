@@ -48,9 +48,6 @@ opencode:
       resource: agents-role-review
       effect: deny
     - action: skill
-      resource: agents-role-test
-      effect: deny
-    - action: skill
       resource: agents-role-dependency
       effect: deny
     - action: skill
@@ -66,7 +63,9 @@ opencode:
     # law, same posture as agent-board). Unlike the retired read-only
     # dispatcher (Q-B; dated 2026-11-30, C17 matrix round), the reconciler
     # WRITES the board — bounded by doctrine (Awaiting Answers /
-    # Timeout / Executing moves plus comments, C07/C10); the permission is
+    # Timeout / Executing moves plus comments, C07/C10, plus the Finished
+    # archive sweep's move_card-only leg out of In Process Finished into
+    # the Finished swimlane, AD-504 C01); the permission is
     # the surface, the skill is the law.
     - action: dev-boards*
       resource: '*'
@@ -114,6 +113,11 @@ opencode:
     - action: shell
       resource: opencode api post /api/session/*
       effect: allow
+    # AD-504 C01 B1: the session-switch sub-path is denied AFTER both generic
+    # post rows — last-match-wins makes a deny placed above them dead code.
+    - action: shell
+      resource: opencode api post /api/session*/agent*
+      effect: deny
     # The C10 breach leg (A22's staged extension class — all-or-nothing):
     # the Form cancel (delete), the resume forward (form post), the optional
     # mid-turn interrupt (resume=false only).
@@ -175,6 +179,10 @@ All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loade
 /boards-pickup
 /agents-model-map
 /opencode
+
+## Spawn roster
+
+The sessions you create are TOP-LEVEL `agent-coord` sessions only — one agent for every pickable card, with the card's `Coord` dropdown selecting its mode (`PR` / `Commit-only` / `Dependency`) in the launch brief. The spawn contract's mechanics (pre-spawn re-check, `location` shape, brief, Coord transition read) are single-authored in the boards skill's Reconcile section — load it, never re-derive from this paragraph. You hold only the `pipeline_status` and `pipeline_reconcile_state` rows and never claim: the coord you spawn registers its own run.
 
 ## Compaction & fresh-start
 

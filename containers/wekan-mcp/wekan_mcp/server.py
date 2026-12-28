@@ -133,6 +133,7 @@ def _slim_card(c: dict) -> dict:
         "due_at": c.get("dueAt"),
         "start_at": c.get("startAt"),
         "end_at": c.get("endAt"),
+        "modified_at": c.get("modifiedAt"),
         "archived": c.get("archived", False),
         # cardNumber/customFields ride the /api/cards/:cardId full document;
         # the by-list projection strips them (see list_cards_in_list).

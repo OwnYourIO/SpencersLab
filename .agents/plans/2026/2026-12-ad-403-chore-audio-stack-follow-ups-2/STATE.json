@@ -1,0 +1,90 @@
+{
+  "feature": "2026/2026-12-ad-403-chore-audio-stack-follow-ups-2",
+  "plan_status": "complete",
+  "coord_session": "ses_d69914eafffen9LrJWq7S5UyRg",
+  "test_session": "ses_d4aa39f78ffeF2zhp3ADIabsQx",
+  "current_wave": 1,
+  "pr_list": [
+    {
+      "pr": 627,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/627",
+      "head": "ad-403-chore-audio-stack-follow-ups-2",
+      "opened_by": "agent-test (ses_d4aa39f78ffeF2zhp3ADIabsQx)",
+      "ci": "green at test-write (quality-gate #3687 + drift #3688 success on head aaaf839d5); 2 expected-red (starter caps + command order), 10 green (9 preserved + sidecar negative), 0 missing-red"
+    }
+  ],
+  "plan_handoff": {
+    "status": "DONE",
+    "verdicts": "2 expected-red, 10 green, 0 missing-red; CI green",
+    "session": "ses_d4aa39f78ffeF2zhp3ADIabsQx"
+  },
+  "updated_at": "2026-12-26T19:34:31-07:00",
+  "kickoff": {
+    "slug": "ad-403-chore-audio-stack-follow-ups-2",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-403-chore-audio-stack-follow-ups-2",
+    "branch": "ad-403-chore-audio-stack-follow-ups-2",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "inherit",
+      "code": "inherit"
+    },
+    "priority": { "raw": null, "class": "default" },
+    "claim": { "set_id": "6d23e6a7-09f8-4bd1-b539-d022c7c87323", "pipelines": null },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "interactive": "async",
+    "session_model": null,
+    "resolved_models": {
+      "route": "inherited",
+      "plan": null,
+      "code": null,
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d4a98fc3cffeOA20ZbG0XuBFKi",
+      "commit": "e5ffee11b833d255540ec8fe428e51a649dc76a1",
+      "handoffs": [
+        {
+          "status": "BLOCKED",
+          "chunk": "C01",
+          "files_changed": ["charts/snapcast/values.yaml"],
+          "commands_run": ["helm dependency update => pass", "pytest => 11 passed, 1 failed (test_starter_command_cleans_stale_run_state_in_order:481 unsatisfiable index assertion)", "helm lint/template => pass", "daemon-grep one starter => pass", "aislop => pass"],
+          "deviations": "implementation committed; status BLOCKED on the unsatisfiable test assertion (index('exec') < index('avahi-daemon') — first avahi-daemon hit is the rm -f path)",
+          "friction": "test arm 2 final exec-index assertion is logically unsatisfiable alongside its own rm-order assertions",
+          "open_questions": "mechanical repair to agent-test: use rindex / last-segment form; re-run expecting 12/12",
+          "next_suggested": "agent-test repair, then review-chunk C01"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "files_changed": [],
+          "commands_run": ["helm dependency update/lint/template => pass", "pytest 12/12 => pass", "daemon-grep one starter, no chown => pass", "aislop 100 => pass"],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "none",
+          "next_suggested": "review-full"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "plan_reviews": [
+    {
+      "round": 1,
+      "verdict": "APPROVED",
+      "session": "ses_d4a8b9841ffeLECK8fZOqD4N76"
+    }
+  ],
+  "plan_reviews": []
+}

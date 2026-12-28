@@ -15,7 +15,7 @@
 # and never eval'd.
 #
 # Network surface: the mint path makes none. No credentials
-# (agent-board-coord-gate.sh's posture). The `--checkout` arm fetches the
+# (agent-coord-gate.sh's posture). The `--checkout` arm fetches the
 # named ref from `origin` (best-effort, inside the script — the coord family's
 # git allow covers fetch; the fetch is never a prose-leg coord call).
 # Callers run `bash scripts/kickoff-mint-branch.sh <worktree-dir> <branch>`

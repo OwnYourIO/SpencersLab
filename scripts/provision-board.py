@@ -138,7 +138,7 @@ LIFECYCLE_ITEMS = [
     "Pre Plan Research",
     "Planning",
     "Post Plan Research",
-    "Test Writing",
+    "Initial Deployment",
     "Chunk Development",
     "Chunk Review",
     "Final Review",
@@ -197,7 +197,7 @@ CHECKLIST_SPEC = {
     "Human in the Loop": {"items": HITL_ITEMS, "checked": []},
 }
 # The rules-import artifact the drift action points the human at: this
-# generation's, re-issued by AD-309 C02 for the corrected HITL stop set
+# generation's, re-issued by AD-504 C04 for the Initial Deployment stage
 # (named for the deployed v12.99 pin; tracked at the charts home per the
 # cf-196 D11/D20 placement ruling — the lineage runs from cf-124's 13-item
 # generation through cf-140's kickoff-merge file, AD-178's research-rounds
@@ -209,7 +209,7 @@ CHECKLIST_SPEC = {
 # first. Every earlier artifact stays as applied history. Rule titles match
 # case-insensitively and the import re-titles, so until the owner lands it the
 # next dry-run reports drift — the engine telling the truth.
-RULES_ARTIFACT = "charts/wekan/rules/board-rules-v12.99-hitl-corrected.json"
+RULES_ARTIFACT = "charts/wekan/rules/board-rules-v13.00-initial-deployment.json"
 
 # The custom-field roster (AD-377 C02 restructure, owner rulings Q2/Q3 of
 # 2026-12-19, superseding the AD-296 C04 generation).
@@ -294,12 +294,17 @@ CUSTOM_FIELD_SPEC = [
     # Coord was created board-side 2026-12-19 OUTSIDE this engine (live field
     # TJqSSy8QyNxbB4k5Q), so its stored option ids are not cf259 mints — the
     # entry carries them verbatim and the create path below rides them instead
-    # of minting (AD-377 C02 task 3).
+    # of minting (AD-377 C02 task 3). AD-504 C05 (D16) re-mints the options
+    # to PR / Commit-only / Dependency with NEW ids coord-pr /
+    # coord-commit-only / coord-dependency; cards still storing the old ids
+    # or labels are consumed through the boards-kickoff transition read
+    # until the owner read-backs the live cutover, and the live rename is
+    # an owner apply leg (POST-BACKUP), never an agent edit.
     {
         "name": "Coord",
         "type": "dropdown",
-        "options": ["Board PR", "Local", "Dep Mgr"],
-        "option_ids": ["coord-board-pr", "coord-local", "coord-dep-mgr"],
+        "options": ["PR", "Commit-only", "Dependency"],
+        "option_ids": ["coord-pr", "coord-commit-only", "coord-dependency"],
     },
     # The engine's text fields: no options, so no dropdownItems and no minted
     # ids — `create_custom_field` takes `settings` as optional ({} for

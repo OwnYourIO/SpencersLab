@@ -17,7 +17,8 @@
 # once across ALL .rulesync/ sources; this is also AC2's no-restatement
 # negative, since any restatement would break the count]
 # t3[C01 AC2 — each cite surface names the law's home: AD-352 AND the
-# "Committers' laws" section name, in all six .rulesync sources]
+# "Committers' laws" section name, in all four .rulesync sources (AD-504 C05:
+# the deleted agent-dep-mgr / agent-deploy subagent cites drop out)]
 # t4[C01 AC3 — rulesync generate --check clean + the four touched skill
 # source/mirror body pairs in parity (regenerated, never hand-edited)]
 # t5[C01 AC4 — npx aislop ci --changes: no error-severity findings]
@@ -45,14 +46,13 @@ DP_SRC=".rulesync/skills/agents-role-deploy/SKILL.md"
 DP_GEN=".opencode/skills/agents-role-deploy/SKILL.md"
 DQ_SRC=".rulesync/skills/agents-role-dependency/SKILL.md"
 DQ_GEN=".opencode/skills/agents-role-dependency/SKILL.md"
-DM_SRC=".rulesync/subagents/agent-dep-mgr.md"
-DA_SRC=".rulesync/subagents/agent-deploy.md"
+DM_SRC=".rulesync/subagents/agent-review.md"
 OV_SRC=".rulesync/rules/overview.md"
 
 # The six cite surfaces (C01 Tasks T2-T6). overview.md generates AGENTS.md,
 # not a 1:1 mirror, so the cites are pinned on the sources; AGENTS.md
 # currency rides t4's generate --check.
-CITE_FILES=("$RC_SRC" "$DP_SRC" "$DQ_SRC" "$DM_SRC" "$DA_SRC" "$OV_SRC")
+CITE_FILES=("$RC_SRC" "$DP_SRC" "$DQ_SRC" "$OV_SRC")
 
 # The ruled trigger wording (reading A, owner 2026-12-18): "no functional
 # code needed, tests/context only". One needle, two spellings of the same
@@ -97,7 +97,7 @@ need = {
     "ruled trigger wording (reading A)": r"no functional code|confined to tests and/or context",
     "coord family": r"coord",
     "agent-deploy": r"agent-deploy",
-    "agent-dep-mgr": r"agent-dep-mgr",
+    "agent-review (review-dependency)": r"agent-review",
     "no-commit behavior": r"not commit|no[- ]commit|withhold|commits nothing",
     "PR-comment deliverable": r"comment",
     "degrade clause (RESULT + card comment)": r"result[^.\n]{0,120}card comment|degrade",
@@ -134,7 +134,7 @@ if "committers' laws" not in low:
     print(f"{sys.argv[1]}: does not name the Committers' laws home"); sys.exit(1)
 PY
   done
-  ok "t3[C01 AC2]: all six cite surfaces (role-coord, role-deploy, role-dependency, agent-dep-mgr, agent-deploy, overview) name the law's home — AD-352 cite beside the Committers' laws section name, law text stays single-authored (t2 pins the negative)"
+  ok "t3[C01 AC2]: all four cite surfaces (role-coord, role-deploy, role-dependency, overview) name the law's home — AD-352 cite beside the Committers' laws section name, law text stays single-authored (t2 pins the negative)"
 fi
 
 # --- t4: rulesync generate --check + touched-pair body parity (AC3) ----------

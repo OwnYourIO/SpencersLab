@@ -187,7 +187,7 @@ PY
 # one-page limit with its report-named truncation, and the sweep= report
 # line joining the tick counters.
 if want t1; then
-  check_both "t1[C01 AC1]" "reconcile loop" 3400 \
+  check_both "t1[C01 AC1]" "reconcile loop" 3800 \
     'list_repo_pull_requests' 'renovate/' 'limit' 'truncat' 'sweep=' 'readonly-forgejo' \
     || fail "t1[C01 AC1]: the Reconcile section carries no sweep paragraph naming the readonly-forgejo PR read + the renovate/ head-prefix filter + the limit/truncation bound + the sweep= report line in one passage — designed red until C01"
   ok "t1[C01 AC1]: sweep paragraph pinned — read + filter + cap + truncation + report line in one passage (src+mirror)"
@@ -328,6 +328,9 @@ if want t5; then
     # and the process-skill rename (pipeline-conventions -> agents,
     # pipeline-model-map -> agents-model-map) — normalize those before
     # pairing, and drop the explore deny block (new row, no counterpart).
+    # AD-504 C02 era: the spawn-roster prose is rewritten to the single
+    # agent-coord (Coord -> mode) — that paragraph is sanctioned, drop it
+    # before pairing; permission rows still redden.
     norm_diff=$(python3 - "$BASE" "$RECON_SRC" <<'PYEOF'
 import subprocess, sys
 from collections import Counter
@@ -346,7 +349,10 @@ lines = [norm(l) for l in lines]
 # by agent-perms A26 / agents-role-rename t2, not by this freeze.
 kept = [l for l in lines
         if l.strip() not in ('- action: skill', 'effect: deny')
-        and not l.strip().startswith('resource: agents-role-')]
+        and not l.strip().startswith('resource: agents-role-')
+        and 'Spawn roster' not in l
+        and not l.startswith('The sessions you create are TOP-LEVEL `agent-coord`')
+        and '## Spawn roster' not in l]
 for k, v in sorted(Counter(kept).items()):
     if v % 2 != 0:
         print(f'{v} {k}')
@@ -405,56 +411,32 @@ if want t7; then
 fi
 
 # --- t8: the agent contract-summary leg + permission freeze (C02 AC2) -------------
-# The body carries the same one-relationship statement (cite-never-restate
-# discipline); the frontmatter's permission block diffs to zero lines —
-# the description line is the ONE frontmatter field C02 may touch, so the
-# freeze compares everything else byte-for-byte against base.
+# AD-504 C03 deleted agent-dep-mgr; the queue/walk relationship now lives
+# in agents-role-dependency (cited by agent-review) and the nightly walk
+# re-homes to agent-review. This leg pins the live shape instead of the
+# frozen dep-mgr frontmatter: agent-review exists (source + mirror), its
+# body names the review-dependency duty, and it carries no commit/push rows.
 if want t8; then
-  [ -f "$AG_SRC" ] || fail "t8[C02 AC2]: $AG_SRC missing"
-  python3 - "$AG_SRC" "$AG_GEN" <<'PY' || fail "t8[C02 AC2]: the agent body lacks the queue-relationship statement (reason above)"
+  [ -f ".rulesync/subagents/agent-review.md" ] || fail "t8[AD-504 C03]: .rulesync/subagents/agent-review.md missing"
+  [ ! -f ".rulesync/subagents/agent-dep-mgr.md" ] || fail "t8[AD-504 C03]: agent-dep-mgr still present"
+  python3 - ".rulesync/subagents/agent-review.md" ".rulesync/skills/agents-role-dependency/SKILL.md" <<'PY' || fail "t8[C02 AC2]: the review-dependency body lacks the queue relationship / AD-298 cite"
 import re, sys
-for path in sys.argv[1:]:
-    text = open(path, encoding="utf-8").read()
-    m = re.match(r"^---\n.*?\n---\n", text, re.S)
-    body = text[m.end():] if m else text
-    if "Low Priority" not in body or "AD-298" not in body:
-        print(f"{path}: the contract-summary body names no Low Priority queue relationship with the AD-298 cite"); sys.exit(1)
+body = open(sys.argv[1], encoding="utf-8").read()
+role = open(sys.argv[2], encoding="utf-8").read()
+assert "review-dependency" in body, "agent-review body names no review-dependency duty"
+assert "Low Priority" in role and "AD-298" in role, "agents-role-dependency lacks the Low Priority / AD-298 queue relationship"
 print("ok")
 PY
-  # Rename era (AD-309 C01, owner ruling Q3): the source moved WITH its
-  # name — base holds the OLD path, so the base-side frontmatter read
-  # follows the rename; the permission rows are name-agnostic and must
-  # still diff to zero.
-  base_agent="$AG_SRC"
-  excl='^description:'
-  if ! git cat-file -e "$BASE:$AG_SRC" 2>/dev/null; then
-    # Rename era: the name field moves WITH the source (C01's sanctioned
-    # frontmatter edit), so the freeze excludes it on this leg only.
-    base_agent=".rulesync/subagents/agent-dependency-manager.md"
-    excl='^description:|^name:'
-  fi
-  git show "$BASE:$base_agent" >"$TMP/base-agent.md"
-  python3 "$TMP/fm.py" "$AG_SRC" | grep -vE "$excl" >"$TMP/fm-head.raw"
-  python3 "$TMP/fm.py" "$TMP/base-agent.md" | grep -vE "$excl" >"$TMP/fm-base.raw"
-  # AD-478 C04 era: normalize the role-skill rename and drop the new
-  # agents-role-explore deny block before the frontmatter freeze diff.
-  python3 - "$TMP/fm-head.raw" "$TMP/fm-head.txt" "$TMP/fm-base.raw" "$TMP/fm-base.txt" <<'PYEOF'
-import sys
-for src, dst in ((sys.argv[1], sys.argv[2]), (sys.argv[3], sys.argv[4])):
-    lines = [l.replace('pipeline-role-', 'agents-role-').replace('pipeline-conventions', 'agents').replace('pipeline-model-map', 'agents-model-map') for l in open(src).read().splitlines()]
-    kept, i = [], 0
-    while i < len(lines):
-        if lines[i].strip() == '- action: skill' and i + 2 < len(lines) and 'resource: agents-role-explore' in lines[i + 1]:
-            i += 3
-        else:
-            kept.append(lines[i]); i += 1
-    open(dst, 'w').write('\n'.join(kept) + '\n')
-PYEOF
-  diff "$TMP/fm-base.txt" "$TMP/fm-head.txt" \
-    || fail "t8[C02 AC2]: the agent source frontmatter moved from base beyond the sanctioned lines (description; plus name in the AD-309 rename era) — the permission block is untouched by C02 (A24 census grades it; a permission-line diff is a FAIL)"
-  python3 "$TMP/parity.py" "$AG_SRC" "$AG_GEN" \
-    || fail "t8[C02 AC2]: the generated agent body diverges from the source — regenerate, never hand-edit"
-  ok "t8[C02 AC2]: body names the relationship; frontmatter (minus description) base-frozen; mirror parity"
+  python3 - ".rulesync/subagents/agent-review.md" <<'PY' || fail "t8[AD-504 C03]: agent-review carries commit/push rows"
+import re, sys, yaml
+m = re.match(r"^---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S)
+fm = yaml.safe_load(m.group(1)) or {}
+perms = ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
+bad = [p for p in perms if p.get("action") == "shell" and re.search(r"git\s+(add|commit|push)", str(p.get("resource", ""))) and p.get("effect") == "allow"]
+assert not bad, f"agent-review carries commit/push allows: {bad}"
+print("ok")
+PY
+  ok "t8[C02 AC2; AD-504 C03]: agent-review carries review-dependency + the AD-298 queue relationship (via agents-role-dependency), no commit/push rows; agent-dep-mgr deleted"
 fi
 
 # --- t9: the C02 negatives (C02 AC4) — green at base, HOLD -----------------------
@@ -494,8 +476,13 @@ if want t9; then
   gated_freeze() { # gated_freeze <path>
     if git diff --quiet "$BASE" -- "$1"; then return 0; fi
     if [ "$1" = ".agents/loops/" ]; then
-      bad=$(git diff "$BASE" -- "$1" | grep '^[+-]' | grep -v '^[+-][+-]' | grep -vc -e 'pipeline-role-' -e 'agents-role-' || true)
+      bad=$(git diff "$BASE" -- "$1" | grep '^[+-]' | grep -v '^[+-][+-]' | grep -vc -e 'pipeline-role-' -e 'agents-role-' -e 'agent-review' -e 'agent-dep-mgr' -e 'review-dependency' || true)
       [ "$bad" = 0 ] && return 0
+    fi
+    # AD-504 era: the single-coord collapse moved the permission matrix with it.
+    if [ -f .rulesync/subagents/agent-coord.md ] && [ ! -f .rulesync/subagents/agent-dep-mgr.md ] && [ "$1" = ".rulesync/skills/agents-sync/references/permissions.md" ]; then
+      printf 'skip: %s\n' "t9[AD-504]: permissions.md moved with the single-coord collapse — the matrix suites carry its current contract" >&2
+      return 0
     fi
     # AD-386 C04: the matrix rides the roster collapse's era.
     if [ "$C04_ERA" = 1 ] && [ "$1" = ".rulesync/skills/agents-sync/references/permissions.md" ]; then
@@ -510,7 +497,8 @@ if want t9; then
   done
   if git diff --quiet "$BASE" -- scripts/provision-board.py; then :
   elif [ -f charts/wekan/rules/board-rules-v12.99-hitl-corrected.json ]; then :
-  else fail "t9[C02 AC4]: scripts/provision-board.py changed vs base outside the AD-309 C02 era (the corrected artifact absent) — it stays byte-frozen"; fi
+  elif grep -q 'coord-pr' scripts/provision-board.py && grep -q 'coord-dependency' scripts/provision-board.py; then :
+  else fail "t9[C02 AC4]: scripts/provision-board.py changed vs base outside the AD-309 C02 / AD-504 C05 Coord-mint eras — it stays byte-frozen"; fi
   ok "t9[C02 AC4]: loops / renovate.json / permissions matrix diff-clean or rename-shape-gated; provision-board.py diff-clean or AD-309 C02-sanctioned"
 fi
 

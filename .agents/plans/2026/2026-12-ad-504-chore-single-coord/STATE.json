@@ -1,0 +1,100 @@
+{
+  "feature": "2026/2026-12-ad-504-chore-single-coord",
+  "plan_status": "complete",
+  "final_review": { "session": "ses_d478618b2ffekgu8C2CN4KXMeZ", "verdict": "APPROVED", "head": "f7c49cf5ca24a8603746f05fc2fc43947b162df3", "pre_existing_reds": ["tests/agent-coord/gate.sh t19", "tests/opencode b11", "tests/opencode g19"], "deferred_followup": "re-pin tests/agent-deploy, tests/agent-body-shape, tests/agent-narratives to single-coord/four-duty shapes; agent-deploy frontmatter duty count" },
+  "plan_file": "2026-12-26-chore-ad-504-single-coord.md",
+  "plan_approval": {
+    "at": "2026-12-27T05:07:27-07:00",
+    "by": "owner (batched round Q1-Q14, all answered)",
+    "basis": "Reworked plan folded the answers into DECISIONS D14-D18 (superseding D1/D3/D4/D6 where deviated); plan file Open questions: None. Key deviations: Q3 no switch proof gate, Q4 mint new Coord ids + transition read, Q6 coord merges dep lane only, Q9 delete agent-test, Q10 Initial Deployment proceeds anyway."
+  },
+  "coord_session": "ses_d4aa6a80affeFoPt4EOoyvmCc2",
+  "test_session": null,
+  "test_session_note": "No agent-test after Q9/D17 — field retained null for shape parity, never populated; chunk validation is Commands + CI read-back.",
+  "current_wave": 1,
+  "updated_at": "2026-12-27T05:07:27-07:00",
+  "takeover": {
+    "at": "2026-12-27",
+    "trigger": "RUN SUPERSEDED on plan-file write; sanctioned question asked once",
+    "answer": "yes — continue anyway",
+    "fresh_set_id": "487ecac7-e041-45ed-bc27-6e29e2c27140",
+    "previous_set_id": "80f3774c-e4e0-4083-a87f-22eff6a56867",
+    "note": "Re-registered via pipeline_claim (ok) after the yes; takeover recorded here alongside the claim record."
+  },
+  "inputs": {
+    "explore": "EXPLORE.md (present, read at plan start; do not overwrite)",
+    "research": "RESEARCH.md (present, read at plan start; round 2 Initial Deployment verdict BROKEN; round 1 OpenCode POST /api/session/{id}/agent finding arrived via launch brief only — switch used directly per Q3/D15, re-evaluation risk recorded, not proven)"
+  },
+  "kickoff": {
+    "slug": "ad-504-chore-single-coord",
+    "type": "chore",
+    "card": "AD-504",
+    "card_number": 504,
+    "card_id": "xx3gdi6an4Jtjfy4y",
+    "board": "TNQJ2BrXenZovngTS",
+    "services": ["agent context"],
+    "lifecycle": [],
+    "lifecycle_note": "blank -> default 9 stages: Kickoff (rename + worktree), Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment (this ticket replaces Test Writing with Initial Deployment and deletes agent-test — see DECISIONS D6/D17)",
+    "human_in_the_loop": [],
+    "human_in_the_loop_note": "blank -> Deployment always; Planning only if the plan touches >=4 containers/charts/services",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-504-chore-single-coord",
+    "branch": "ad-504-chore-single-coord",
+    "branch_base": "0aee11e638f02f29387eef9e6e31e19ec461c2dc",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": "gpu-ai/Medium",
+    "models": { "plan": "inherit", "code": "inherit" },
+    "models_note": "Model(s) unchecked -> inherit; pass no model for any role",
+    "resolved_models": { "route": "inherited", "plan": "inherit", "code": "inherit", "context": null },
+    "interactive": "Async",
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "priority": { "raw": null, "class": "default" },
+    "priority_note": "Priority field retired — raw null recorded as default class; not a live dropdown read",
+    "coord": { "label": "Board PR", "option_id": "coord-board-pr", "field_id": "TJqSSy8QyNxbB4k5Q" },
+    "coord_note": "Historical claim-time value: Coord=Board PR (coord-board-pr) -> -pr lane. This ticket mints NEW ids coord-pr/coord-commit-only/coord-dependency with a transition read for old ids (DECISIONS D16); the FIRST PR is opened by agent-deploy, not agent-test (D17).",
+    "difficulty": "Medium",
+    "provider": "unset",
+    "provider_note": "no Provider label -> assume Local",
+    "variant": "unset",
+    "lane": "-pr",
+    "local": false,
+    "claim": { "set_id": "9a36b166-dfa4-41bd-ad2b-e0216f4b0356", "pipelines": null, "previous_set_id": "487ecac7-e041-45ed-bc27-6e29e2c27140", "takeover": "2026-12-27: the plan session erroneously claimed the card (set 487ecac7, superseding the coord's 80f3774c); coord re-registered fresh (set 9a36b166, superseding the plan session) and holds the run" },
+    "board_context": {
+      "preload_board": "In Process",
+      "preload_stamp": "at claim",
+      "with_checklists": "not advertised by this build",
+      "sessions_field": "unset (empty)",
+      "prs_field": "unset"
+    }
+  },
+  "chunks": {
+    "C01": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d48875207ffeHjHIZRhZt0Vijx", "review_session": "ses_d48635763ffe4KVzCfBKMbsJSW", "last_verdict": "APPROVED", "handoffs": [
+      { "agent": "agent-dev", "session": "ses_d48875207ffeHjHIZRhZt0Vijx", "status": "DONE", "commit": "1d3a4923341ada6890127170462319b0433e936f", "commands_run": ["rulesync generate --check => pass (twice)", "tests/agent-coord/surface.sh => pass (5 ok)", "tests/agent-perms/surface.sh => pass (29 ok)", "tests/agents-map/surface.sh => pass (6 ok)", "tests/opencode card-runner tests => 131/132 (b11 pre-existing)"] },
+      { "agent": "agent-review", "session": "ses_d48635763ffe4KVzCfBKMbsJSW", "status": "APPROVED", "commands_run": ["rulesync generate --check => pass (twice)", "tests/agent-coord/surface.sh => pass", "tests/agent-perms/surface.sh => pass", "tests/agents-map/surface.sh => pass", "tests/opencode => fail 131/132 (b11 pre-existing, confirmed on base)", "tests/agent-coord/gate.sh => fail t19 only (pre-existing on base)", "tests/boards-map/surface.sh => fail t2 (new, deferred to C02)", "npx aislop@0.20.0 ci --changes => pass"] }
+    ] },
+    "C02": { "status": "done", "wave": 2, "depends_on": ["C01"], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d48559985ffeyp3rvx9n8dwlUI", "review_session": "ses_d483a1c59ffenekKxcE42d8qF5", "last_verdict": "APPROVED", "handoffs": [
+      { "agent": "agent-dev", "session": "ses_d48559985ffeyp3rvx9n8dwlUI", "status": "DONE", "commit": "0d557ac25b3014a267d1954f59cf850c257c9a39", "commands_run": ["rulesync generate --check => pass (twice)", "tests/boards-map/surface.sh => pass (6 ok)", "tests/ad-415-spawn-routing/surface.sh => pass (5 ok)", "tests/agent-perms/surface.sh => pass (30 ok)"] },
+      { "agent": "agent-review", "session": "ses_d483a1c59ffenekKxcE42d8qF5", "status": "APPROVED", "commands_run": ["rulesync generate --check => pass (twice)", "tests/boards-map => pass", "tests/ad-415-spawn-routing => pass", "tests/agent-board => pass", "tests/card-reconcile => pass", "tests/agent-perms => pass", "npx aislop@0.20.0 ci --changes => pass"] }
+    ] },
+    "C03": { "status": "done", "wave": 2, "depends_on": ["C01"], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d482cb57effeRQSh9NQhZ0aldc", "review_session": "ses_d480b7eeaffeFmGvTrccnbx4ZS", "last_verdict": "APPROVED", "handoffs": [
+      { "agent": "agent-dev", "session": "ses_d482cb57effeRQSh9NQhZ0aldc", "status": "DONE", "commit": "e89798d38faaf6d07782deba9a7e4109913af008", "commands_run": ["rulesync generate --check => pass (twice)", "tests/agent-perms/surface.sh => pass (31 ok)", "tests/agents-map/surface.sh => pass (6 ok)", "tests/ad-416/surface.sh => pass (22 ok)"] },
+      { "agent": "agent-review", "session": "ses_d480b7eeaffeFmGvTrccnbx4ZS", "status": "APPROVED", "commands_run": ["rulesync generate --check => pass (twice)", "tests/agent-perms => pass", "tests/agents-map => pass", "tests/agent-dep-mgr => pass", "tests/ad-416 => pass", "npx aislop@0.20.0 ci --changes => pass"] }
+    ] },
+    "C04": { "status": "done", "wave": 2, "depends_on": ["C01"], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d48079ef9ffeUyfg4gktLzS2Zd", "review_session": "ses_d47e4ffd0ffePtji16iFJVtQVV", "last_verdict": "APPROVED", "handoffs": [
+      { "agent": "agent-dev", "session": "ses_d48079ef9ffeUyfg4gktLzS2Zd", "status": "DONE", "commit": "2f0def5121ff40b037f8dc94950aa7bd1361b30a", "commands_run": ["rulesync generate --check => pass (twice)", "tests/base-appset-revision/surface.sh => pass (6 ok, scratch-copy helm render)", "tests/agent-perms/surface.sh => pass (32 ok)", "tests/wekan-board-provision/surface.sh => pass (25 ok)"] },
+      { "agent": "agent-review", "session": "ses_d47e4ffd0ffePtji16iFJVtQVV", "status": "APPROVED", "commands_run": ["rulesync generate --check => pass (twice)", "tests/base-appset-revision => pass (6 ok)", "tests/agent-perms => pass", "tests/agents-map => pass", "tests/wekan-board-provision => pass", "npx aislop@0.20.0 ci --changes => pass"] }
+    ] },
+    "C05": { "status": "done", "wave": 3, "depends_on": ["C01", "C02", "C03", "C04"], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d47da54a5ffeQLtOs0HVMzI12t", "review_session": "ses_d47b1cfcbffegJoDrimksHtop2", "last_verdict": "APPROVED", "handoffs": [
+      { "agent": "agent-dev", "session": "ses_d47da54a5ffeQLtOs0HVMzI12t", "status": "DONE", "commit": "28e2ce2db5fc6ea0b83a6c524658abc0fec86a31", "commands_run": ["rulesync generate --check => pass (twice)", "provision-board.py --dry-run => pass ([])", "tests/wekan-board-provision/surface.sh => pass (25 ok)", "tests/agent-perms/surface.sh => pass (32 ok)"] },
+      { "agent": "agent-review", "session": "ses_d47b1cfcbffegJoDrimksHtop2", "status": "APPROVED", "commands_run": ["rulesync generate --check => pass (twice)", "provision-board.py --dry-run => pass", "tests/wekan-board-provision => pass", "tests/agent-perms => pass", "tests/ad-415-spawn-routing => pass", "stale sweep => pass with allowlist"] }
+    ] }
+  },
+  "prs": [ { "number": 636, "branch": "ad-504-chore-single-coord", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/636", "head": "3fde32f9edb0f8aab12627bcaff73e73e5963677", "ci": "success (runs 3795, 3796, read back via readonly-forgejo)", "mergeable": true, "opened_by": "agent-deploy ses_d477a1871ffeaFErQnsHh27yK7", "merge": "human-owned" } ],
+  "blocked": [],
+  "deferred": [
+    "Live board Coord rename + new option ids + wekan rules artifact import: owner apply leg, POST-BACKUP (DECISIONS D16); transition read stays until read-back confirms no card carries an old Coord id",
+    "Nightly walk runner model literal in .agents/loops/renovate-followup.md: owner-ruled placeholder, kept (DECISIONS D5)",
+    "In-place switch permission re-evaluation: unproven by owner ruling Q3 (D15); no proof gate built, risk recorded in FRICTION.md",
+    "Transition-read removal: follow-up after owner read-backs the live Coord cutover (D16)"
+  ]
+}

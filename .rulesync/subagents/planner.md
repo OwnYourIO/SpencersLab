@@ -54,9 +54,6 @@ opencode:
     - action: skill
       resource: agents-role-review
       effect: deny
-    - action: skill
-      resource: agents-role-test
-      effect: deny
     - action: question
       resource: '*'
       effect: allow

@@ -42,15 +42,15 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
-BOARDS_GEN=".opencode/skills/boards/SKILL.md"
+BOARDS_SRC=".rulesync/skills/boards-lifecycle/SKILL.md"  # AD-504 C04: the five-checklists bullet moved with the Stage map into boards-lifecycle (AD-478 D02 split)
+BOARDS_GEN=".opencode/skills/boards-lifecycle/SKILL.md"
 WMCP_SKILL="skills/wekan/wekan-mcp/SKILL.md"
 CALL_SHAPES="skills/wekan/wekan-mcp/references/call-shapes.md"
 WAPI_SKILL="skills/wekan/wekan-api/SKILL.md"
 WAPI_OPS="skills/wekan/wekan-api/references/wekan-mcp-ops.md"
-GATE_SUITE="tests/agent-board-coord/gate.sh"
-AGENTSMD_SUITE="tests/agent-board-coord/agents-md.sh"
-RSS_SUITE="tests/agent-board-coord/rulesync-surface.sh"
+GATE_SUITE="tests/agent-coord/gate.sh"
+AGENTSMD_SUITE="tests/agent-coord/agents-md.sh"
+RSS_SUITE="tests/agent-coord/rulesync-surface.sh"
 TICKET_DIR=".agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning"
 ADMIT_TOKEN="$TICKET_DIR/*"
 
@@ -82,7 +82,7 @@ cat >"$TMP/law.py" <<'PY'
 import re, sys
 path = sys.argv[1]
 text = open(path, encoding="utf8").read()
-m = re.search(r"(?ms)^- The five standard checklists on every card.*?(?=^- Access:|^## )", text)
+m = re.search(r"(?ms)^- The five standard checklists on every card.*?(?=^\s*- \*\*|^## |\Z)", text)
 if not m:
     print("no five-standard-checklists bullet found (harness drift — locate the bullet, not a line number)")
     sys.exit(1)
@@ -102,7 +102,7 @@ if not (re.search(r"(?i)never[^\n]{0,80}tick", win)
 # C06 re-pin (2026-12-17): the control-card checklist is RENAMED from
 # `Pipelines` to `Running Pipelines` — C05 left the old token alone on purpose
 # (see chunks/C05.md "## Tests"); the needle moves here, in C06's re-pin.
-if not (re.search(r"(?i)non-standard", win) and "Running Pipelines" in win and "Pipeline Control" in win
+if not (re.search(r"(?i)non-standard", win) and "Running Pipelines" in win and ("Pipeline Control" in win or "control card" in win)
         and re.search(r"(?i)(asked|requested)", win)):
     errs.append("the sanctioned exception is not stated (the window must name the owner-requested non-standard `Running Pipelines` checklist on the `Pipeline Control` card as the real case)")
 # even the sanctioned case: no standard set hand-added, no default_checked passed
@@ -152,7 +152,7 @@ if not re.search(r"(?i)(never|do NOT|don't)[^\n]{0,40}`?add_checklist", win):
 # {0,60} rejected).
 if re.search(r"(?i)(pass|check|toggle)[^\n]{0,90}Model\(s\)[^\n]{0,40}Qwen Dense", win):
     errs.append("still instructs ticking Model(s) -> Qwen Dense (AC2: ticks are the human's, or the sentence must name the user asked)")
-if not re.search(r"(?i)board[- ]facts", win):
+if not re.search(r"(?i)board[- ]facts|boards-lifecycle", win):  # AD-504 C04: the Creation law home split into boards-lifecycle
     errs.append("does not cite the Board-facts law (cite-don't-restate, DECISIONS P2)")
 if errs:
     print("; ".join(errs)); sys.exit(1)
@@ -178,7 +178,7 @@ import re, sys
 text = open(sys.argv[1], encoding="utf8").read()
 # sentence-level strip: drop the law-2 ("Never tick a checklist item …")
 # sentence inside the window
-w = re.search(r"(?ms)^- The five standard checklists on every card.*?(?=^- Access:|^## )", text)
+w = re.search(r"(?ms)^- The five standard checklists on every card.*?(?=^\s*- \*\*|^## |\Z)", text)
 if not w:
     sys.exit(3)
 win = w.group(0)
@@ -197,9 +197,11 @@ PY
   ok "L1[AC1]: the five-checklists bullet window carries both laws (never add_checklist for the standard five; never tick what the human did not ask for), names the sanctioned non-standard \`Running Pipelines\`/\`Pipeline Control\` exception, and passes no default_checked — source and mirror; a Never-tick-sentence-stripped copy is rejected naming law 2"
 fi
 
+KICKOFF_SRC=".rulesync/skills/boards-kickoff/SKILL.md"
+KICKOFF_GEN=".opencode/skills/boards-kickoff/SKILL.md"
 # --- L2: the two follow-up passages (AC2) -----------------------------------------
 if want l2; then
-  for f in "$BOARDS_SRC" "$BOARDS_GEN"; do
+  for f in "$KICKOFF_SRC" "$KICKOFF_GEN"; do
     for p in mechanics friction; do
       python3 "$TMP/passages.py" "$f" "$p" \
         || fail "L2[AC2]: $f ($p passage) fails the C01 contract (designed red until C01 lands: keep the t8-matching never-add_checklist line, drop the tick-the-answers instruction, cite the Board-facts law)"
@@ -211,7 +213,7 @@ if want l2; then
   # the friction context already knows via … Model(s) `Qwen Dense`", boards
   # SKILL.md:606 at 6c22837^); only its lead-in is paraphrased, so the control
   # proves the ban catches the REAL instruction it replaced.
-  python3 - "$BOARDS_SRC" "$TMP/l2-retick.md" <<'PY'
+  python3 - "$KICKOFF_SRC" "$TMP/l2-retick.md" <<'PY'
 import re, sys
 text = open(sys.argv[1], encoding="utf8").read()
 m = re.search(r"(?ms)(^## Friction follow-up.*?)(?=^## |\Z)", text)

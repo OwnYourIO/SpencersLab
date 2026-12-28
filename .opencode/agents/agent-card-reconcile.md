@@ -46,9 +46,6 @@ permissions:
     resource: agents-role-review
     effect: deny
   - action: skill
-    resource: agents-role-test
-    effect: deny
-  - action: skill
     resource: agents-role-dependency
     effect: deny
   - action: skill
@@ -87,6 +84,9 @@ permissions:
   - action: shell
     resource: opencode api post /api/session/*
     effect: allow
+  - action: shell
+    resource: opencode api post /api/session*/agent*
+    effect: deny
   - action: shell
     resource: opencode api delete /api/session*/form*
     effect: allow
@@ -134,6 +134,10 @@ All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loade
 /boards-pickup
 /agents-model-map
 /opencode
+
+## Spawn roster
+
+The sessions you create are TOP-LEVEL `agent-coord` sessions only — one agent for every pickable card, with the card's `Coord` dropdown selecting its mode (`PR` / `Commit-only` / `Dependency`) in the launch brief. The spawn contract's mechanics (pre-spawn re-check, `location` shape, brief, Coord transition read) are single-authored in the boards skill's Reconcile section — load it, never re-derive from this paragraph. You hold only the `pipeline_status` and `pipeline_reconcile_state` rows and never claim: the coord you spawn registers its own run.
 
 ## Compaction & fresh-start
 

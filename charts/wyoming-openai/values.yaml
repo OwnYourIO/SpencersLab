@@ -6,6 +6,9 @@ domain: OVERRIDE_VIA_APPSET
 app-template:
   global:
     nameOverride: &chartName wyoming-openai
+    # Pin the rendered Service name so HA and satellite entries use one
+    # stable host, independent of release naming.
+    fullnameOverride: wyoming-openai
     # The proxy never calls the K8s API; 5.0.1 would otherwise add an
     # unprivileged default ServiceAccount object to every render.
     createDefaultServiceAccount: false

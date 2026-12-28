@@ -1,9 +1,9 @@
 ---
 targets:
   - '*'
-description: Plan and run a WeKan AI-Dev board card through the agent-board-coord pipeline
+description: Plan and run a WeKan AI-Dev board card through the agent-coord pipeline
 opencode:
-  agent: agent-board-coord
+  agent: agent-coord
 ---
 Request (card ID, optional): $ARGUMENTS
 

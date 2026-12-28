@@ -71,10 +71,10 @@ KS_SRC=".rulesync/skills/agents-kickoff/SKILL.md"
 KS_GEN=".opencode/skills/agents-kickoff/SKILL.md"
 RC_SRC=".rulesync/skills/agents-role-coord/SKILL.md"
 RC_GEN=".opencode/skills/agents-role-coord/SKILL.md"
-DC_SRC=".rulesync/subagents/agent-dep-coord.md"
-DC_GEN=".opencode/agents/agent-dep-coord.md"
-DM_SRC=".rulesync/subagents/agent-dep-mgr.md"
-DM_GEN=".opencode/agents/agent-dep-mgr.md"
+AR_SRC=".rulesync/subagents/agent-review.md"
+AR_GEN=".opencode/agents/agent-review.md"
+RR_SRC=".rulesync/skills/agents-role-review/SKILL.md"
+RR_GEN=".opencode/skills/agents-role-review/SKILL.md"
 DQ_SRC=".rulesync/skills/agents-role-dependency/SKILL.md"
 DQ_GEN=".opencode/skills/agents-role-dependency/SKILL.md"
 OV_SRC=".rulesync/rules/overview.md"
@@ -88,7 +88,7 @@ BD_GEN=".opencode/skills/boards-pickup/SKILL.md"
 
 # The four surfaces the narrow amendment lands on (C02 Tasks T3: three
 # contradicted surfaces + the permissions reference row).
-AMENDED=("$DM_SRC" "$DQ_SRC" "$OV_SRC" "$PM_REF")
+AMENDED=("$DQ_SRC" "$DQ_GEN" "$RC_SRC" "$RC_GEN")
 
 # The merge endpoint literal is the authored duty's single home marker: the
 # duty is authored once in agents-role-dependency and cited elsewhere, so a
@@ -201,24 +201,17 @@ if want t1; then
   ok "t1[C01 AC3]: CHECKED_OUT pinned in the kickoff bullet (src+mirror)"
 fi
 
-# --- t2: the containment sentences name the checkout arm (C01 AC4) — designed red ---
-# The scoped `bash scripts/kickoff-mint-branch.sh` grant is contained by prose
-# in two places (the dep-coord grant-containment comment, the role-coord
-# containment sentence); both must name the checkout arm as in-contract —
-# attach the run's worktree to the run's OWN PR head, never another run's
-# surfaces. No permission row moves (t12 grades that).
+# --- t2: the containment sentence names the checkout arm (C01 AC4) ----------
+# The scoped `bash scripts/kickoff-mint-branch.sh` grant containment sentence
+# in agents-role-coord must name the checkout arm as in-contract. The
+# dep-coord source that also carried it was deleted in AD-504 C01.
 if want t2; then
   for f in "$RC_SRC" "$RC_GEN"; do
     check_pair "$f" "t2[C01 AC4]" "FULL" 600 \
       'kickoff-mint-branch' 'checkout' \
-      || fail "t2[C01 AC4]: $f — the mint-grant containment sentence names no checkout arm — designed red until dev"
+      || fail "t2[C01 AC4]: $f — the mint-grant containment sentence names no checkout arm"
   done
-  for f in "$DC_SRC" "$DC_GEN"; do
-    check_pair "$f" "t2[C01 AC4]" "FULL" 1500 \
-      'kickoff' 'checkout' \
-      || fail "t2[C01 AC4]: $f — the grant-containment comment names no checkout arm — designed red until dev"
-  done
-  ok "t2[C01 AC4]: both containment surfaces name the checkout arm (src+mirror)"
+  ok "t2[C01 AC4]: the mint-grant containment sentence names the checkout arm (src+mirror)"
 fi
 
 # --- t3: the mint mechanics are not restated outside the kickoff bullet (C01 AC3) ---
@@ -235,49 +228,42 @@ if want t3; then
   ok "t3[C01 AC3]: CHECKED_OUT single-authored in the kickoff bullet"
 fi
 
-# --- t4: the narrow dated amendment cite on all four amended surfaces (C02 AC1) — designed red ---
-# Q1 ruled (a): the C12 override rides a DATED amendment sentence set, not a
-# rewrite. The citation string is the pattern's marker (AD-347/AD-379 shape);
-# every contradicted surface + the permissions reference row carries it.
+# --- t4: the narrow dated amendment cite + the D14 re-home (C02 AC1) --------
+# The dated AD-416 amendment survives in agents-role-dependency (the gate
+# home); AD-504 D14 re-homes the merge authority to the single coord, cited
+# in agents-role-coord's Dependency mode section.
 if want t4; then
-  for f in "${AMENDED[@]}"; do
-    [ -f "$f" ] || fail "harness: $f missing"
+  for f in "$DQ_SRC" "$DQ_GEN"; do
     grep -qF 'AD-416 amends AD-296 C12' "$f" \
-      || fail "t4[C02 AC1]: $f carries no 'AD-416 amends AD-296 C12' cite — designed red until dev"
+      || fail "t4[C02 AC1]: $f carries no 'AD-416 amends AD-296 C12' cite"
   done
-  ok "t4[C02 AC1]: the dated amendment cite is on all four amended surfaces"
+  for f in "$RC_SRC" "$RC_GEN"; do
+    grep -qF 'D14' "$f" || fail "t4[AD-504 C03]: $f carries no D14 merge-authority cite"
+    grep -qF 'review-dependency' "$f" || fail "t4[AD-504 C03]: $f names no review-dependency duty"
+  done
+  ok "t4[C02 AC1]: the dated amendment cite survives in the gate home; D14 re-home cited by the coord"
 fi
 
-# --- t5: the never-close/never-rebase teeth survive the amendment (C02 AC1) — HOLD ---
-# The amendment narrows the merge prohibition ONLY; close and rebase stay
-# forbidden verbatim on every amended surface (C02 AC1). Green at base — the
-# prohibition text exists pre-amendment; it reddens only if an edit takes it
-# with the merge clause. Lines wrap across files, so the grep reads the file
-# unwrapped.
+# --- t5: the never-close/never-rebase teeth survive (C02 AC1) --------------
 if want t5; then
-  for f in "${AMENDED[@]}"; do
+  for f in "$DQ_SRC" "$DQ_GEN" "$RR_SRC" "$RR_GEN"; do
     tr '\n' ' ' <"$f" | grep -Eiq 'never close|close or rebase|closes or rebases|close/rebase|never[^.]{0,60}rebase' \
-      || fail "t5[C02 AC1]: $f lost the never-close/never-rebase prohibition — the amendment narrows the MERGE clause only"
+      || fail "t5[C02 AC1]: $f lost the never-close/never-rebase prohibition"
   done
-  ok "t5[C02 AC1]: the never-close/never-rebase prohibition survives on all amended surfaces"
+  ok "t5[C02 AC1]: the never-close/never-rebase prohibition survives in the dependency and review homes"
 fi
 
-# --- t6: the green-gate precondition, authored and cited (C02 AC1) — designed red ---
-# Q2 ruled: the merge is gated on a GREEN CI read BEFORE merging, through the
-# role's OWN existing PR-CI verification duty (three-read shape over
-# readonly-forgejo). The authored duty (agents-role-dependency) must carry
-# gate + authorship in one passage; the cited surfaces (dep-mgr, overview)
-# must name the gate without restating the duty.
+# --- t6: the green-gate precondition, authored and cited (C02 AC1) ---------
 if want t6; then
   for f in "$DQ_SRC" "$DQ_GEN"; do
     check_pair "$f" "t6[C02 AC1]" "FULL" 900 \
       'green' ' CI|PR-CI' 'merge' 'readonly-forgejo|three-read|PR-CI' \
-      || fail "t6[C02 AC1]: $f — the authored duty names no GREEN-CI merge precondition through the role's own PR-CI duty — designed red until dev"
+      || fail "t6[C02 AC1]: $f — the authored duty names no GREEN-CI merge precondition through the role's own PR-CI duty"
   done
-  for f in "$DM_SRC" "$DM_GEN" "$OV_SRC"; do
-    check_pair "$f" "t6[C02 AC1]" "FULL" 600 \
+  for f in "$RR_SRC" "$RR_GEN" "$RC_SRC" "$RC_GEN"; do
+    check_pair "$f" "t6[C02 AC1]" "FULL" 900 \
       'green' 'merge' \
-      || fail "t6[C02 AC1]: $f — the cite surface names no green-before-merge gate — designed red until dev"
+      || fail "t6[C02 AC1]: $f — the cite surface names no green-before-merge gate"
   done
   ok "t6[C02 AC1]: green-gate precondition pinned in the authored duty + its cites"
 fi
@@ -300,47 +286,40 @@ if want t7; then
   ok "t7[C02 AC2]: deploy never-approve/merge boundary + post-merge watch shape pinned"
 fi
 
-# --- t8: the cleanup gate sentence (C02 AC3) — designed red ------------------------
-# The cleanup is CONDITIONAL: it runs only when the chain came back clean
-# (the owner direction — "only if all that's clean"). The gate sentence must
-# read as one passage in dep-coord's source and its twin.
+# --- t8: the cleanup gate sentence (C02 AC3) -------------------------------
+# The cleanup is CONDITIONAL: it runs only when the chain came back clean.
+# The gate sentence must read as one passage in the coord's Dependency mode
+# section and in agents-role-dependency's cleanup section (AD-504 C03
+# re-home from the deleted agent-dep-coord source).
 if want t8; then
-  for f in "$DC_SRC" "$DC_GEN"; do
+  for f in "$RC_SRC" "$RC_GEN" "$DQ_SRC" "$DQ_GEN"; do
     check_pair "$f" "t8[C02 AC3]" "FULL" 1500 \
-      'cleanup' 'only if|only when|gated' 'clean' \
-      || fail "t8[C02 AC3]: $f — no conditional-cleanup gate sentence — designed red until dev"
+      'cleanup' 'only if|only when|gated|Only on' 'clean' \
+      || fail "t8[C02 AC3]: $f — no conditional-cleanup gate sentence"
   done
-  ok "t8[C02 AC3]: the cleanup gate sentence pinned (src+twin)"
+  ok "t8[C02 AC3]: the cleanup gate sentence pinned (coord + dependency homes, src+mirror)"
 fi
 
-# --- t9: the cleanup section states gate, order, removals and the stop (C02 AC3) ---
-# One passage carrying the whole cleanup contract: the gate (verification
-# clean), the order (LAST step), the three removals (session archive, own
-# worktree, LOCAL branch only) and the no-cleanup-on-any-unclean-leg stop.
-# The remote branch and the PR are never in the removal set (C02 Tasks T3).
+# --- t9: the cleanup section states gate, order, removals and the stop -----
 if want t9; then
-  for f in "$DC_SRC" "$DC_GEN"; do
+  for f in "$DQ_SRC" "$DQ_GEN"; do
     check_pair "$f" "t9[C02 AC3]" "FULL" 3000 \
       'archive' 'worktree' 'local branch' 'last step' 'stop and report|no cleanup' \
-      || fail "t9[C02 AC3]: $f — no single passage carries gate + last-step order + three removals + stop — designed red until dev"
+      || fail "t9[C02 AC3]: $f — no single passage carries gate + last-step order + three removals + stop"
   done
-  ok "t9[C02 AC3]: the cleanup section's full contract pinned (src+twin)"
+  ok "t9[C02 AC3]: the cleanup section's full contract pinned in agents-role-dependency (src+mirror)"
 fi
 
-# --- t10: the VESTIGIAL narrowing is scoped to dep-coord (C02 AC3/D4) — designed red ---
-# The "never call them" contradiction retires FOR dep-coord on both surfaces
-# (the agent comment + the role-coord sentence), and the narrowing NAMES
-# dep-coord so the shared sentence keeps the board/variant coords' Q4 posture
-# — "step 10 moves nothing" stays byte-present for them.
+# --- t10: the VESTIGIAL narrowing is scoped to Dependency mode (C02 AC3/D4) -
 if want t10; then
   for f in "$RC_SRC" "$RC_GEN"; do
     check_pair "$f" "t10[C02 AC3]" "FULL" 1000 \
-      'vestigial' 'dep-coord' \
-      || fail "t10[C02 AC3]: $f — the VESTIGIAL narrowing names no dep-coord — designed red until dev"
+      'vestigial' 'Dependency' \
+      || fail "t10[C02 AC3]: $f — the VESTIGIAL narrowing names no Dependency mode"
     grep -qF 'step 10 moves nothing' "$f" \
-      || fail "t10[C02 AC3]: $f lost 'step 10 moves nothing' — the board/variant coords' Q4 posture must stay untouched (D4)"
+      || fail "t10[C02 AC3]: $f lost 'step 10 moves nothing' — the Q4 posture must stay untouched (D4)"
   done
-  ok "t10[C02 AC3]: VESTIGIAL narrowing scoped to dep-coord, Q4 posture intact"
+  ok "t10[C02 AC3]: VESTIGIAL narrowing scoped to Dependency mode, Q4 posture intact"
 fi
 
 # --- t11: the merge duty is authored once (C02 AC1) — designed red -----------------
@@ -375,131 +354,120 @@ for sent in re.split(r"(?<=\.)\s+", text):
 sys.exit(1)
 PY
   done
-  for f in "$DM_SRC" "$DM_GEN" "$OV_SRC"; do
+  for f in "$RR_SRC" "$RR_GEN" "$RC_SRC" "$RC_GEN"; do
     tr '\n' ' ' <"$f" | grep -Eiq '\blow\b[^.]{0,120}\bsafe\b|\bsafe\b[^.]{0,120}\blow\b' \
-      || fail "t15[C02 AC1]: $f — the cite surface names no LOW/SAFE verdict pair at the merge gate — designed red until dev"
+      || fail "t15[C02 AC1]: $f — the cite surface names no LOW/SAFE verdict pair at the merge gate"
   done
   ok "t15[C02 AC1]: LOW==SAFE verdict equivalence pinned in the authored duty + its cites"
 fi
 
-# --- t16: the Finished-move exception, cited and scoped (C02 AC3) — designed red ---
+# --- t16: the Finished-move exception, cited and scoped (C02 AC3) ---------
 # Owner-directed exception to the boards Finished-is-human-owned law: on the
-# safe path dep-coord moves ITS OWN dep card to Finished before terminating —
-# the wording carries the owner-directive cite (2026-12-20), the own-card
-# scoping and the human-owned default it excepts, in ONE passage of dep-coord's
-# source and its twin. The exception never generalizes (D: every other card's
-# Finished stays human-owned).
+# safe path the coord moves ITS OWN dep card to Finished before terminating.
+# The wording carries the owner-directive cite (2026-12-20), the own-card
+# scoping and the human-owned default, in agents-role-dependency (AD-504 C03
+# re-home from the deleted agent-dep-coord source).
 if want t16; then
-  for f in "$DC_SRC" "$DC_GEN"; do
+  for f in "$DQ_SRC" "$DQ_GEN"; do
     check_pair "$f" "t16[C02 AC3]" "FULL" 2000 \
       'Finished' '2026-12-20' 'own card|own dep card|its own card' 'human-owned' \
-      || fail "t16[C02 AC3]: $f — no single passage carries the Finished move + owner-directive cite + own-card scoping — designed red until dev"
+      || fail "t16[C02 AC3]: $f — no single passage carries the Finished move + owner-directive cite + own-card scoping"
   done
-  ok "t16[C02 AC3]: the Finished-move exception pinned (src+twin): cite, own-card scoping, human-owned default"
+  ok "t16[C02 AC3]: the Finished-move exception pinned in agents-role-dependency (src+twin)"
 fi
 
-# --- t17: the NO-preload carve-out, clause-scoped (C02 AC4) — designed red -----------
-# Owner directive 2026-12-20: dep-coord makes no claim-time preload_board call —
-# it reads its own card (get_card_details) and works from it. The obligation is
-# shared family prose, so the removal lands as a carve-out CLAUSE in the boards
-# consumer paragraph (naming the dep-lane exception with the owner cite) plus
-# the operative sentence in dep-coord — never a rewrite of the family default
-# (the consumer law's "exactly ONCE" wording must survive on both boards
-# surfaces).
+# --- t17: the NO-preload carve-out, clause-scoped (C02 AC4) ---------------
 if want t17; then
   for f in "$BD_SRC" "$BD_GEN"; do
     check_pair "$f" "t17[C02 AC4]" "FULL" 9000 \
       'Preload consumer at claim' 'dep-coord|dep lane|dependency lane' '2026-12-20' \
-      || fail "t17[C02 AC4]: $f — the consumer paragraph carries no dep-lane carve-out clause with the owner cite — designed red until dev"
+      || fail "t17[C02 AC4]: $f — the consumer paragraph carries no dep-lane carve-out clause with the owner cite"
     grep -qF 'exactly ONCE' "$f" \
       || fail "t17[C02 AC4]: $f lost the consumer law's 'exactly ONCE' wording — the carve-out is a clause, never a rewrite of the family default"
   done
-  for f in "$DC_SRC" "$DC_GEN"; do
+  for f in "$RC_SRC" "$RC_GEN"; do
     check_pair "$f" "t17[C02 AC4]" "FULL" 900 \
-      'claim-time' 'preload' 'get_card_details' \
-      || fail "t17[C02 AC4]: $f — no operative no-claim-time-preload sentence (reads its own card) — designed red until dev"
+      'Dependency' 'preload' 'claim-time' \
+      || fail "t17[C02 AC4]: $f — no Dependency-mode no-claim-time-preload sentence"
   done
-  ok "t17[C02 AC4]: NO-preload carve-out pinned — boards clause (src+twin) + dep-coord operative sentence (src+twin), family default intact"
+  ok "t17[C02 AC4]: NO-preload carve-out pinned — boards clause (src+twin) + Dependency-mode sentence, family default intact"
 fi
 
-# --- t18: dep-mgr duty refinements (C03 AC1) — designed red -------------------------
-# Directive 1 (2026-12-21): the AD-297 ready-flip's verdict gate widens from
-# SAFE to LOW-or-SAFE (the AD-379 verdict equivalence extended to the flip's
-# own trigger; the DRAFT/shortlist scoping is NOT touched), and the changelog
-# ladder carries the owner's "attempt to find the correct changelog" emphasis
-# (a refinement of the missing-changelog rungs, not a new duty).
+# --- t18: ready-flip duty refinements (C03 AC1) ----------------------------
+# The AD-297 ready-flip's verdict gate reads LOW-or-SAFE (role-dependency +
+# agents-role-review), and the changelog ladder carries the attempt-to-find
+# emphasis.
 if want t18; then
   for f in "$DQ_SRC" "$DQ_GEN"; do
     check_pair "$f" "t18[C03 AC1]" "FULL" 700 \
       'WIP' 'LOW' 'SAFE' \
-      || fail "t18[C03 AC1]: $f — the ready-flip trigger names no LOW-or-SAFE gate — designed red until dev"
+      || fail "t18[C03 AC1]: $f — the ready-flip trigger names no LOW-or-SAFE gate"
     check_pair "$f" "t18[C03 AC1]" "FULL" 900 \
       'changelog' 'attempt to find' \
-      || fail "t18[C03 AC1]: $f — the changelog ladder carries no attempt-to-find emphasis — designed red until dev"
+      || fail "t18[C03 AC1]: $f — the changelog ladder carries no attempt-to-find emphasis"
   done
-  for f in "$DM_SRC" "$DM_GEN"; do
+  for f in "$RR_SRC" "$RR_GEN"; do
     check_pair "$f" "t18[C03 AC1]" "FULL" 900 \
       'WIP' 'LOW' 'SAFE' \
-      || fail "t18[C03 AC1]: $f — the ready-flip wording names no LOW-or-SAFE gate — designed red until dev"
+      || fail "t18[C03 AC1]: $f — the ready-flip wording names no LOW-or-SAFE gate"
+  done
+  for f in "$AR_SRC" "$AR_GEN"; do
+    grep -q 'WIP' "$f" || fail "t18[C03 AC1]: $f — the agent body names no WIP ready-flip"
+    grep -q 'review-dependency' "$f" || fail "t18[C03 AC1]: $f — the agent body names no review-dependency duty"
   done
   ok "t18[C03 AC1]: ready-flip LOW-or-SAFE trigger + changelog attempt emphasis pinned"
 fi
 
-# --- t19: the merge-clause move, dated cite (C03 AC1) — designed red -----------------
-# Reconciliation ruling: the MERGE clause moves out of dep-mgr's duty — the
-# role skill's duty section goes approve-side and every amended surface cites
-# 2026-12-21 and names dep-coord as the merge authority (the green pre-merge
-# gate survives the move, stated on both sides — dep-coord's side rides t20).
+# --- t19: the merge-clause move, dated cite (C03 AC1) -----------------------
+# The MERGE clause moves out of the worker's duty — the role skill's duty
+# section goes approve-side and the coord's Dependency mode section names the
+# coord as the merge authority after agent-deploy verification (AD-416 C03,
+# re-homed by AD-504 D14).
 if want t19; then
-  for f in "$DQ_SRC" "$DQ_GEN"; do
+  for f in "$DQ_SRC" "$DQ_GEN" "$RC_SRC" "$RC_GEN"; do
     check_pair "$f" "t19[C03 AC1]" "FULL" 900 \
-      '2026-12-21' 'dep-coord' 'merge' 'deploy' \
-      || fail "t19[C03 AC1]: $f — the duty section carries no approve-side move citing 2026-12-21 + dep-coord + deploy — designed red until dev"
+      '2026-12-21' 'coord' 'merge' 'deploy' \
+      || fail "t19[C03 AC1]: $f — no approve-side move citing 2026-12-21 + coord + deploy"
   done
-  for f in "$DM_SRC" "$DM_GEN" "$OV_SRC"; do
-    check_pair "$f" "t19[C03 AC1]" "FULL" 700 \
-      '2026-12-21' 'dep-coord' 'merge' \
-      || fail "t19[C03 AC1]: $f — the amended sentence cites no 2026-12-21 merge-authority move to dep-coord — designed red until dev"
-  done
-  ok "t19[C03 AC1]: merge-clause move pinned on all amendment surfaces (dated cite + dep-coord authority)"
+  ok "t19[C03 AC1]: merge-clause move pinned — approve-side duty + coord merge authority (dated cite)"
 fi
 
-# --- t20: dep-coord's merge duty (C03 AC2) — designed red -----------------------------
-# Directive 3: dep-coord merges after agent-deploy's PR-status verification
-# reads good — riding dep-coord's EXISTING global-forgejo* write row (dep-coord
-# carries NO curl row; a missing merge tool on the MCP surface is a finding,
-# never a new grant), one attempt, and the green pre-merge gate restated on
-# this side. The window must cover merge + the forge row + the verifier + the
-# green gate in one passage — the frontmatter's global-forgejo row alone does
-# not satisfy it (the row sits far from the duty prose).
+# --- t20: the coord's merge duty (C03 AC2) ---------------------------------
+# The coord merges after agent-deploy's PR-status verification reads good —
+# riding its EXISTING global-forgejo* write row, one attempt, and the green
+# pre-merge gate as the verification's own gate. The window must cover merge
+# + the forge row + the verifier + the green gate in one passage.
 if want t20; then
-  for f in "$DC_SRC" "$DC_GEN"; do
+  for f in "$RC_SRC" "$RC_GEN" "$DQ_SRC" "$DQ_GEN"; do
     check_pair "$f" "t20[C03 AC2]" "FULL" 2000 \
-      'merge' 'global-forgejo' 'agent-deploy' 'green' \
-      || fail "t20[C03 AC2]: $f — no merge-duty passage naming the global-forgejo row + agent-deploy verification + green gate — designed red until dev"
+      'merge' 'global-forgejo' 'agent-deploy' 'green|GREEN' \
+      || fail "t20[C03 AC2]: $f — no merge-duty passage naming the global-forgejo row + agent-deploy verification + green gate"
   done
-  ok "t20[C03 AC2]: dep-coord merge duty pinned (src+twin): forge row + deploy verification + green gate"
+  ok "t20[C03 AC2]: coord merge duty pinned (coord + dependency homes, src+mirror): forge row + deploy verification + green gate"
 fi
 
-# --- t21: the routing loop — rows, bullets, amended sentence (C03 AC2) — designed red --
-# Directive 2 + FINDING (Q3 = (a)): three subagent allow rows land in the
-# frontmatter with matching roster bullets, and the "Two rows, nothing else"
-# sentence is AMENDED with the owner-directive cite — never deleted (the
-# preserve-and-append discipline; "the dep lane runs no plan loop" retires
-# with the same cite).
+# --- t21: the routing loop — coord roster (C03 AC2) ------------------------
+# The single coord launches agent-plan/agent-dev/agent-review (the change
+# loop) and agent-deploy (verification) in Dependency mode, and the roster
+# carries no agent-dep-mgr row.
 if want t21; then
-  for f in "$DC_SRC" "$DC_GEN"; do
-    for sub in agent-plan agent-dev agent-review; do
-      grep -qE "resource: $sub" "$f" \
-        || fail "t21[C03 AC2]: $f — no subagent allow row for $sub — designed red until dev (P2 pins the same five-row set)"
-      grep -qE "^- \`$sub\`" "$f" \
-        || fail "t21[C03 AC2]: $f — no roster bullet for $sub — designed red until dev"
-    done
-    check_pair "$f" "t21[C03 AC2]" "FULL" 800 \
-      'Two rows, nothing else' '2026-12-21' \
-      || fail "t21[C03 AC2]: $f — the 'Two rows, nothing else' sentence is not amended with the 2026-12-21 owner cite — designed red until dev"
+  for f in "$RC_SRC" "$RC_GEN"; do
+    python3 - "$f" <<'PY' || fail "t21[C03 AC2]: $f — Dependency mode does not launch the plan/dev/review loop + agent-deploy"
+import sys
+text = open(sys.argv[1]).read()
+sec = text[text.find("## Dependency mode"):]
+for needle in ("plan → dev → review", "agent-deploy", "review-dependency"):
+    if needle not in sec:
+        print(f"Dependency mode section lacks {needle!r}"); sys.exit(1)
+PY
   done
-  ok "t21[C03 AC2]: routing-loop rows + bullets + amended sentence pinned (src+twin)"
+  python3 - "$AR_SRC" <<'PY' || fail "t21[C03 AC2]: agent-review body does not carry the review-dependency duty"
+import sys
+text = open(sys.argv[1]).read()
+if "review-dependency" not in text:
+    print("agent-review body names no review-dependency duty"); sys.exit(1)
+PY
+  ok "t21[C03 AC2]: routing loop pinned — plan/dev/review + agent-deploy, review-dependency on agent-review, no dep-mgr"
 fi
 
 # --- t22: the main-sync.yaml post-merge check (C03 AC3) — designed red ----------------
@@ -535,23 +503,21 @@ if want t12; then
   ok "t12[C01 AC4+C02 AC5]: tests/agent-perms green — zero permission-row drift"
 fi
 
-# --- t13: the dep-lane pin suites + probe grant row re-grade green (C02 AC5+AC6) — HOLD ---
-# The amendment edits the pinned surfaces; the existing suites are RE-GRADED,
-# never edited to fit (D8). A redden names the pin whose expectation the
-# wording change touched — update it only where the pin's own AC text
-# authorizes it (ad-352 t2 single-authority counts especially). The
-# board-preload-probe suite rides AC5's second half: dep-coord stays in the
-# probe-grant set because the carve-out changes no permission row.
+# --- t13: the dep-lane pin suites re-grade green (C03) ---------------------
+# The C03-owned suites: the re-pinned agent-dep-mgr family, plus the
+# boards/overview pin suites AD-504 C05 re-pinned (ad-352, ad-298, ad-306,
+# board-preload-probe) — those four grade the single-coord / review-dependency
+# shapes now, so they ride this leg instead of staying outside it.
 if want t13; then
-  for t in tests/ad-352-dep-update-note/surface.sh tests/ad-309/surface.sh \
-           tests/ad-298/surface.sh tests/ad-306/surface.sh \
-           tests/board-preload-probe/surface.sh \
-           tests/agent-dep-mgr/ad-379-posture.sh; do
+  for t in tests/agent-dep-mgr/surface.sh tests/agent-dep-mgr/ad-379-posture.sh \
+           tests/agent-dep-mgr/ad-297-ready-switch.sh tests/agent-dep-mgr/ad-320-worktree-context.sh \
+           tests/agent-dep-mgr/ad-347-routing-posture.sh tests/ad-352-dep-update-note/surface.sh \
+           tests/ad-298/surface.sh tests/ad-306/surface.sh tests/board-preload-probe/surface.sh; do
     [ -f "$t" ] || fail "harness: $t missing"
     timeout 900 bash "$t" >"$TMP/$(echo "$t" | tr '/' '_').log" 2>&1 \
-      || { tail -n 20 "$TMP/$(echo "$t" | tr '/' '_').log" >&2; fail "t13[C02 AC5+AC6]: $t failed — the AD-416 wording broke a pinned token"; }
+      || { tail -n 20 "$TMP/$(echo "$t" | tr '/' '_').log" >&2; fail "t13[C03]: $t failed — a C03 re-pin is broken"; }
   done
-  ok "t13[C02 AC5+AC6]: the dep-lane pin suites + probe grant row re-grade green"
+  ok "t13[C03 + AD-504 C05]: the re-pinned agent-dep-mgr pin suites + the ad-352/ad-298/ad-306/board-preload-probe sweep re-grade green"
 fi
 
 # --- t14: regen currency (C01 AC5 + C02 AC7) — green at base, HOLD ------------------

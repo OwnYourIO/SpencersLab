@@ -1,0 +1,85 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-26, from get_card_details via agent-plan (run -2)
+# writer: agent-plan   role: claimed card of this run
+# DEGRADED READ: the deployed dev-boards build predates the cf-169 comments leg
+# and returned NO comments block, so the `comments` block below is NOT a read —
+# items/total are empty by degrade, not by the card having no comments. The
+# `slug_stack`/`current_slug` server fields were also empty in the read; both
+# are parsed here from the raw `Sessions` custom-field value. The description
+# is a digest of the live read (the full 200-URL spotDL list rides the live
+# card description; this run's work is the starter defect, grounded from
+# EXPLORE.md + the frozen run-1/run-2 DECISIONS.md/chunks). Attachments were
+# not read (single get_card_details call only).
+id: 8dxxQbZmKNYZx89Fr
+card_number: 403
+title: "Audio stack follow-ups: spotDL playlists, OPNsense mDNS reflector, snapcast/iPhone, litellm endpoints, failure investigations, SSO audit"
+description: |
+  Audio stack follow-ups (collected 2026-12-20, board-agent session).
+  This run (-2) is a post-merge defect re-pick of run 2, not the original
+  eight-item collection: the deployed dev snapcast pod's dbus-avahi
+  starter initContainer CrashLoopBackOffs (exit 255, 18 restarts) with
+  the two-line log: dbus-daemon refuses to start because the pid file
+  "/run/dbus/dbus.pid" exists, and "Failed to create runtime directory
+  /run/avahi-daemon/." The shared /run emptyDir makes stale state
+  survive container death. Grounded in EXPLORE.md (registry tar
+  listings, dbus 1.16.6 / avahi 0.8 source, capability analysis) and
+  the frozen run-1/run-2 DECISIONS.md/chunks. The original items
+  shipped or were decided in run 1; run 2 landed the shared-/run single
+  starter, hostNetwork and the 0.35.0 fleet pin; the full item text
+  lives on the card.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: MoZHQz3C4dSW4Atya
+archived: false
+sort: -55
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  Sessions: "[ad-403-chore-audio-stack-follow-ups](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69914eafffen9LrJWq7S5UyRg)\n[ad-403-chore-audio-stack-follow-ups-1](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69914eafffen9LrJWq7S5UyRg)"
+  PRs: null
+  Difficulty: null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  Interactive: null
+  "Parallel sessions": null
+  Provider: null
+  Coord: null
+  Variant: null
+sessions_stack:
+  - "[ad-403-chore-audio-stack-follow-ups](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69914eafffen9LrJWq7S5UyRg)"
+  - "[ad-403-chore-audio-stack-follow-ups-1](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69914eafffen9LrJWq7S5UyRg)"
+current_session: ad-403-chore-audio-stack-follow-ups-1
+checklists:
+  - id: mt2NpJe5xxzfR74ez
+    title: "Model(s)"
+    items: []
+  - id: rD42MBFphdXERMfRR
+    title: "Services"
+    items: []
+  - id: NofHssLZ5EqDyajFK
+    title: "Type"
+    items: []
+  - id: 7sjaks45dLqTygcGg
+    title: "Lifecycle"
+    items: []
+  - id: YHFAPiJ5WmPWFEj89
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []

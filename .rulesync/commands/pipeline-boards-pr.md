@@ -1,9 +1,9 @@
 ---
 targets:
   - '*'
-description: Plan and run a WeKan AI-Dev board card through the agent-board-coord pipeline (pushes work for remote build/test; shares its agent-board-coord operand with /pipeline-boards since the owner directive of 2026-12-12)
+description: Plan and run a WeKan AI-Dev board card through the agent-coord pipeline (pushes work for remote build/test; shares its agent-coord operand with /pipeline-boards)
 opencode:
-  agent: agent-board-coord
+  agent: agent-coord
 ---
 Request (card ID, optional): $ARGUMENTS
 

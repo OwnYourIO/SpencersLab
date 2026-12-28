@@ -286,7 +286,7 @@
         "Pre Plan Research",
         "Planning",
         "Post Plan Research",
-        "Test Writing",
+        "Initial Deployment",
         "Chunk Development",
         "Chunk Review",
         "Final Review",
@@ -302,7 +302,7 @@
         "Pre Plan Research",
         "Planning",
         "Post Plan Research",
-        "Test Writing",
+        "Initial Deployment",
         "Chunk Development",
         "Chunk Review",
         "Final Review",
@@ -550,9 +550,9 @@
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
-          "Board PR",
-          "Local",
-          "Dep Mgr"
+          "PR",
+          "Commit-only",
+          "Dependency"
         ]
       }
     },

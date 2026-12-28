@@ -67,10 +67,14 @@ app-template:
             tag: "5.8.2"
             pullPolicy: IfNotPresent
           restartPolicy: Always
+          # The shared /run outlives this container, so stale pid/socket
+          # files would make dbus refuse to start; drop: [ALL] also
+          # removes the chown and privilege-drop capabilities the
+          # daemons need, so the starter restores exactly those three.
           command:
             - sh
             - -c
-            - "mkdir -p /run/dbus /run/avahi-daemon; dbus-uuidgen --ensure; dbus-daemon --system; exec avahi-daemon --no-chroot"
+            - "rm -f /run/dbus/dbus.pid /run/dbus/system_bus_socket /run/avahi-daemon/pid /run/avahi-daemon/socket; mkdir -p /run/dbus /run/avahi-daemon; dbus-uuidgen --ensure; dbus-daemon --system; exec avahi-daemon --no-chroot"
           securityContext:
             runAsUser: 0
             runAsNonRoot: false
@@ -78,6 +82,10 @@ app-template:
             capabilities:
               drop:
                 - ALL
+              add:
+                - CHOWN
+                - SETUID
+                - SETGID
           resources:
             requests:
               cpu: 10m
@@ -156,6 +164,81 @@ app-template:
           pipe = {
             name = "/tmp/snapfifo";
           };
+    # The owner does not use IPv6, so use-ipv6=no stops the IPv6 sockets
+    # while publish-aaaa-on-ipv4=no stops the INET6 interface object that
+    # otherwise still logs fe80:: churn.
+    avahi-conf:
+      data:
+        avahi-daemon.conf: |-
+          # This file is part of avahi.
+          #
+          # avahi is free software; you can redistribute it and/or modify it
+          # under the terms of the GNU Lesser General Public License as
+          # published by the Free Software Foundation; either version 2 of the
+          # License, or (at your option) any later version.
+          #
+          # avahi is distributed in the hope that it will be useful, but WITHOUT
+          # ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+          # or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public
+          # License for more details.
+          #
+          # You should have received a copy of the GNU Lesser General Public
+          # License along with avahi; if not, write to the Free Software
+          # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307
+          # USA.
+
+          # See avahi-daemon.conf(5) for more information on this configuration
+          # file!
+
+          [server]
+          #host-name=foo
+          #domain-name=local
+          #browse-domains=0pointer.de, zeroconf.org
+          use-ipv4=yes
+          use-ipv6=no
+          #allow-interfaces=eth0
+          #deny-interfaces=eth1
+          #check-response-ttl=no
+          #use-iff-running=no
+          #enable-dbus=yes
+          #disallow-other-stacks=no
+          #allow-point-to-point=no
+          #cache-entries-max=4096
+          #clients-max=4096
+          #objects-per-client-max=1024
+          #entries-per-entry-group-max=32
+          ratelimit-interval-usec=1000000
+          ratelimit-burst=1000
+
+          [wide-area]
+          #enable-wide-area=yes
+
+          [publish]
+          #disable-publishing=no
+          #disable-user-service-publishing=no
+          #add-service-cookie=no
+          #publish-addresses=yes
+          publish-hinfo=no
+          publish-workstation=no
+          #publish-domain=yes
+          #publish-dns-servers=192.168.50.1, 192.168.50.2
+          #publish-resolv-conf-dns-servers=yes
+          publish-aaaa-on-ipv4=no
+          #publish-a-on-ipv6=no
+
+          [reflector]
+          #enable-reflector=no
+          #reflect-ipv=no
+          #reflect-filters=_airplay._tcp.local,_raop._tcp.local
+
+          [rlimits]
+          #rlimit-as=
+          #rlimit-core=0
+          #rlimit-data=8388608
+          #rlimit-fsize=0
+          #rlimit-nofile=768
+          #rlimit-stack=8388608
+          #rlimit-nproc=3
 
   persistence:
     # One /run shared by the starter and both consumers: dbus/Avahi
@@ -192,6 +275,17 @@ app-template:
           shairport-sync:
             - path: /etc/shairport-sync.conf
               subPath: shairport-sync.conf
+    avahi-conf:
+      type: configMap
+      # Same direct-form law as shairport-conf above: the dev appset deploys
+      # this chart directly with release dev-snapcast, and app-template names
+      # the ConfigMap <release>-<configMap id>.
+      name: "{{ .Release.Name }}-avahi-conf"
+      advancedMounts:
+        snapcast:
+          dbus-avahi:
+            - path: /etc/avahi/avahi-daemon.conf
+              subPath: avahi-daemon.conf
     snapserver:
       type: configMap
       # Same direct-form law as shairport-conf above: the pre-C03

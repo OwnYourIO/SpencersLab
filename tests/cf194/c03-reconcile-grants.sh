@@ -25,7 +25,7 @@ LIB="$TMP/lib.py"
 
 # The shell surface the card's closed D2 records (deny catch-all, then the
 # narrow allows). Any change here reopens D2, which this ticket does not own.
-python3 - "$LIB" "$RECON_SRC" "$RECON_GEN" <<'PY' || fail "g2: the reconcile shell grant set moved — D2 is CLOSED (card AD-194), the only new grants this ticket adds are the two pipeline_* tool rows"
+python3 - "$LIB" "$RECON_SRC" "$RECON_GEN" <<'PY' || fail "g2: the reconcile shell grant set moved — D2 is CLOSED (card AD-194); the only sanctioned deltas are the two pipeline_* tool rows and the AD-504 C01 B1 /agent* deny after both post rows"
 import json, subprocess, sys
 EXPECT = [
     {"action": "shell", "resource": "*", "effect": "deny"},
@@ -33,6 +33,8 @@ EXPECT = [
     {"action": "shell", "resource": "opencode api patch /api/session/*", "effect": "allow"},
     {"action": "shell", "resource": "opencode api post /api/session*", "effect": "allow"},
     {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"},
+    # AD-504 C01 B1: the session-switch deny after both generic post rows.
+    {"action": "shell", "resource": "opencode api post /api/session*/agent*", "effect": "deny"},
     {"action": "shell", "resource": "opencode api delete /api/session*/form*", "effect": "allow"},
     {"action": "shell", "resource": "opencode api post /api/session*/form*", "effect": "allow"},
     {"action": "shell", "resource": "opencode api post /api/session*/interrupt*", "effect": "allow"},
@@ -48,7 +50,7 @@ for path in sys.argv[2:]:
     shell = [r for r in rows if r.get("action") == "shell"]
     assert shell == EXPECT, f"{path}: shell rows differ from the closed D2 set:\n{json.dumps(shell, indent=1)}"
 PY
-ok "g2: the reconcile shell grant set is byte-identical to the closed D2 list (source and mirror)"
+ok "g2: the reconcile shell grant set is the closed D2 list plus the AD-504 C01 B1 /agent* deny after both post rows (source and mirror)"
 
 # --- g1: exactly two pipeline rows, in the plugin's declaration order ------
 python3 - "$LIB" "$RECON_SRC" "$RECON_GEN" <<'PY' || fail "g1: the reconcile agent does not carry exactly pipeline_reconcile_state + pipeline_status, after dev-boards* and before the shell '*' deny"

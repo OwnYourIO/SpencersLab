@@ -30,11 +30,15 @@
 #                    regeneration committed together).
 #   t4[C03 AC6]      tests/renovate/dockerfile-pins.sh still green with the
 #                    new Dockerfile in its enumeration.
-#   t1[AD-503 C13]  rendered mcp-research carries the writable-/tmp
+#   t1[AD-503 C13/C20]  rendered mcp-research carries the writable-/tmp
 #                    fix (TMPDIR=/tmp, tmp emptyDir volume, mcp container
-#                    volumeMount at /tmp). C14's GET / 404 is
-#                    proxy-owned (recorded finding, 2026-12-26) — no
-#                    probe assertion; the stale-ref proof is t5.
+#                    volumeMount at /tmp) and the C20 proxy
+#                    resourceOverrides (TOOLHIVE_PROXY_REQUEST_TIMEOUT
+#                    2h; carriers are mcp-research, mcp-research-swift
+#                    and mcp-researcher, C19+C20).
+#                    C14's GET / 404 is proxy-owned (recorded finding,
+#                    2026-12-26) — no probe assertion; the stale-ref
+#                    proof is t5.
 #   t5[AD-503 C14]   stale-reference grep proof: no dev-gptr-mcp /
 #                    mcp-gptr-mcp / /gptr-mcp/mcp (or a gptr-mcp key) in
 #                    services/, .opencode/, .rulesync/, AGENTS.md,
@@ -181,6 +185,23 @@ else:
     mounts = mcp_c.get("volumeMounts") or []
     if not any(m.get("name") == "tmp" and m.get("mountPath") == "/tmp" for m in mounts):
         bad.append(f"mcp container volumeMounts={mounts!r} carry no tmp mount at /tmp (AD-503 C13 AC1)")
+# AD-503 C20 (AC1): the proxyDeployment env rides resourceOverrides —
+# the operator applies it to the proxy Deployment container, where the
+# 60 s stdio correlation timeout lives (C19's passthrough). Exactly
+# one entry, 2h, on mcp-research; every other rendered MCPServer
+# except mcp-research-swift and mcp-researcher (C19/C20) carries no
+# resourceOverrides — research-ddg is explicitly out of scope.
+proxy_env = (((spec.get("resourceOverrides") or {}).get("proxyDeployment") or {}).get("env") or [])
+if proxy_env != [{"name": "TOOLHIVE_PROXY_REQUEST_TIMEOUT", "value": "2h"}]:
+    bad.append(f"resourceOverrides.proxyDeployment.env={proxy_env!r}, want exactly "
+               "[{{name: TOOLHIVE_PROXY_REQUEST_TIMEOUT, value: '2h'}}] (AD-503 C20 AC1)")
+for other in docs:
+    if other.get("kind") == "MCPServer" and other["metadata"]["name"] not in (
+            "mcp-research", "mcp-research-swift", "mcp-researcher") \
+            and "resourceOverrides" in (other.get("spec") or {}):
+        bad.append(f"{other['metadata']['name']} carries resourceOverrides — only mcp-research "
+                   "and mcp-research-swift (C20) and mcp-researcher (C19) get the proxy "
+                   "timeout raise (AD-503 C20 AC1)")
 # AD-503 C14 (AC2, re-scoped 2026-12-26): no probe assertion here.
 # The live pod-spec readback (dev handoff, 2026-12-26) shows
 # mcp-research-0 carries no liveness/readiness/startup probes, and
@@ -205,8 +226,8 @@ if not found_path:
     bad.append("no ingress path /research rendered")
 if bad:
     sys.exit("FAIL: t1: " + "; ".join(bad))
-print("ok: t1: MCPServer mcp-research renders with image/transport/port/env/secrets + ingress path "
-      "and the C13 tmp fix (C03 AC1+AC2; AD-503 C13 AC1)")
+print("ok: t1: MCPServer mcp-research renders with image/transport/port/env/secrets + ingress path, "
+      "the C13 tmp fix and the C20 proxy resourceOverrides (C03 AC1+AC2; AD-503 C13/C20 AC1)")
 PY
       checks=$((checks + 1))
     fi

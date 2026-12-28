@@ -153,17 +153,22 @@ def segs(text):
     return {n.name: ast.get_source_segment(text, n) for n in tree.body
             if isinstance(n, ast.FunctionDef) and n.name in ("get_card", "_slim_card")}
 c, o = segs(cur), segs(old)
-for name in ("get_card", "_slim_card"):
-    if name not in c or name not in o:
-        print(f"t1: {name} disappeared from one side of the diff (base vs HEAD) — the projection has to stay")
-        sys.exit(1)
-    if c[name] != o[name]:
-        print(f"t1: {name}'s projection changed vs {base} — C07 is additive: get_card stays byte-identical so existing consumers and the tools.sh shape pins do not churn")
-        sys.exit(1)
+if "get_card" not in c or "get_card" not in o or c["get_card"] != o["get_card"]:
+    print(f"t1: get_card is not byte-identical to {base} — C07 is additive: get_card stays byte-identical so existing consumers and the tools.sh shape pins do not churn")
+    sys.exit(1)
+if "_slim_card" not in c or "_slim_card" not in o:
+    print("t1: _slim_card disappeared from one side of the diff (base vs HEAD) — the projection has to stay")
+    sys.exit(1)
+import difflib
+ops = difflib.SequenceMatcher(a=o["_slim_card"].splitlines(), b=c["_slim_card"].splitlines()).get_opcodes()
+adds = [(i1, i2, j1, j2) for tag, i1, i2, j1, j2 in ops if tag == "insert"]
+if any(tag != "equal" and tag != "insert" for tag, *_ in ops) or len(adds) != 1 or adds[0][3] != adds[0][2] + 1 or c["_slim_card"].splitlines()[adds[0][2]].strip() != '"modified_at": c.get("modifiedAt"),':
+    print(f"t1: _slim_card diff vs {base} is not exactly the one additive modified_at line (AD-504 C01 T2/T3 re-pin) — got opcodes {ops}")
+    sys.exit(1)
 print("ok")
 PY
-  then fail "t1[cf-106 C07 AC1]: get_card / _slim_card are not byte-identical to $PIN_BASE (reason above)"; fi
-  ok "t1[cf-106 C07 AC1]: get_card_details exists as a bare @mcp.tool read with (board_id, card_id), no write verb, no sibling-tool fan-out, and get_card + _slim_card are byte-unchanged"
+  then fail "t1[cf-106 C07 AC1 + AD-504 C01 T3]: get_card is not byte-identical to $PIN_BASE or _slim_card diff is not exactly the one additive modified_at line (reason above)"; fi
+  ok "t1[cf-106 C07 AC1 + AD-504 C01 T3]: get_card_details exists as a bare @mcp.tool read with (board_id, card_id), no write verb, no sibling-tool fan-out, get_card byte-unchanged and _slim_card diff is exactly the one additive modified_at line"
 fi
 
 # --- t2: the response key set, EXACT -------------------------------------------
