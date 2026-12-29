@@ -25,19 +25,18 @@ HF/BF16 regeneration, with fallback paths armed only by recorded evidence.
   without a ruling (EXPLORE §B).
 - `version:`/image-tag edits of any kind — no hand-bumped versions (repo law);
   ArgoCD applies everything.
-- Fallback pack paths (a) BF16+PEFT source, (b) `rad-convert --lora`, (c)
-  `--peft` regeneration + protection-aware recipe — NOT chunked now
-  (regeneration is not decided); they become chunks only at the
-  evidence-gated follow-up replan (Gate G-IMPORT above, DECISIONS 2026-12-27).
-  Corrections carried from RESEARCH.md/coord ruling 3: fallback (c) is
-  redundant as a TRAINING step (the merged BF16 + `lora/` PEFT adapter, r=32,
-  208 attention modules, are both published in
-  `spellbreak/Muse-Glimmer-1.5-30B-uncensored`); fallback (b) is the Radiance
-  form `--reuse <existing .rad> --lora <PEFT adapter>` — not "Meta BF16 +
-  lora-F16.gguf" in one step; fallback recipe order is eniga-style 1.5 first
-  (only 1.5 recipe proven at TP2 on 2.13.0; i8 KV + 1048576 window as an
-  explicit test gate), gostar77 only as i8-only evidence (Glimmer 1.0, TP1),
-  Tangenius U5 last.
+- Fallback pack paths: the GGUF path is CLOSED on live evidence (DECISIONS
+  2026-12-28 — both `--quant` probes fail on `gguf_ftype_15`), so fallback
+  (a) is now chunked as C05: BF16-safetensors + chart-owned
+  `museglimmer-ct` recipe, PEFT adapter baked into the merged checkpoint
+  (not re-applied). Fallback (b) `rad-convert --reuse --lora` and (c)
+  `--peft` regeneration remain unchunked (regeneration is redundant as a
+  training step — the merged BF16 + `lora/` PEFT adapter, r=32, 208
+  attention modules, are both published in
+  `spellbreak/Muse-Glimmer-1.5-30B-uncensored`; (b) is the Radiance form
+  `--reuse <existing .rad> --lora <PEFT adapter>`, not "Meta BF16 +
+  lora-F16.gguf" in one step). Recipe precedents for C05: gostar77
+  wildcard shape + eniga k/v-bf16/head rules (RESEARCH.md Q4).
 
 ## Commands
 All with `export PATH=$HOME/.local/bin:$PATH` first (helm lives in `~/.local/bin`;
@@ -82,6 +81,13 @@ without it the helm-guarded tests mass-skip).
   containers/radiance-glimmer-import/Dockerfile`; no-reference grep for the
   deleted workflow. The build gate is the Forgejo `build-containers.yaml`
   PR lane on the pushed branch (`docker build => no-daemon, CI-deferred`).
+- C05 build-form validation: `helm lint charts/radiance` +
+  `helm template charts/radiance`; `pytest
+  charts/radiance/tests/test_ad519_c05_build.py -q`; `pytest
+  charts/radiance/tests/test_ad519_c04_build.py -q`; `pytest
+  charts/radiance/tests -q` (pre-existing baseline 13 failures — no
+  new ones); `npx aislop ci --changes`. No live conversion claim: the
+  `replicas: 1` flip and the conversion receipt are owner acts.
 
 ## Chunks
 | id  | title | size | wave | depends_on | why the dependency |
@@ -90,6 +96,7 @@ without it the helm-guarded tests mass-skip).
 | C02 | GGUF import attempt workflow: `rad-convert` in the pinned Radiance 2.13.0 image, evidence either way | M | 2 | [C01] | C01 landed the parked lane and the open PR branch the workflow is added to and dispatched from; the dispatch reads back against that branch, and no import-ok claim may precede the evidence |
 | C03 | Containerised import attempt: `containers/radiance-glimmer-import/` (Dockerfile + `import.sh` entrypoint) with the `--arch museglimmer` retry, deleting the C02 workflow | M | 3 | [C02] | C02's run 3908 proved the GGUF reads but the arch name mismatches (`muse-glimmer` vs plugin `museglimmer`); the retry is a container run, not a workflow dispatch, and C03 supersedes the workflow form |
 | C04 | Boot-time import as a `radiance-build` init container: chart-owned `build.sh` FORM + `build:` sub-map for the spellbreak entry, fetch FORM skips `build:` entries, `radiance-build` initContainer (radiance image, `sh /scripts/build.sh`) | M | 4 | [] | Owner direction 2026-12-28 supersedes the C03 container as the boot path: the live spellbreak pod dies in the fetch init on PLACEHOLDER pack facts; the import must be an init container like `radiance-fetch`, not a standalone container/Job/workflow. C04 is independent of C01–C03's artifacts (it edits only the chart + spellbreak block) and needs no evidence beyond run 3908's `--arch museglimmer` retry shape. C01–C03 stand done and untouched. |
+| C05 | BF16-safetensors + Radiance-recipe import as the build FORM (GGUF path closed): safetensors+recipe branch of `build.sh` (12-shard sha256-gated download loop, chart-owned `museglimmer-ct` recipe), spellbreak `build:` replaced by the safetensors source | M | 5 | [C04] | The GGUF pack-as-is path is PROVEN dead on live evidence (both `--quant` probes fail identically on `gguf_ftype_15`; `museglimmer` serves only `(unquantised)` / `compressed-tensors` — DECISIONS 2026-12-28). C05 builds on the C04 `build:` FORM and the C04-fix `.part`→`.gguf` rename (head `6b3f8e37c`, PR #653); the GGUF branch is preserved byte-identically for other entries. |
 
 ## Wave order
 1. **Gate G-IMPORT (coord, pre-chunk — not a chunk). RE-AUTHORED at replan
@@ -163,6 +170,21 @@ without it the helm-guarded tests mass-skip).
    C02 workflow deletion stand; C04 does not resurrect either. The
    boot itself is a live receipt on the owner's `replicas: 1` flip —
    C04 claims render + tests only.
+7. C05 (replan follow-up, GGUF path closed on live evidence) — the
+   build FORM gains a safetensors+recipe branch (presence of
+   `build.safetensors` is the discriminator; the C04 GGUF branch is
+   byte-preserved). The FORM downloads the published merged BF16
+   checkpoint (12 shards, per-shard sha256 + size gates, HF tree-API
+   table in `chunks/C05.md`), materialises the chart-owned
+   `museglimmer-ct-spellbreak.recipe` (gostar77 wildcard trunk shape
+   + eniga k/v-bf16 and head rules, no `calib=`, no `dflash.*`),
+   and runs `rad-convert --arch museglimmer --recipe … --kv-cache-dtype
+   i8 --max-ctx 1048576 -o … <checkpoint-dir>`. The spellbreak block
+   replaces `build.ggufUrl`/`build.ggufSha256` with the safetensors
+   source; the PEFT adapter is baked into the merged checkpoint and
+   is NOT re-applied; no drafter in C05 (gated source — Q16).
+   `replicas:` stays 0 in Git; the conversion is a live receipt on
+   the owner's flip. C05 claims render + tests only.
 
 ## Initial Deployment (the ONE `charts:` entry)
 - Entry: category `gpu`, appName `radiance-glimmer-spellbreak-tp2`, file
@@ -247,3 +269,8 @@ plan carries no open input.
 - **Q9 (C02 binary location).** Where are `rad-convert`/`rad-info` inside `radiance:2.13.0`? — recommended/best-guess taken: `build/bin/rad-convert` (EXPLORE §D, cf-255 precedent) with `rad-info` beside it — impact: C02 must discover, not hardcode blindly — probe `build/bin/`, fall back to a bounded `find`, print the search, fail loud if absent; a missing `rad-info` degrades step 6 to output listing + import-log grep, verdict still recorded.
 - **Q10 (C02 flag surface / attempt modes).** Does 2.13.0 `rad-convert` accept a GGUF positional pack-as-is, or does it need a recipe/`--draft-model`/`--tokenizer`/`--chat-template` surface? — recommended/best-guess taken: pack-as-is first, adding flags only if present in the captured `--help` text, logging the exact command — impact: dev must not invent flags; the workflow branches at runtime on the `--help` capture; `attempt_mode` takes `full` (default, all six steps) or `help-only` (stop after the `--help` capture, green iff help captured); any other value fails loud.
 - **Q11 (C02 download/timeout).** Does an 18.43 GB Q4_K_M download + image pull + import fit the 60-minute runner ceiling? — recommended/best-guess taken: probably, with diag `df -h`/`free` printed first and no unbounded retries — impact: 60 is the runner ceiling, not a choice; a timeout at dispatch is `import-unproven-with-evidence`, not `import-failed`, unless the import step itself exits non-zero with an error.
+- **Q12 (C05, GGUF path closed — RESOLVED by live evidence).** Is the GGUF pack-as-is path dead? — taken: YES, proven — live `rad-convert --plan-only --arch museglimmer --quant '*=cast:dtype=bf16'` and `--quant '*=ggml:type=q4_K'` both fail identically (`no architecture plugin claims 'museglimmer' at quantisation 'gguf_ftype_15'`); dispatch keys on the input's recorded descriptor before quant rules apply, and `museglimmer` serves only `(unquantised)` / `compressed-tensors` — impact: C05 builds from the merged BF16 checkpoint + recipe; the GGUF `build:` branch stays for other entries only.
+- **Q13 (C05, PEFT adapter).** Is the published merged BF16 checkpoint already the LoRA merge, so the adapter must NOT be applied again? — recommended/best-guess taken: YES — README states the 208 edited tensors are merged (fp64 CPU merge) and the other 1,228 tensors are bit-for-bit upstream; the `lora/` adapter (r=32, `lora_alpha` 32.0 vs training-meta 64.0) is the same edit in standalone form — impact: C05 downloads no adapter and passes no `--lora`; a double-apply would corrupt the pack. Dev verifies the README statement against the repo before authoring; a contradiction stops the chunk.
+- **Q14 (C05, 208-tensor Q8_0/imatrix protection).** Does the recipe preserve the GGUF's 208-tensor Q8_0 protection? — recommended/best-guess taken: NO — the recipe quantises q/o by gptq and k/v by bf16 cast; the imatrix and Q8_0 protection are properties of the GGUF source and are dropped with it (no published Radiance recipe recreates diff-vs-base protection — RESEARCH.md Q2). Best guess on effect: k/v bf16 is higher fidelity than Q8_0 for those two projections, so the loss concentrates on q_proj/o_proj — impact: recorded as an explicit open question in DECISIONS; quality receipt is the owner's live conversion + serve check, not a chunk gate.
+- **Q15 (C05, flag surface).** Does 2.13.0 accept `--recipe`, `--kv-cache-dtype i8`, `--max-ctx 1048576`, and `--set quantization_config.quant_method=compressed-tensors` on a safetensors-dir input? — recommended/best-guess taken: pass exactly the brief's invocation (`--arch --recipe --kv-cache-dtype --max-ctx -o <dir>`) and NO `--set` — `--recipe`/`--kv-cache-dtype`/`--max-ctx` are evidenced in pre-2.13 fork docs and cf-255 2.9.0 usage only; `--set` is gostar77-only evidence — impact: a rejected flag fails loud at boot (live receipt), never silently serves a wrong pack; adding `--set` is a follow-up if the receipt shows a descriptor mismatch.
+- **Q16 (C05, drafter).** Where does a DFlash2 drafter come from for the `museglimmer_ct` pack? — recommended/best-guess taken: NO source pinned in C05 — `meta-models/Muse-Glimmer-1.5-30B-DFlash2` returned 401 (gated) on planner read — so C05 ships a trunk-only recipe (no `dflash.*` rules, no `--draft-model`) and keeps `RADIANCE_NUM_SPECULATIVE_TOKENS: "15"` byte-identical — impact: if a trunk-only pack cannot serve with spec tokens 15, the owner flips spec to 0 and a follow-up adds `build.draft:` + `dflash.*` rules once a non-gated source is pinned; the follow-up shape is pinned in `chunks/C05.md`.

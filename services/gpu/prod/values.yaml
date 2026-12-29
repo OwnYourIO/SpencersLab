@@ -4122,22 +4122,24 @@ radiance-glimmer-q8-tp2:
 # [AD-519 (owner card 2026-12-27): the spellbreak lane — Muse Glimmer 1.5 30B
 # (spellbreak attention-only edit) at TP2 on the two-card amd.com/gpu-r9700
 # pool, authored in the C27 FLEET FORM (q4's shape). PARKED at replicas 0:
-# the G-IMPORT verdict on record is import-unproven (RESEARCH.md, research_id
-# 00f393be-8723-4146-abbf-1d95e651e801 — no 2.13.0 rad-convert flag-surface
-# dump, no museglimmer GGUF-import example) and the owner/CI import-attempt
-# leg is dispatched before Initial Deployment, so this subtree is inert
-# wiring until that leg lands the pack and the owner flips the ramp — the
-# r9700 pool is pair-exclusive, and booting this lane evicts q4 (an owner
-# act, never a sync accident). CLAIM LAW: the r9700 pool ONLY (RDNA3 wall
-# history — any other pool claim is a boot-time failure class). i8 KV is the
-# Glimmer attention class (i4r KV was refused at boot on q4, ROUND 6); the
-# 1048576 window is the 1.5 base's TRAINED window (no rope-scaling knob);
-# drafter 15 (DFlash2-in-pack, every published measurement). STAGING GATE:
-# the pack is built at boot by the radiance-build init container (AD-519
-# C04) from the pinned spellbreak GGUF — no owner upload leg, no PLACEHOLDER
-# pack identity. `replicas: 0` stays until the owner flips the ramp; the
-# build runs on the first boot after that flip, never before it. No RADIANCE_TP_WIRE (dense model), no
-# host-floor/scheduler knobs (C27 posture).]
+# the r9700 pool is pair-exclusive, and booting this lane evicts q4 (an
+# owner act, never a sync accident). CLAIM LAW: the r9700 pool ONLY
+# (RDNA3 wall history — any other pool claim is a boot-time failure
+# class). i8 KV is the Glimmer attention class (i4r KV was refused at
+# boot on q4, ROUND 6); the 1048576 window is the 1.5 base's TRAINED
+# window (no rope-scaling knob); drafter 15 (DFlash2-in-pack, every
+# published measurement). STAGING GATE: the pack is built at boot by
+# the radiance-build init container (AD-519 C05) from the published
+# merged BF16 checkpoint (12 safetensors shards, sha256-gated) plus
+# the chart-owned museglimmer-ct recipe — no owner upload leg, no
+# PLACEHOLDER pack identity. The GGUF import path is closed on live
+# evidence (DECISIONS 2026-12-28: both --quant probes fail on
+# gguf_ftype_15); the PEFT adapter is baked into the merged
+# checkpoint, so it is not downloaded or re-applied here, and no
+# drafter source exists yet (trunk-only build). `replicas: 0` stays
+# until the owner flips the ramp; the build runs on the first boot
+# after that flip, never before it. No RADIANCE_TP_WIRE (dense model),
+# no host-floor/scheduler knobs (C27 posture).]
 radiance-glimmer-spellbreak-tp2:
   app-template:
     models:
@@ -4145,7 +4147,7 @@ radiance-glimmer-spellbreak-tp2:
       # trained window, drafter 15, measured-shape adds from the sibling
       # glimmer lanes' tested configs. The served id is the repo-local best
       # guess (coord ruling 5 — no published .rad id exists to correct it).
-      - RADIANCE_MODEL_PATH: /models/radiance/muse-glimmer-30b-spellbreak-Q4_K_M.rad
+      - RADIANCE_MODEL_PATH: /models/radiance/muse-glimmer-30b-spellbreak-museglimmer-ct.rad
         RADIANCE_SERVED_ID: muse-glimmer-30b-spellbreak
         RADIANCE_TP: "2"
         RADIANCE_MAX_MODEL_LEN: "1048576"
@@ -4157,12 +4159,38 @@ radiance-glimmer-spellbreak-tp2:
         RADIANCE_GPU_HEADROOM_MIB: "256"
         pin: true
         priority: 100
+        # BF16 safetensors + chart-owned recipe (AD-519 C05). Shard
+        # sizes/sha256 are the HF tree API LFS facts, re-verified at
+        # authoring; companion sha256 are fetch-and-hash values. The
+        # build FORM stages the checkpoint directory and converts it
+        # with --recipe, --kv-cache-dtype i8 and --max-ctx 1048576.
         build:
-          ggufUrl: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored-GGUF/resolve/main/Muse-Glimmer-1.5-30B-uncensored-Q4_K_M.gguf
-          ggufSha256: "5bc019a92110ad1773fd7864ead3852ff8275052b085cd35d4131d8e30482cde"
+          safetensors:
+            - { rfilename: model-00001-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00001-of-00012.safetensors, sha256: "92cbecd24438599fc8600ded73eb185ed89abc1dc4fb92d8613cbc9ae98bdcb9", size: "2689663104" }
+            - { rfilename: model-00002-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00002-of-00012.safetensors, sha256: "68159240f43a6a1216f862732ad7f1514df381db4821e7d5fd39eaf4663ff130", size: "5157085800" }
+            - { rfilename: model-00003-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00003-of-00012.safetensors, sha256: "48d8f04d84ed7f87086b738ad9f630f21b97b9cbc69c2f16bf73418f747aac24", size: "5275714584" }
+            - { rfilename: model-00004-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00004-of-00012.safetensors, sha256: "750a88168afa9af210f47c7f6e0926ba7417ab6feaabfcd0e255840a1478cdb5", size: "5105266576" }
+            - { rfilename: model-00005-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00005-of-00012.safetensors, sha256: "52ff15f204a4c6b8f60d3c9e02d680078d88ec38193f60198b188131e8e08098", size: "5105266600" }
+            - { rfilename: model-00006-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00006-of-00012.safetensors, sha256: "8be5d1796b0c287badf33b2861cff18102ddb12f174f0021ee981420eb859e0d", size: "5275714656" }
+            - { rfilename: model-00007-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00007-of-00012.safetensors, sha256: "2a6ad8a6161a187cf4ef59a8ca305248c2e9fe31698a26292fb0586cf14e7630", size: "5105266600" }
+            - { rfilename: model-00008-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00008-of-00012.safetensors, sha256: "a24d3095d2802b344daaf4fa60883275c831c1f010fe69d36a7b4b3e6418d189", size: "5105266600" }
+            - { rfilename: model-00009-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00009-of-00012.safetensors, sha256: "6276ef57e4d390dec955d4f2d2a32ab4cc047c13732acb12f67f1b926ea72b3e", size: "5275714656" }
+            - { rfilename: model-00010-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00010-of-00012.safetensors, sha256: "63f878b9591a856734a2b15b640a847ce6a6f019a21cdda5f95e331e2e350bf2", size: "5105266600" }
+            - { rfilename: model-00011-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00011-of-00012.safetensors, sha256: "c071a722342e537b899ef3ba21fb320df54864a70d793345b9716dec8a867285", size: "5105266600" }
+            - { rfilename: model-00012-of-00012.safetensors, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model-00012-of-00012.safetensors, sha256: "68cc6443d86514da71439eb6e6cc2a320f34600d2c903b2e6ef226c67801e9f3", size: "5247940376" }
+          companions:
+            - { rfilename: model.safetensors.index.json, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/model.safetensors.index.json, sha256: "4f2dfe74a36e18dc6ce8f2a45e9c44eb4bd513d689a37c0c17c0385add651780", size: "132636" }
+            - { rfilename: config.json, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/config.json, sha256: "31b40c168a3f00c9ad4c4c480733b3329a11223fdd50b95d286350b3098cb30e", size: "5179" }
+            - { rfilename: generation_config.json, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/generation_config.json, sha256: "2d4f50d0d337945659503d0f6398e624cb38b7d43f9efb61272dac9851c6cff9", size: "178" }
+            - { rfilename: processor_config.json, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/processor_config.json, sha256: "784f0c92dc2a04ba1656d5b7f76be180d3d53a28eb20be83d1b11f8bee6849f8", size: "1119" }
+            - { rfilename: tokenizer.json, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/tokenizer.json, sha256: "c9dbee66967b58f31a7c27f723c3760da3526ccd0427578e8905b0abb0031c4d", size: "28129897" }
+            - { rfilename: tokenizer_config.json, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/tokenizer_config.json, sha256: "69a5398d64dd4b539c8dda2cd66a36397950241d6846acd3e24c75ef3586137f", size: "79967" }
+            - { rfilename: chat_template.jinja, url: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored/resolve/main/chat_template.jinja, sha256: "ea996e9c9830d740c1527fbd51a3dd88ef2633bbfce9a6e969b2d617af5f5be3", size: "17034" }
           arch: museglimmer
-          quant: Q4_K_M
-          output: /models/radiance/muse-glimmer-30b-spellbreak-Q4_K_M.rad
+          recipe: museglimmer-ct-spellbreak
+          kvCacheDtype: i8
+          maxCtx: "1048576"
+          output: /models/radiance/muse-glimmer-30b-spellbreak-museglimmer-ct.rad
     controllers:
       radiance:
         # Parked: replicas 0 until the owner flips the ramp — the

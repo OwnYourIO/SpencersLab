@@ -366,3 +366,208 @@ Via `dev-researcher detailed_research` (research_id
   museglimmer GGUF→.rad / --lora / 208-tensor recipe" negative findings;
   where the deep pass and a direct read disagreed, the direct read
   governs (see Contradictions).
+
+## Research round 2 — descriptor-changing flag for `gguf_ftype_15` (2026-12-28/29; INCONCLUSIVE)
+
+Question restated: after the `.gguf` rename fix, `rad-convert --arch
+museglimmer -o out.rad in.gguf` reads 731 tensors, arch `museglimmer`,
+quant `gguf_ftype_15`, then fails: `no architecture plugin claims
+'museglimmer' at quantisation 'gguf_ftype_15'. 'museglimmer' is served
+at: (unquantised), compressed-tensors.` Does any flag change the
+quantisation-descriptor dispatch for GGUF input?
+
+### Verdict: INCONCLUSIVE — no descriptor-changing flag confirmed for 2.13.0
+
+**No** flag (`--quant`, `--list-quantizers`, `--format`, `--dequant`,
+`--fp16`, `--recipe`, or any other) is *confirmed* for Radiance 2.13.0
+to re-describe, dequantise, or requantise a GGUF K-quant input onto a
+served `museglimmer` descriptor. Equally, no primary source was
+retrieved in this round that *refutes* such a flag. The verdict is
+therefore **inconclusive, not "no flag exists"**: the only `--help`
+surface on record is a pre-2.13 fork, and no 2.13.0 `--help` dump,
+source tree, or release note was retrieved. Probing was stopped by
+coord before upstream source could be settled; this section records
+only what is already established, with unproven items marked as such.
+
+### 1. `--help` surface — what is (and is not) evidenced
+
+- **UNPROVEN for 2.13.0.** No captured `rad-convert --help` dump
+  exists in the repo or in any source read so far (see Q1 above:
+  "no `rad-convert --help` dump was retrieved in any source";
+  EXPLORE §L.1: "No captured 2.13.0 `--help` dump exists in the
+  repo"). Codeberg returned 403 on the API tree fetch in the
+  prior round; no source file for the quantisation dispatch was
+  read in this round either.
+- **Pre-2.13 fork only (not 2.13.0 evidence).** `rkcth/radiance`
+  (2.1-lineage), `docs/TOOLS.md`, directly read in the prior round:
+  common flags include `--recipe`, `--quant`, `--list-quantizers`,
+  `--draft-model`, `--add`, `--tokenizer`/`--tokenizer2`/
+  `--chat-template`, `--imatrix`, `--set`, `--max-ctx`/`--max-tok`,
+  `--kv-cache-dtype bf16|i8`, `--gpus`, `--reuse`. It says
+  `rad-convert` "Packs a `.gguf`, `.safetensors`, `index.json`, or
+  Hugging Face checkpoint directory" and "Unmatched weights keep
+  their checkpoint encoding." Whether `--quant` / `--list-quantizers`
+  survive into 2.13.0, and what values they take there, is
+  **unproven**. Source:
+  https://github.com/rkcth/radiance
+- **2.9.0-era `--quant` is a per-weight override, not a global
+  descriptor selector.** cf-255 RESEARCH records
+  `--quant 'blk.*.ple_ngram.weight=cast:dtype=bf16'` — a
+  per-weight expression. No source shows `--quant` overriding the
+  *input* descriptor (`gguf_ftype_15`) or selecting an output
+  quantiser for a GGUF input. **Unproven** that any `--quant` form
+  maps a K-quant GGUF onto `(unquantised)` or `compressed-tensors`.
+- **Live invocations in this repo pass no descriptor flag.**
+  `charts/radiance/values.yaml` build.sh FORM runs
+  `rad-convert --arch "$ARCH" -o "$OUTPUT" "$GGUF"` and
+  `containers/radiance-glimmer-import/import.sh` gates only
+  `-o/--output`, `--arch`, `--recipe`, `--draft-model`,
+  `--tokenizer`, `--chat-template` on its `--help` capture — it
+  has no `--quant` handling at all (EXPLORE §L, §K). The C04
+  `build:` `quant: Q4_K_M` is a label rendered into `QUANT=` only;
+  it is never passed to `rad-convert`.
+
+### 2. `museglimmer` dispatch — what `(unquantised)` / `compressed-tensors` mean
+
+- **Established by the live error itself (EXPLORE §L.1, §L root
+  cause):** dispatch is keyed on the `(arch, quantisation-descriptor)`
+  pair. `museglimmer` plugins exist only for descriptors
+  `(unquantised)` and `compressed-tensors`; `gguf_ftype_15` is a
+  descriptor no plugin claims.
+- **`gguf_ftype_15` is the Q4_K_M file's descriptor — repo-tied.**
+  Run 3908 read the Q4_K_M GGUF (18,430,160,000 B, sha256
+  `5bc019a9…82cde`) and rad-convert reported 731 tensors, arch
+  `muse-glimmer`, quant `gguf_ftype_15` (DECISIONS.md:28;
+  STATE.json:23; EXPLORE §L.1). The numeric GGML `ftype` enum
+  table is **not** in-repo (external GGML knowledge only, not
+  web-verified in this round); the pairing Q4_K_M ↔ `gguf_ftype_15`
+  is evidenced, the enum table is inferred.
+- **`compressed-tensors` is the `museglimmer_ct` plugin family.**
+  gostar77 IQ4R-V4 (directly read, prior round) proves the
+  `museglimmer_ct` i8-only constraint and a BF16→recipe conversion
+  shape (Glimmer 1.0, TP1); eniga DynR9D proves Glimmer 1.5 at TP2
+  on 2.13.0 from BF16 (bf16 KV measured, i8 explicitly untested).
+  `(unquantised)` means a full-precision (BF16/F16/F32) checkpoint
+  with no Radiance quant applied. What a `compressed-tensors`
+  descriptor looks like on the wire, and whether a GGUF could ever
+  be described that way, is **unproven** — no source read defines
+  the descriptor vocabulary.
+- **Pack-as-is preserves the source descriptor.** Fork docs:
+  "Unmatched weights keep their checkpoint encoding" (prior round,
+  2.1-lineage). On that basis the descriptor reaching dispatch is
+  the source GGUF's, unchanged — consistent with the observed
+  `gguf_ftype_15` failure, but the preservation claim itself is
+  pre-2.13 evidence only and is **unproven for 2.13.0**.
+
+### 3. Published GGUF-import examples — none for museglimmer
+
+- **No published example** of `rad-convert` importing a GGUF (any
+  arch) into a `.rad` via a descriptor-changing flag was found in
+  the prior round's deep pass plus direct reads. The closest
+  precedent, nuvoid Qwen-Image-Edit-2511, is a
+  *dequantise-first bridge*: rad-convert 2.9.0 had no
+  `qwenimageeditplus` reader for `gguf_ftype_7`, so
+  `tools/gguf_bridge.py` dequantised the Unsloth Q8_0 GGUF back
+  into safetensors shards, then ran the same IQ8R RTN recipe
+  (directly read; prior round Q1). That is a dequantise-then-
+  requantise bridge, not a direct GGUF positional import and not
+  a `--quant`/`--dequant` flag use. Source:
+  https://huggingface.co/nuvoid/radiance-qwen-image-edit-2511
+- Every published Glimmer Radiance pack found is native/BF16-derived
+  (Danielkgr IQ4R, 60k41p IQ8R, StillDeadcode IQ8R, gostar77
+  IQ4R-V4, Tangenius U5, eniga DynR9D) — no Glimmer GGUF→`.rad`
+  conversion exists in any version read (prior round Q2).
+- `rad-info` is **unproven** as a descriptor readout: no
+  `rad-info` output is captured anywhere in the repo; only grep
+  expectations (`architecture|quant|context|chat-template|drafter`)
+  are authored in `import.sh` (EXPLORE §L.1). Whether `rad-info`
+  prints the quantisation descriptor, and in what spelling, is
+  itself a probe result.
+
+### 4. If no flag exists — BF16-safetensors + recipe (fallback, conditionally supported)
+
+- **Conditionally supported, not yet proven for this model.**
+  The published merged BF16 checkpoint (12 safetensors shards,
+  29.78B BF16 params) and PEFT adapter (`lora/`, r=32,
+  q/k/v/o, 208 modules) are settled by direct HF API read
+  (prior round Q3; source:
+  https://huggingface.co/api/models/spellbreak/Muse-Glimmer-1.5-30B-uncensored).
+  An eniga-style 1.5 recipe from that BF16 checkpoint is the
+  only path with a proven `museglimmer_ct` precedent (eniga
+  DynR9D, TP2 on 2.13.0, bf16 KV; i8 KV and 1,048,576 window
+  remain explicit test gates, not assumptions).
+- **Caveats (unproven / known losses):** re-quantisation discards
+  the GGUF imatrix and the Q8_0 protection on the 208 edited
+  tensors; no published Radiance recipe recreates that protection
+  by diff-vs-base (prior round Q2). `rad-convert --reuse --lora`
+  is evidenced only for a non-Glimmer base `.rad` (davetha Qwen4,
+  built 2.6.0); whether it accepts the spellbreak PEFT adapter on
+  `museglimmer_ct` is **unproven**.
+- No GGUF variant in a served descriptor exists in the spellbreak
+  GGUF repo (file list directly read, prior round Q1): only
+  IQ3_S, IQ3_XXS, IQ4_XS, Q4_K_M, Q5_K_M, Q6_K, Q8_0,
+  `mmproj-BF16.gguf`, `*-lora-F16.gguf`, `*-imatrix.gguf` — no
+  unquantised trunk GGUF and no `compressed-tensors` GGUF.
+
+### Contradictions and how to weigh them
+
+1. Fork `docs/TOOLS.md` lists `--quant` / `--list-quantizers`, but
+   they are 2.1-lineage. They cannot prove or refute a 2.13.0
+   flag in either direction. The 2.9.0 `--quant` form on record is
+   a per-weight override, which cuts against reading `--quant` as
+   a descriptor switch — but that is 2.9.0 evidence, not 2.13.0.
+2. Generic "rad-convert packs a `.gguf`" (fork docs) vs. the live
+   `gguf_ftype_15` dispatch failure: reading a GGUF and serving
+   its descriptor are different steps; the first is proven
+   (731 tensors read), the second is not. Do not collapse them.
+
+### Implications for the plan
+
+- **Do not author a descriptor flag from fork docs.** No
+  `--quant`/`--format`/`--dequant`/`--fp16` value that changes
+  dispatch is evidenced for 2.13.0. The build FORM's
+  `quant: Q4_K_M` label must not be mistaken for a flag.
+- **The settler is a live probe, and it is the only one:**
+  in the pinned `docker.io/stilldeadcode/radiance:2.13.0` image,
+  run `rad-convert --help` (full dump, committed to the ticket
+  folder) and `rad-info` on the downloaded Q4_K_M GGUF / on any
+  produced `.rad`. If `--help` shows a descriptor-changing flag
+  (name + values), retry the import with it and re-check with
+  `rad-info`. If it shows none, the BF16-safetensors + recipe
+  route (§4) is the direction, with i8 KV / 1,048,576 window /
+  208-tensor protection as explicit gates.
+- G-IMPORT stays **import-unproven** until that probe lands;
+  this round does not change the prior verdict.
+
+### Open questions (remaining)
+
+1. `rad-convert --help` dump for 2.13.0: does any flag
+   re-describe / dequantise / requantise a GGUF input, and what
+   values does it take?
+2. `rad-info` on the Q4_K_M GGUF: what descriptor does it record?
+3. Descriptor vocabulary: what does a `compressed-tensors`
+   descriptor require of the input, and can a GGUF ever carry one?
+4. As before: `--reuse --lora` with the spellbreak PEFT adapter
+   on a Glimmer base `.rad`; 208-tensor Q8_0 protection in a
+   Radiance recipe; eniga-style recipe at i8 KV + 1,048,576
+   window on 2.13.0.
+
+### Sources (round 2 — only sources actually read / established)
+
+- `rkcth/radiance` README + `docs/TOOLS.md` (2.1-lineage fork,
+  pre-2.13): https://github.com/rkcth/radiance — flag list,
+  GGUF packing claim, "unmatched weights keep their checkpoint
+  encoding". Read in the prior round; cited here as
+  pre-2.13 only.
+- nuvoid Qwen-Image-Edit-2511 card (gguf_bridge.py dequantise
+  bridge, rad-convert 2.9.0): https://huggingface.co/nuvoid/radiance-qwen-image-edit-2511
+- HF API, spellbreak merged BF16 repo (file tree, BF16 params):
+  https://huggingface.co/api/models/spellbreak/Muse-Glimmer-1.5-30B-uncensored
+- Repo evidence read this round (no new web fetches): EXPLORE.md
+  §K, §L; DECISIONS.md:28 / STATE.json run-3908 facts; prior
+  RESEARCH.md Q1–Q4 and Sources list above.
+- **Not retrieved (stated explicitly):** no 2.13.0 `rad-convert
+  --help` dump, no StillDeadcode/radiance source tree, no
+  2.13.0 release notes, no `rad-info` output. Upstream probing
+  was stopped by coord; those gaps are the reason the verdict is
+  INCONCLUSIVE rather than NO.

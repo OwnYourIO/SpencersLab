@@ -1,6 +1,6 @@
 {
   "feature": "2026/2026-12-ad-519-feat-glimmer-spellbreak-gguf-import",
-  "plan_status": "complete",
+  "plan_status": "approved",
   "final_review": {
     "verdict": "APPROVED",
     "session": "ses_d40b25cf8ffevXdk803KclxImN",
@@ -35,7 +35,7 @@
     "content_landed_in_main": false,
     "setback": "pending human merge of #637; then removal PR (removal, never revision: main)"
   },
-  "plan_status": "complete",
+  "plan_status": "approved",
   "replan_reason": "Owner direction 2026-12-28: add the import as an init container in charts/radiance (like radiance-fetch), not a standalone container/Job/workflow. The live spellbreak pod (scaled up despite replicas: 0 in Git) fails in the fetch init on PLACEHOLDER pack facts. C04: chart build FORM + build init container for the spellbreak entry; PLACEHOLDER fetch replaced by a build: block. C01/C02/C03 stand done.",
   "plan_reapproved": "coord 2026-12-27 after replan — G-IMPORT decoupled (import-unproven), C01 parked wiring only, owner/CI import-attempt leg dispatched before Initial Deployment",
   "plan_approved_by": "coord — Planning is not a Human in the Loop stop on this card (checked: Research, Deployment only); approved on the plan's recorded best guesses, with the mandatory Post Plan Research round still gating Initial Deployment / G-IMPORT",
@@ -168,6 +168,31 @@
         }
       ]
     },
+    "C05": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": ["C04"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d400777e9ffecFMWI9dpPlkyYq",
+      "review_session": "ses_d3ff1791affeY8W0u7IkcVS8qV",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d400777e9ffecFMWI9dpPlkyYq",
+          "status": "DONE",
+          "commit": "6ea60e2ff36300ad2f9abffcb69b1da61a1f55fb",
+          "note": "Safetensors+recipe branch (hasKey discriminator, GGUF render byte-identical), recipe carrier museglimmer-ct-spellbreak.recipe, 12 shards pinned (sum 59,553,432,752 B), no --lora (baked in, README-verified). c05 6 passed, c04 7 passed, full suite 13/319/14 baseline-identical, aislop pass."
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d3ff1791affeY8W0u7IkcVS8qV",
+          "status": "APPROVED",
+          "note": "Review re-ran all Commands; GGUF build.sh render byte-identical to base (3097 bytes); c06 change mechanical census-pin move only; no containers/workflow/renovate change. No CI read-back claimed."
+        }
+      ]
+    },
     "C04": {
       "status": "done",
       "wave": 4,
@@ -192,6 +217,17 @@
           "note": "Review re-ran all Commands independently (helm lint/template pass, c04 7 passed, full suite 13/313/14, FAILED set subset of parent baseline 14/304 — extra parent failure is fresh-worktree missing charts/base vendored deps, passes on HEAD; aislop pass). All ACs verified; no CI read-back claimed."
         }
       ]
+    },
+    "C05": {
+      "status": "pending",
+      "wave": 5,
+      "depends_on": ["C04"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "dev_session": null,
+      "review_session": null,
+      "handoffs": []
     }
   },
   "blocked": [],

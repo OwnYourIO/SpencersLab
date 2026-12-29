@@ -197,7 +197,10 @@ def test_chart_default_and_q4_render_no_build_init():
 def test_spellbreak_render_build_init_and_no_placeholder():
     """The spellbreak render carries exactly one radiance-build init on the
     radiance image, writable /models + readOnly /scripts, and no
-    PLACEHOLDER anywhere in its render or scripts."""
+    PLACEHOLDER anywhere in its render or scripts. AD-519 C05: the
+    build.sh stage is the safetensors+recipe branch (GGUF path closed),
+    so the render carries the shard facts and the recipe invocation —
+    the full pin lives in test_ad519_c05_build.py."""
     docs, raw = _render_block(SPELLBREAK)
     hits = _build_init(docs)
     assert len(hits) == 1, f"want one radiance-build init, got {[i['name'] for i in _inits(docs)]}"
@@ -214,19 +217,41 @@ def test_spellbreak_render_build_init_and_no_placeholder():
     assert "PLACEHOLDER" not in raw, "spellbreak render still carries a PLACEHOLDER"
     data = _configmap_data(docs)
     assert "PLACEHOLDER" not in (data.get("fetch.sh") or "") + (data.get("build.sh") or "")
-    assert GGUF_URL in data["build.sh"] and GGUF_SHA256 in data["build.sh"]
+    script = data["build.sh"]
+    assert 'OUTPUT="/models/radiance/muse-glimmer-30b-spellbreak-museglimmer-ct.rad"' in script
+    assert "model-00001-of-00012.safetensors" in script
+    assert "92cbecd24438599fc8600ded73eb185ed89abc1dc4fb92d8613cbc9ae98bdcb9" in script
+    assert 'rad-convert --arch "$ARCH" --recipe "$STAGE.recipe"' in script
+    assert "GGUF_URL" not in script and GGUF_URL not in script
+    assert "museglimmer-ct-spellbreak.recipe" in data
 
 
 def test_spellbreak_block_shape_in_service_values():
     """Source-side pin: no `fetch:` key, RADIANCE_MODEL_PATH == build.output,
-    replicas 0, build init enabled, pinned build facts."""
+    replicas 0, build init enabled. AD-519 C05: the build sub-map is the
+    safetensors+recipe shape — the 12-shard table byte-for-byte is pinned
+    in test_ad519_c05_build.py; this leg pins the shape and scalars."""
     block = R.lane_block(SPELLBREAK)
     entry = block["app-template"]["models"][0]
     assert "fetch" not in entry, f"spellbreak entry still carries fetch: {entry}"
-    assert entry["RADIANCE_MODEL_PATH"] == entry["build"]["output"] == OUTPUT
-    assert entry["build"] == {
-        "ggufUrl": GGUF_URL, "ggufSha256": GGUF_SHA256, "arch": "museglimmer",
-        "quant": "Q4_K_M", "output": OUTPUT}
+    new_output = "/models/radiance/muse-glimmer-30b-spellbreak-museglimmer-ct.rad"
+    assert entry["RADIANCE_MODEL_PATH"] == entry["build"]["output"] == new_output
+    build = entry["build"]
+    assert set(build) == {"safetensors", "companions", "arch", "recipe",
+                          "kvCacheDtype", "maxCtx", "output"}
+    assert len(build["safetensors"]) == 12
+    assert build["safetensors"][0]["rfilename"] == "model-00001-of-00012.safetensors"
+    assert build["safetensors"][-1]["rfilename"] == "model-00012-of-00012.safetensors"
+    assert [c["rfilename"] for c in build["companions"]] == [
+        "model.safetensors.index.json", "config.json", "generation_config.json",
+        "processor_config.json", "tokenizer.json", "tokenizer_config.json",
+        "chat_template.jinja"]
+    assert build["arch"] == "museglimmer"
+    assert build["recipe"] == "museglimmer-ct-spellbreak"
+    assert build["kvCacheDtype"] == "i8"
+    assert build["maxCtx"] == "1048576"
+    for banned in ("ggufUrl", "ggufSha256", "quant", "lora", "draft"):
+        assert banned not in build, f"spellbreak build still carries {banned}"
     ctrl = block["app-template"]["controllers"]["radiance"]
     assert ctrl["replicas"] == 0
     assert ctrl["initContainers"]["radiance-build"]["enabled"] is True

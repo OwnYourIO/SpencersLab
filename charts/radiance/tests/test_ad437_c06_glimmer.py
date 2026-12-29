@@ -146,15 +146,35 @@ def test_ac4_kv_dtype_and_served_id(lane):
         f"{lane} drafter {env['RADIANCE_NUM_SPECULATIVE_TOKENS']!r}, want 15 (RQ7, RESEARCH R2 [R11][R12])"
     fetch = lane_fetch(lane)
     if want["pack"] is None:
-        # [AD-519 C04: build: class — no fetch: sub-map at all; the pinned
-        # GGUF facts and the real output path are the pin.]
+        # [AD-519 C05: build: class — no fetch: sub-map at all; the pinned
+        # safetensors facts (HF tree API LFS table) and the real output
+        # path are the pin. The GGUF pin retired with the GGUF path:
+        # both --quant probes fail on gguf_ftype_15 (DECISIONS
+        # 2026-12-28), so the build sources the merged BF16 checkpoint
+        # through the chart-owned recipe instead.]
         assert fetch == {}, f"{lane} build: lane still carries a fetch sub-map: {fetch}"
         entry = doc()[lane]["app-template"]["models"][0]
-        assert entry["build"]["ggufSha256"] == \
-            "5bc019a92110ad1773fd7864ead3852ff8275052b085cd35d4131d8e30482cde"
-        assert entry["build"]["arch"] == "museglimmer"
-        assert entry["build"]["quant"] == "Q4_K_M"
-        assert entry["build"]["output"] == entry["RADIANCE_MODEL_PATH"]
+        build = entry["build"]
+        assert build["arch"] == "museglimmer"
+        assert build["recipe"] == "museglimmer-ct-spellbreak"
+        assert build["kvCacheDtype"] == "i8"
+        assert build["maxCtx"] == "1048576"
+        assert build["output"] == entry["RADIANCE_MODEL_PATH"] == \
+            "/models/radiance/muse-glimmer-30b-spellbreak-museglimmer-ct.rad"
+        assert len(build["safetensors"]) == 12
+        assert build["safetensors"][0]["sha256"] == \
+            "92cbecd24438599fc8600ded73eb185ed89abc1dc4fb92d8613cbc9ae98bdcb9"
+        assert build["safetensors"][0]["size"] == "2689663104"
+        assert build["safetensors"][-1]["sha256"] == \
+            "68cc6443d86514da71439eb6e6cc2a320f34600d2c903b2e6ef226c67801e9f3"
+        assert sum(int(f["size"]) for f in build["safetensors"]) == 59553432752
+        assert [c["rfilename"] for c in build["companions"]] == [
+            "model.safetensors.index.json", "config.json",
+            "generation_config.json", "processor_config.json",
+            "tokenizer.json", "tokenizer_config.json",
+            "chat_template.jinja"]
+        for banned in ("ggufUrl", "ggufSha256", "quant"):
+            assert banned not in build, f"{lane} build still carries {banned}"
     else:
         assert want["pack"] in fetch.get("url", "") + fetch.get("marker", ""), \
             f"{lane} fetch does not ride the {want['pack']} pack"
@@ -263,6 +283,9 @@ def test_ac1_glimmer_hits_are_the_new_surfaces_only():
         # [AD-519 C04: the build-form tests name the spellbreak glimmer
         # lane — sanctioned, not strays]
         r"|charts/radiance/tests/test_ad519_c04_build\.py"
+        # [AD-519 C05: the safetensors build-form tests name the
+        # spellbreak glimmer lane — sanctioned, not strays]
+        r"|charts/radiance/tests/test_ad519_c05_build\.py"
         r"|storm-runs/"
         r")")
     files = subprocess.run(

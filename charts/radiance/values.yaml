@@ -157,7 +157,11 @@ app-template:
   # A `build:` sub-map marks a pack built at boot by the radiance-build
   # init container (AD-519 C04) instead of fetched: the fetch FORM skips
   # such entries entirely (no fetch scalars required), and the build.sh
-  # FORM stages its ggufUrl/ggufSha256/arch/quant/output instead.
+  # FORM stages it instead. Presence of `build.safetensors` selects the
+  # safetensors+recipe branch (AD-519 C05: a sha256-gated checkpoint-dir
+  # download plus a chart-owned recipe from the carrier below); every
+  # other `build:` entry takes the GGUF branch
+  # (ggufUrl/ggufSha256/arch/quant/output).
   # Optional RADIANCE_* knobs (seqs, prefix cache, sampler, rope,
   # headroom, ...) ride the same entry under their env names and render
   # only when present, mirroring the single-entry OPTIONAL class. The
@@ -272,11 +276,18 @@ app-template:
           touch "$MARKER"
           echo "radiance staging: complete"
           {{- end }}
-        # THE BUILD FORM (AD-519 C04): the third FORM in this carrier, for
-        # `models:` entries carrying a `build:` sub-map. The fetch FORM
-        # skips those entries, so the radiance-build init container runs
-        # this instead: download the pinned GGUF, gate on its sha256, run
-        # rad-convert, and only then mark the pack built. The image's
+        # THE BUILD FORM (AD-519 C04, extended by C05): the third FORM in
+        # this carrier, for `models:` entries carrying a `build:` sub-map.
+        # The fetch FORM skips those entries, so the radiance-build init
+        # container runs this instead, and only marks the pack built after
+        # rad-convert and rad-info both pass. Presence of
+        # `build.safetensors` selects the safetensors+recipe branch: it
+        # stages a sha256-gated checkpoint directory, materialises the
+        # chart-owned recipe from /scripts, and converts from the
+        # directory. Every other `build:` entry takes the GGUF branch
+        # (download the pinned GGUF, gate on its sha256, convert). A
+        # failed safetensors convert keeps the staging directory for
+        # diagnosis — only a successful build removes it. The image's
         # busybox-only toolset is why the hash check probes for a bare
         # sha256sum first and falls back to the busybox applet.
         build.sh: |
@@ -292,6 +303,118 @@ app-template:
           {{- range .Values.models }}
           {{- if .build }}
           {{- $b := .build }}
+          {{- if hasKey $b "safetensors" }}
+          {{- if not $b.safetensors }}
+          {{- fail "AD-519 C05: models entry build.safetensors required" }}
+          {{- end }}
+          {{- if not $b.companions }}
+          {{- fail "AD-519 C05: models entry build.companions required" }}
+          {{- end }}
+          {{- $_ := required "AD-519 C05: models entry build.arch required" $b.arch }}
+          {{- $_ := required "AD-519 C05: models entry build.recipe required" $b.recipe }}
+          {{- $_ := required "AD-519 C05: models entry build.kvCacheDtype required" $b.kvCacheDtype }}
+          {{- $_ := required "AD-519 C05: models entry build.maxCtx required" $b.maxCtx }}
+          {{- $_ := required "AD-519 C05: models entry build.output required" $b.output }}
+          OUTPUT="{{ $b.output }}"
+          ARCH="{{ $b.arch }}"
+          RECIPE_SRC="/scripts/{{ $b.recipe }}.recipe"
+          KV_DTYPE="{{ $b.kvCacheDtype }}"
+          MAX_CTX="{{ $b.maxCtx }}"
+          MARKER="$OUTPUT.built"
+          STAGE="$(dirname "$OUTPUT")/.$(basename "${OUTPUT%.rad}").checkpoint"
+          if [ -f "$MARKER" ] && [ -f "$OUTPUT" ]; then
+            echo "radiance build: marker + pack present — skipping $OUTPUT"
+          else
+            mkdir -p "$(dirname "$OUTPUT")"
+            mkdir -p "$STAGE"
+            if [ ! -f "$RECIPE_SRC" ]; then
+              echo "radiance build: recipe $RECIPE_SRC not found (build.recipe {{ $b.recipe }})"
+              exit 1
+            fi
+            cp "$RECIPE_SRC" "$STAGE.recipe"
+            {{- range $f := concat $b.safetensors $b.companions }}
+            {{- $_ := required "AD-519 C05: models entry build file rfilename required" $f.rfilename }}
+            {{- $_ := required "AD-519 C05: models entry build file url required" $f.url }}
+            {{- $_ := required "AD-519 C05: models entry build file sha256 required" $f.sha256 }}
+            {{- $_ := required "AD-519 C05: models entry build file size required" $f.size }}
+            FILE_NAME="{{ $f.rfilename }}"
+            FILE_URL="{{ $f.url }}"
+            FILE_SHA256="{{ $f.sha256 }}"
+            FILE_SIZE="{{ $f.size }}"
+            PART="$STAGE/.{{ $f.rfilename }}.part"
+            echo "radiance build: download $FILE_NAME"
+            rc=0
+            curl --fail --location --retry 5 --retry-delay 10 --continue-at - --output "$PART" "$FILE_URL" || rc=$?
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 33 ]; then
+              echo "radiance build: curl failed rc=$rc for $FILE_NAME"
+              exit "$rc"
+            fi
+            if command -v sha256sum >/dev/null 2>&1; then
+              actual=$(sha256sum "$PART" | cut -d' ' -f1)
+            elif command -v busybox >/dev/null 2>&1 && busybox sha256sum /dev/null >/dev/null 2>&1; then
+              actual=$(busybox sha256sum "$PART" | cut -d' ' -f1)
+            else
+              echo "radiance build: sha256sum (bare or busybox sha256sum) not found"
+              exit 1
+            fi
+            if [ "$actual" != "$FILE_SHA256" ]; then
+              echo "radiance build: sha256 MISMATCH expected=$FILE_SHA256 actual=$actual for $FILE_NAME"
+              exit 1
+            fi
+            mv "$PART" "$STAGE/$FILE_NAME"
+            if command -v sha256sum >/dev/null 2>&1; then
+              actual=$(sha256sum "$STAGE/$FILE_NAME" | cut -d' ' -f1)
+            elif command -v busybox >/dev/null 2>&1 && busybox sha256sum /dev/null >/dev/null 2>&1; then
+              actual=$(busybox sha256sum "$STAGE/$FILE_NAME" | cut -d' ' -f1)
+            else
+              echo "radiance build: sha256sum (bare or busybox sha256sum) not found"
+              exit 1
+            fi
+            if [ "$actual" != "$FILE_SHA256" ]; then
+              echo "radiance build: sha256 MISMATCH expected=$FILE_SHA256 actual=$actual for $FILE_NAME"
+              exit 1
+            fi
+            actual_size=$(wc -c < "$STAGE/$FILE_NAME" | tr -d '[:space:]')
+            if [ "$actual_size" != "$FILE_SIZE" ]; then
+              echo "radiance build: size MISMATCH expected=$FILE_SIZE actual=$actual_size for $FILE_NAME"
+              exit 1
+            fi
+            {{- end }}
+            if [ ! -f "$STAGE/model.safetensors.index.json" ]; then
+              echo "radiance build: missing $STAGE/model.safetensors.index.json"
+              exit 1
+            fi
+            {{- range $s := $b.safetensors }}
+            if [ ! -f "$STAGE/{{ $s.rfilename }}" ]; then
+              echo "radiance build: missing shard $STAGE/{{ $s.rfilename }}"
+              exit 1
+            fi
+            {{- end }}
+            echo "radiance build: convert ($ARCH, recipe $RECIPE_SRC) -> $OUTPUT"
+            LOG="$OUTPUT.convert.log"
+            rc=0
+            rad-convert --arch "$ARCH" --recipe "$STAGE.recipe" --kv-cache-dtype "$KV_DTYPE" --max-ctx "$MAX_CTX" -o "$OUTPUT" "$STAGE" >"$LOG" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              # Keep $STAGE on failure: the 59 GB checkpoint is the
+              # diagnosis evidence, and a failed convert must not
+              # silently discard it the way a successful one does.
+              echo "radiance build: rad-convert failed rc=$rc — last 30 log lines:"
+              tail -n 30 "$LOG"
+              exit "$rc"
+            fi
+            if [ ! -s "$OUTPUT" ]; then
+              echo "radiance build: rad-convert left no non-empty $OUTPUT"
+              exit 1
+            fi
+            if ! rad-info "$OUTPUT"; then
+              echo "radiance build: rad-info rejected $OUTPUT"
+              exit 1
+            fi
+            touch "$MARKER"
+            rm -rf "$STAGE" "$STAGE.recipe" "$LOG"
+            echo "radiance build: complete $OUTPUT"
+          fi
+          {{- else }}
           {{- $_ := required "AD-519 C04: models entry build.ggufUrl required" $b.ggufUrl }}
           {{- $_ := required "AD-519 C04: models entry build.ggufSha256 required" $b.ggufSha256 }}
           {{- $_ := required "AD-519 C04: models entry build.arch required" $b.arch }}
@@ -367,11 +490,36 @@ app-template:
           fi
           {{- end }}
           {{- end }}
+          {{- end }}
           {{- else }}
           #!/bin/sh
           set -e
           exit 0
           {{- end }}
+        # THE MUSEGLIMMER-CT RECIPE (AD-519 C05): chart-owned recipe
+        # content for the safetensors branch of the build FORM, mounted
+        # readOnly at /scripts by the radiance-build init container. The
+        # FORM copies it into the staging checkpoint directory and passes
+        # it to rad-convert as --recipe. Trunk shape follows gostar77's
+        # published IQ4R-V4 wildcard rules; k/v stay bf16 and the head
+        # stays int8 per eniga's published 1.5 rules. No calibration
+        # input and no drafter rules: this carrier is tpl'd, so the body
+        # below carries no Helm sequences.
+        museglimmer-ct-spellbreak.recipe: |
+          # museglimmer-ct-spellbreak.recipe — Muse Glimmer 1.5 spellbreak
+          # trunk, from the published merged BF16 checkpoint.
+          # Wildcard trunk rules follow the published gostar77 IQ4R-V4
+          # shape; k/v stay bf16 and the head stays int8 per the published
+          # eniga 1.5 rules. Unmatched weights (embedding, norms, vision
+          # tower) keep the checkpoint encoding.
+          blk.*.attn_q.weight       gptq codes=u4 tcq=16 tcq_code=mad tcq_rows=1024 block=1x* scale=f32 transform=fwht128 tcq_gain=1.12 damp=0.01
+          blk.*.attn_gate.weight    gptq codes=u4 tcq=16 tcq_code=mad tcq_rows=1024 block=1x* scale=f32 transform=fwht128 tcq_gain=1.12 damp=0.01
+          blk.*.attn_k.weight       cast dtype=bf16
+          blk.*.attn_v.weight       cast dtype=bf16
+          blk.*.attn_output.weight  gptq codes=u5 tcq=16 tcq_code=mad tcq_rows=256 group=128 scale=bf16 dyn=1 transform=fwht128 tcq_gain=1.20 damp=0.01
+          blk.*.ffn_gate_up.weight  gptq codes=u4 tcq=16 tcq_code=mad tcq_rows=512 block=1x* scale=f32 transform=fwht128 tcq_gain=1.12 damp=0.01
+          blk.*.ffn_down.weight     gptq codes=u4 tcq=16 tcq_code=mad tcq_rows=256 block=1x* scale=f32 transform=fwht128 tcq_gain=1.12 damp=0.01
+          output.weight             rtn codes=i8 group=128 scale=bf16 clamp=sym rule=search
         # THE SERVE-COMPOSE FORM (C03 round 3, owner ruling D43): the same
         # carrier class on the serve side. The engine's argv is not lane data
         # except through env — the FORM owns the flag vocabulary and the
