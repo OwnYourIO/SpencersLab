@@ -613,6 +613,11 @@ ingress:
       service: gpu-searxng
       port: 8080
 
+    search:
+      serviceName: search
+      service: gpu-searxng
+      port: 8080
+
     drawio:
       serviceName: draw
       service: gpu-drawio

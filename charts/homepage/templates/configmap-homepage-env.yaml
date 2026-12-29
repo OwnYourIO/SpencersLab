@@ -5,4 +5,4 @@ metadata:
 data:
   HOMEPAGE_DOMAIN: {{ .Values.domain }}
   HOMEPAGE_OIDC_ISSUER: https://login.{{ .Values.domain }}/realms/SpencersLab
-  HOMEPAGE_EXTERNAL_URL: https://homepage.{{ .Values.domain }}
+  HOMEPAGE_EXTERNAL_URL: https://start.{{ .Values.domain }}

@@ -597,9 +597,6 @@ proxy:
       homepageApp: "metube"
       service: proxy-local-metube
       port: 8081
-    homepage:
-      service: proxy-local-homepage
-      port: 3000
     start:
       service: proxy-local-homepage
       port: 3000
