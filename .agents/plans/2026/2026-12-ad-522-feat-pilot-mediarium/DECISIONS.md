@@ -350,3 +350,95 @@ post-sync leg.
   `library-local-ingress` on proxy-local,
   `mediarium-ingress` on media). Unsynced at read time is a
   `BLOCKED` precondition, not a code failure.
+
+## Replan amendment — `library.*` SSO accepted limitation (2026-12-28, plan)
+
+Text-only amendment recording the focused OIDC-host research
+round appended to `RESEARCH.md` ("Why SSO fails on
+`library.spencerslab.com`"); no chart/service code, `STATE.json`,
+`FRICTION.md`, or `QUESTIONS.md` edit; `plan_status` stays
+`approved`. Amends `chunks/C04.md` (task, acceptance criterion 1,
+Notes for dev) and `chunks/C07.md` (accepted-limitation section,
+Notes pointer):
+
+- **Canonical callback, host-only binding cookie.** Mediarium's
+  OIDC callback is canonical: `oidcRedirect()` reads the single
+  `server.public_url` setting, so starting sign-in on
+  `library.spencerslab.com` still sends Keycloak the
+  `mediarium.*` callback
+  (`https://mediarium.spencerslab.com/api/auth/oidc/callback`).
+  The failure on `library.*` is the host-only `mediarium_oidc`
+  binding cookie (no `Domain`): the callback on `mediarium.*`
+  finds no binding cookie and fails `CodeState`
+  (`?signin_error=state`). This is not a Keycloak
+  `redirect_uri` mismatch.
+- **A `library.*` redirect URI alone is inert.** Adding
+  `https://library.spencerslab.com/api/auth/oidc/callback` to the
+  Keycloak client does nothing — Mediarium never sends it, so
+  Keycloak never returns there. Multi-host SSO needs an upstream
+  change (a public-URL allowlist with per-request selection, or
+  parent-domain cookies). No Keycloak-only, chart, or proxy
+  change is recorded as a fix.
+- **Accepted interim state.** SSO is
+  `mediarium.spencerslab.com`-only; `library.spencerslab.com` is
+  hub forward-auth + password sign-in. C04's SSO acceptance stays
+  on `mediarium.*` and the run is not gated on `library.*` SSO.
+  The upstream feature-request option is noted only if both-host
+  SSO is required.
+
+## Replan amendment — canonical SSO host moves to `library.spencerslab.com` (2026-12-29, plan)
+
+Text-only amendment on owner direction; no chart/service code,
+`STATE.json`, `FRICTION.md`, or `QUESTIONS.md` edit;
+`plan_status` stays `approved`. Amends the plan file (Status,
+Goal, Commands, chunk table, Risks, Q9), `chunks/C02.md`
+(ConfigMap task, new task, AC 6, Validation, Notes), `chunks/C03.md`
+(config-file task, AC 2, Validation), `chunks/C04.md` (title,
+Goal, owner-leg and UI tasks, accepted-limitation task, AC 1,
+Validation, Notes), and `chunks/C07.md` (Notes, accepted-
+limitation section, one no-change task). `RESEARCH.md` is left
+as the evidence record of why `library.*` failed under the old
+canonical host; this amendment supersedes its accepted-state
+recommendation, it does not rewrite it. The earlier
+`mediarium.*`-only SSO acceptance (2026-12-28, above) and the
+mesh-only `public_url` decisions are reversed by this entry;
+those entries stay as history.
+
+- **Canonical public URL — the one dev change.** The
+  config-as-code settings file's public URL moves to
+  `https://library.spencerslab.com`: in
+  `charts/mediarium/templates/configmap-mediarium-config.yaml`
+  line 10, `publicUrl: https://mediarium.{{ .Values.domain }}`
+  becomes `publicUrl: https://library.{{ .Values.domain }}`
+  (`settings.publicUrl` / `server.public_url`). This is a
+  post-done fix round against C02's template — C02's code
+  owner — not a new chunk, and no other key, chart, or service
+  file changes with it. After ArgoCD syncs it, the owner must
+  re-apply the settings file (apply-at-start on restart, or the
+  `GET/POST /api/system/config-file` check/apply path) and
+  restart so the new canonical URL takes effect in the stored
+  settings; a ConfigMap edit alone does not rewrite
+  `server.public_url`. C03 verifies the applied value; C04
+  gates OIDC enablement on it.
+- **Keycloak client (owner leg).** The registered redirect URI
+  becomes `https://library.spencerslab.com/api/auth/oidc/callback`.
+  The `mediarium.*` callback is no longer needed: Mediarium
+  never sends it once `public_url` is `library`, so registering
+  it would be inert. C04's owner-leg text and acceptance
+  criteria move to `library`: SSO sign-in via
+  `library.spencerslab.com` through the proxy-local hub
+  (forward-auth + OIDC).
+- **Break-glass inversion.** `mediarium.*` becomes the
+  password-only host: host-only cookies now make it the host
+  where the local-admin password sign-in is the check (a
+  `library.*` session is not sent to `mediarium.*`, and SSO
+  started on `mediarium.*` sends Keycloak the `library.*`
+  callback, whose binding-cookie lookup then fails
+  `CodeState` — `?signin_error=state` on the `library.*`
+  host). C04's break-glass check is therefore a
+  `mediarium.*` password sign-in; the retained local admin
+  account rule is unchanged.
+- **Unchanged by design.** The proxy-local `library` entry
+  (`target: mediarium` only), the media `library` ingress, and
+  the ServiceMonitor work are not touched — only the canonical
+  public URL and the SSO host expectations move.

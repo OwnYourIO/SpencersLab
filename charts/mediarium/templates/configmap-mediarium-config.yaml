@@ -7,7 +7,7 @@ data:
   mediarium-config.yaml: |
     formatVersion: 1
     settings:
-      publicUrl: https://mediarium.{{ .Values.domain }}
+      publicUrl: https://library.{{ .Values.domain }}
       torrentEnabled: false
       flareSolverrUrl: http://localhost:8191
     downloadClient:

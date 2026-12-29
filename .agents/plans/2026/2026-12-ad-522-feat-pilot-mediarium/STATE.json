@@ -84,7 +84,8 @@
       "last_verdict": "APPROVED",
       "handoffs": [
         "dev DONE commit 7cdf11ae1b1f8f19bc9548833b210b6387deb39d (ses_d4580720bffeI4vdILLqE0Tvg7)",
-        "review APPROVED (ses_d4573e8c3ffe6m7YtsrHHSh0PX); camelCase config keys verified upstream-equivalent; CI read-back pending at coord check"
+        "review APPROVED (ses_d4573e8c3ffe6m7YtsrHHSh0PX); camelCase config keys verified upstream-equivalent; CI read-back pending at coord check",
+        "fix round: canonical publicUrl flipped mediarium -> library (commit ddbe00b, review APPROVED (ses_d3d261a3fffevyMq1Sll1JfnFq)); owner must re-apply settings file + restart after sync for C03 to confirm"
       ]
     },
     "C03": {
@@ -133,17 +134,18 @@
       "handoffs": []
     },
     "C07": {
-      "status": "blocked",
+      "status": "done",
       "wave": 4,
       "depends_on": ["C02"],
       "dev_rounds": 1,
       "review_rounds": 1,
       "dev_session": "ses_d4096e6d4ffeJH09dWUg4IvQHB",
-      "last_verdict": "BLOCKED (live read-back only; code portion APPROVED)",
+      "last_verdict": "APPROVED (live read-back passes; umbrella OutOfSync is unrelated prune backlog)",
       "handoffs": [
         "dev code DONE commit 377c28c67e05faff157ab6fe7b64fc1cca178ebe (proxy-local library: target: mediarium only)",
         "review APPROVED (code portion) (ses_d4093db09ffeEQJtjzEKdbpFJq). Live read-back (AC5) blocked: branch unpushed, proxy-local OutOfSync — needs push, sync, and re-read.",
-        "fix round: media-side library ingress entry added (hub preserves Host, no rewrite middleware), commit 3839323, review APPROVED (ses_d3fb62755ffePjd5dDXRrB8d4q)"
+        "fix round: media-side library ingress entry added (hub preserves Host, no rewrite middleware), commit 3839323, review APPROVED (ses_d3fb62755ffePjd5dDXRrB8d4q)",
+        "live read-back after #658 merge: library-ingress (media), library-service/library-ingress/library-local-ingress (proxy-local) all present and Synced. Umbrella OutOfSync investigated read-only: 18 requiresPruning orphans from AD-521/cf-160/AD-403, unrelated to AD-522; library trio field-identical to main render."
       ]
     }
   },
@@ -176,6 +178,24 @@
       "head_sha": "db9042ddd8a832760833340ec9a55eb8c63e2247",
       "opened_by": "agent-deploy (follow-up PR for C07)",
       "state": "open, mergeable: true after base catch-up (merge origin/main into branch, conflicts confined to the 3 coord-owned plan files, validations re-run)"
+    },
+    {
+      "number": 658,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/658",
+      "head": "ad-522-feat-pilot-mediarium",
+      "base": "main",
+      "head_sha": "fa1859df5e1468d84b186e00602ca759d1876efe",
+      "opened_by": "agent-deploy (follow-up PR for the library host fix)",
+      "state": "open, mergeable: true after base catch-up (merge origin/main into branch, validations re-run); media-side library ingress fix reviewed APPROVED"
+    },
+    {
+      "number": 672,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/672",
+      "head": "ad-522-feat-pilot-mediarium",
+      "base": "main",
+      "head_sha": "83379d897079af1e1b6a7a025679e5fe3defa08f",
+      "opened_by": "agent-deploy (canonical-host flip to library)",
+      "state": "open, mergeable: true on creation; no catch-up needed"
     }
   ],
   "initial_deployment": {

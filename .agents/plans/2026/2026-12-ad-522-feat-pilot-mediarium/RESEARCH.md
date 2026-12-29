@@ -856,3 +856,304 @@ password sign-in off does not revoke API keys.
   (`ea_client_id` username / `ea_secret` password LOGIN precedent),
   `scripts/warpgate-keycloak/README.md` (Keycloak not managed as
   code; LOGIN handoff), `chunks/C01.md`, `chunks/C02.md`, `chunks/C04.md`
+
+## Focused round — Why SSO fails on `library.spencerslab.com` (second host, owner report)
+
+Owner report: SSO works on `mediarium.spencerslab.com` but not on
+`library.spencerslab.com` (same backend `media-mediarium:8264`; the
+proxy-local hub preserves the `Host` header, and the media `library`
+Ingress now serves that host too). The screenshot was unreadable, so
+this round is determined from upstream source read directly at
+`main` (tree `67107b9`), plus this checkout's chart/proxy grounding
+(`charts/mediarium/templates/configmap-mediarium-config.yaml` sets
+`publicUrl: https://mediarium.{{ .Values.domain }}`,
+`services/media/prod/values.yaml` `library:` → `media-mediarium:8264`,
+`services/proxy-local/prod/values.yaml` `library: target: mediarium`
+behind the hub forward-auth chain, `charts/traefik/templates/middleware-oidc-keycloak.yaml`).
+
+### TL;DR
+
+- The callback is built from the single configured
+  `server.public_url` (`https://mediarium.spencerslab.com`), never
+  from the incoming `Host` — so starting on `library.*` still sends
+  the browser to Keycloak with the `mediarium.*` `redirect_uri`, and
+  Keycloak correctly returns it to `mediarium.*`.
+- That cross-host return is what breaks: the `mediarium_oidc`
+  binding cookie is host-only, so the callback on `mediarium.*`
+  finds no binding cookie and fails `state` — before any token
+  exchange. It is not a Keycloak `redirect_uri` mismatch.
+- Mediarium is single-host by design: one scalar `server.public_url`,
+  no multi-URL/host list, and the session cookie is host-only too,
+  so a session made on `mediarium.*` is not sent to `library.*`.
+- Fix: neither an extra Keycloak redirect URI nor a repo/proxy
+  change alone fixes it. True multi-host SSO needs an upstream
+  change; until then `library.*` is password-only (behind hub
+  forward-auth), and SSO stays `mediarium.*`-only.
+
+### 1. How the `redirect_uri` / callback URL is built
+
+`handleOIDCStart` and `handleOIDCCallback` both call
+`oidcRedirect()` (`internal/api/oidc_signin.go`), which is
+`oidcauth.RedirectURL(s.configuredPublicURL())`.
+`configuredPublicURL()` (`internal/api/signin_methods.go`) reads the
+single settings row `settings.KeyPublicURL` = `"server.public_url"`,
+trims whitespace/trailing `/`, and returns it. `RedirectURL`
+(`internal/oidcauth/oidcauth.go`) parses that value, requires
+`http`/`https` plus a host, drops user/query/fragment, and appends
+`/api/auth/oidc/callback` (a path already present in the public URL
+is kept — `TestRedirectURL` in `internal/oidcauth/oidcauth_test.go`).
+
+No `Host`, `X-Forwarded-Host` or request URL is read anywhere on
+this path. The header comment in `oidc_signin.go` states the reason
+explicitly: "The callback address is made from the public address
+in the settings, never from the request, so a forged Host header
+cannot make the provider send a code anywhere else." The upstream
+test `TestOIDCNextAndRedirectAddress` (`internal/api/signin_oidc_test.go`)
+proves it: a start request with `Host: evil.example.com`,
+`X-Forwarded-Host: evil.example.com` and `Origin:
+https://evil.example.com` still returns `redirect_uri =
+<publicURL>/api/auth/oidc/callback`. Hub Host preservation is
+therefore irrelevant to the `redirect_uri` — it is never consulted.
+
+Both ends recompute the same canonical value, and `Begin` stores
+it in the server-side pending entry while `Finish` refuses if
+`pend.redirect != redirect` ("the setup changed during the
+sign-in"). So a callback that *did* arrive on a second host would
+pass the redirect-string check; the failure below happens earlier,
+on the binding cookie.
+
+### 2. What exactly fails on `library.spencerslab.com`
+
+Sequence when the sign-in is started on `library.*`:
+
+1. `handleOIDCStart` sets the `mediarium_oidc` binding cookie on
+   the **library** host only (see §4), then redirects the browser
+   to Keycloak with `redirect_uri=https://mediarium.spencerslab.com/api/auth/oidc/callback`.
+2. Keycloak accepts it — that URI is registered and the
+   `mediarium.*` flow works — and sends the browser back to
+   **`mediarium.*`**, never to `library.*`.
+3. `handleOIDCCallback` on `mediarium.*` reads the
+   `mediarium_oidc` cookie: the browser has none for that host.
+   It clears (no-op), then `Finish` finds `binding == ""` and
+   returns `CodeState` ("the browser that finished the sign-in is
+   not the one that started it"). The handler maps that to
+   `/?signin_error=state` on the `mediarium.*` host — the docs'
+   "started in another browser" wording. The pending state/nonce
+   are consumed either way, so retrying the same return cannot
+   succeed.
+
+So the failure is **not** a Keycloak `redirect_uri` mismatch
+(Keycloak never sees a `library.*` URI from Mediarium, and the
+`mediarium.*` URI it does see is valid), and **not** Mediarium
+refusing the second host outright or a discovery problem. It is
+the host-only binding cookie breaking a deliberately cross-host
+return. The second barrier is the session: on success the
+`mediarium_session` cookie is set on `mediarium.*` only and the
+browser lands on `URLBase + next` (`/`) on that host. A later
+visit to `library.*` has no session cookie, so it is
+unauthenticated again. Password sign-in works per-host because it
+sets its own host-only session cookie on whichever host was used;
+OIDC cannot, because its callback is pinned to one host.
+
+If the unreadable screenshot showed a Keycloak "Invalid
+parameter: redirect_uri" page rather than the Mediarium
+`signin_error=state` page, this model is wrong for that attempt
+(e.g. the client did not yet have the `mediarium.*` URI then) —
+see Open questions. The checkable prediction from this round is a
+Mediarium log line `auth: single sign-on failed` with `code=state`.
+
+### 3. Is more than one public URL / host supported for OIDC?
+
+No — single-host by design. Evidence:
+
+- `server.public_url` is one scalar string: `KeyPublicURL` in
+  `internal/settings/settings.go`, `PublicURL *string` in
+  `internal/api/handlers_settings.go`, validated as one
+  `checkHTTPURL` value in `internal/api/settings_validate.go`,
+  shown as a single input in `web/src/components/PublicAddress.tsx`,
+  and reported as a single `RedirectURL` in `oidcPayload`.
+- There is no `public_urls` list, host allowlist, or
+  per-host redirect setting anywhere: `oidcauth.Config` carries
+  only one provider (issuer/client/scopes/claims), and enabling
+  OIDC (`handlePutOIDC`) requires exactly one parseable public
+  URL plus a live discovery document; `oidcActive` re-checks the
+  same single value on every start/callback.
+- Docs say the same: `docs/accounts.md` (Single sign-on, step 1)
+  — "Set the address you open Mediarium at … Mediarium builds the
+  return address from it, never from what a browser sends."
+  `server.public_url` also drives passkeys (`passkeyOriginOf`:
+  rpID = that host; docs: "opened at a different address,
+  passkeys don't show up") and notification links.
+
+Adding `https://library.spencerslab.com/api/auth/oidc/callback`
+to the Keycloak client therefore does nothing: Mediarium never
+sends that URI, Keycloak never returns there, and `Finish`
+expects the `mediarium.*` one. Keycloak's exact-match rule
+(Keycloak Server Administration Guide, "Valid Redirect URIs")
+only matters for the one URI Mediarium actually sends.
+
+### 4. Other host-dependent OIDC behaviour
+
+- **Issuer discovery: not host-dependent.** `providerFor(issuer)`
+  (`internal/oidcauth/oidcauth.go`) caches discovery by issuer
+  only and go-oidc checks the issuer reported by the discovery
+  document against the configured one. The start, callback,
+  `Test the provider` and enable-time discovery all use the
+  issuer, never the incoming host.
+- **State / nonce / PKCE: server-side, not host-keyed.** The
+  pending entry is keyed by `state` (10-minute TTL, single-use);
+  nonce and PKCE verifier are checked against that entry, and
+  the ID-token issuer/audience/expiry checks are unaffected by
+  host. Only the browser-binding proof is a cookie, and it is
+  the host-dependent part.
+- **Binding cookie is host-only.** `setBindingCookie`
+  (`internal/api/oidc_signin.go`) sets
+  `Name: mediarium_oidc`, `Path: <URLBase>/api/auth/oidc`,
+  `HttpOnly`, `SameSite=Lax` (deliberately Lax: the browser
+  returns from the provider cross-site), `MaxAge = StateTTL` —
+  and **no `Domain` attribute**, so the browser scopes it to the
+  host that set it. `TestOIDCBindingCookie` asserts exactly this
+  shape (and `Secure` when `X-Forwarded-Proto: https` arrives
+  from a trusted proxy).
+- **Session cookie is host-only too.** `SetSessionCookieAt`
+  (`internal/auth/middleware.go`): `Path: /` (or `URLBase`),
+  `HttpOnly`, `SameSite=Strict`, again **no `Domain`**. A
+  session made on one host is never sent to the other.
+- **`Secure` flag / trusted proxies: secondary, not the failure.**
+  `isHTTPS` (`internal/httpsec/proxies.go`) trusts
+  `X-Forwarded-Proto`/`Forwarded` only from a trusted proxy
+  (`TRUSTED_PROXIES`; empty = `private`, RFC 1918/CGNAT/loopback).
+  This chart sets neither `TRUSTED_PROXIES` nor
+  `ALLOWED_ORIGINS`, so the default likely covers the Traefik
+  hops — but even a non-Secure cookie is sent over HTTPS, and
+  the OIDC start/callback are GETs (the CSRF gate passes GETs),
+  so this cannot explain the `library.*` failure.
+- **Hub forward-auth is a separate gate, not Mediarium SSO.**
+  `library.*` on proxy-local carries the
+  `kube-system-oidc-keycloak@kubernetescrd` middleware
+  (`charts/traefik/templates/middleware-oidc-keycloak.yaml`:
+  `keycloakopenid` plugin, `UseAuthHeader: "false"`,
+  `TokenCookieName: AUTH_TOKEN`, `Scope: openid`) — a Keycloak
+  login for the hub, before Mediarium is reached. Mediarium's
+  own reverse-proxy sign-in (`internal/api/proxy_signin.go`) is
+  off by default and only signs in when an admin sets a header
+  plus the proxy's addresses in the UI; this chart sets
+  neither, and `validProxyHeader` rejects `X-Forwarded-*`
+  names. So hub authentication does not sign the user into
+  Mediarium, does not inject an identity Mediarium trusts by
+  default, and does not break the callback (the callback host,
+  `mediarium.*`, bypasses the hub). It only explains why
+  `library.*` first bounces to `login.*` — a different
+  "SSO" from the Mediarium OIDC flow in C04.
+
+### Fix recommendation
+
+- **Owner Keycloak leg alone: no fix.** Adding the `library.*`
+  callback URI to the client is harmless but inert (see §3).
+  It is only needed if/when Mediarium can actually send it.
+- **Repo / proxy change alone: no complete fix.** Pointing the
+  chart's `publicUrl` at `library.*` moves SSO capability to
+  that host and breaks `mediarium.*` symmetrically. Redirecting
+  `library.*` `/api/auth/oidc/*` to `mediarium.*` would stop
+  the error but land the session on `mediarium.*` only —
+  `library.*` would still be unauthenticated. Do not record
+  either as a fix in C04/C07.
+- **Both (upstream + owner): the only true multi-host fix.**
+  An upstream change is required, either (a) an allowlist of
+  public URLs with per-request selection of the matching one
+  (trusted-proxy `Host`/`X-Forwarded-Host` validated against
+  the allowlist, used for `redirect_uri` and the binding
+  cookie), or (b) parent-domain (`Domain=.spencerslab.com`)
+  binding/session cookies so a flow started on one host
+  completes on the other. Either way the owner then adds both
+  redirect URIs to the Keycloak client. This is an upstream
+  feature request, not a repo-side patch.
+- **Accepted state until then (recommended):** SSO is
+  `mediarium.*`-only. `library.*` is hub forward-auth plus
+  Mediarium password sign-in (per-host session). Keep
+  `server.public_url = https://mediarium.spencerslab.com`
+  (the chart ConfigMap already does). Record the `library.*`
+  OIDC failure as an expected upstream limitation in C04/C07,
+  not a defect to fix by Keycloak or proxy tweaks.
+- **Separate design, not a drop-in fix:** enabling Mediarium's
+  proxy sign-in trusting the hub's identity header would make
+  `library.*` hub-authenticated without the OIDC flow, but it
+  needs its own research round (which header the
+  `jmcarbo/keycloakopenid` fork actually injects, the proxy
+  addresses Mediarium should trust, account-name matching) and
+  it applies backend-wide, not `library.*`-only. Do not adopt
+  it as the answer to this report without that round.
+
+### Implications for the plan
+
+1. C04 AC 1 stays `mediarium.*`-only; do not add a `library.*`
+   sign-in criterion. C07 should state that hub access is
+   forward-auth + password, and that Mediarium OIDC on
+   `library.*` is expected to fail (`signin_error=state`) on
+   the current upstream — not a C07/C04 defect.
+2. No Keycloak change and no chart/proxy change is warranted
+   for this report. The only new work, if the owner wants both
+   hosts to do SSO, is an upstream feature request plus the
+   later owner leg adding the second redirect URI.
+3. Verify the live symptom once (Mediarium log `code=state`
+   vs a Keycloak error page) before closing this as the
+   accepted limitation — the screenshot was unreadable, so
+   this diagnosis is upstream-evidence-only.
+
+### Open questions
+
+1. Live symptom check: does the `library.*` attempt end on
+   `mediarium.*` with `?signin_error=state` (predicted here),
+   or on a Keycloak `redirect_uri` error page (which would
+   mean the client lacked the `mediarium.*` URI at that time)?
+2. Does the owner need `library.*` as a *primary* SSO host
+   (then switch the single canonical `public_url` to it and
+   accept `mediarium.*` losing OIDC), or both hosts equally
+   (then only the upstream change above helps)?
+3. Would upstream accept an allowlist of public URLs, or
+   parent-domain cookies? The request should cite
+   `oidc_signin.go` / `oidcauth.go` and the host-only
+   `mediarium_oidc` / `mediarium_session` cookies.
+
+### Sources (this round)
+
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/api/oidc_signin.go
+  (`oidcRedirect`, `setBindingCookie`/`clearBindingCookie`,
+  `handleOIDCStart`, `handleOIDCCallback`, `handlePutOIDC`,
+  `handleTestOIDC`)
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/oidcauth/oidcauth.go
+  (`Config`, `Begin`/`Finish` pending + redirect check,
+  `providerFor`, `RedirectURL`, `CookieName`, `StateTTL`)
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/api/signin_methods.go
+  (`configuredPublicURL`, `oidcActive`, `passkeyOriginOf`)
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/settings/settings.go
+  (`KeyPublicURL = "server.public_url"`)
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/api/handlers_settings.go
+  (`PublicURL` single field) and
+  https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/api/settings_validate.go
+  (single `checkHTTPURL`)
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/auth/middleware.go
+  (`SetSessionCookieAt` / `ClearSessionCookieAt`: path, Strict,
+  no `Domain`)
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/httpsec/proxies.go
+  (`ParseProxies` default `private`, `IsHTTPS`, `PublicHosts`)
+  and `internal/api/security.go` (`isHTTPS`)
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/api/proxy_signin.go
+  (reverse-proxy sign-in off by default; header/address config)
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/api/signin_oidc_test.go
+  (`TestOIDCNextAndRedirectAddress`, `TestOIDCBindingCookie`,
+  `TestOIDCCallbackAttacks`)
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/internal/oidcauth/oidcauth_test.go
+  (`TestRedirectURL`)
+- https://raw.githubusercontent.com/rdborg/Mediarium/main/docs/accounts.md
+  (Single sign-on step 1; passkeys tied to the public address)
+- https://www.keycloak.org/docs/latest/server_admin/index.html
+  (Valid Redirect URIs: exact, case-sensitive matching)
+- Repo grounding: `charts/mediarium/templates/configmap-mediarium-config.yaml`
+  (`publicUrl: https://mediarium.{{ .Values.domain }}`),
+  `charts/mediarium/values.yaml` (no `TRUSTED_PROXIES` /
+  `ALLOWED_ORIGINS`), `services/media/prod/values.yaml`
+  (`library:` → `media-mediarium:8264`),
+  `services/proxy-local/prod/values.yaml` (`library: target:
+  mediarium`), `charts/traefik/templates/middleware-oidc-keycloak.yaml`,
+  `chunks/C04.md`, `chunks/C07.md`
