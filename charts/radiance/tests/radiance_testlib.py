@@ -1896,15 +1896,14 @@ GLIMMER_LANES = {
         "kv_dtype": "i8",
         "pack_repo": "Danielkgr/Muse-Glimmer-1.5-30B-IQ8R-Radiance",
     },
-    # [AD-519, dated 2026-12-27: the spellbreak lane joins the standalone pin
+    # [AD-519 C04: the spellbreak lane joins the standalone pin
     # (parked/owner-gated like its siblings, NOT a LANES/NEW_LANE_NAMES entry).
-    # The pack is UNBUILT — the G-IMPORT import is unproven and the owner/CI
-    # import-attempt leg owns the build — so pack_repo is the PLACEHOLDER-tolerant
-    # hole until the owner build leg grounds it (never a guessed repo/oid).]
+    # Its pack is built at boot by radiance-build from the pinned GGUF
+    # (build: sub-map, no fetch:), so pack_repo names the GGUF source repo.]
     "radiance-glimmer-spellbreak-tp2": {
         "served_id": "muse-glimmer-30b-spellbreak",
         "kv_dtype": "i8",
-        "pack_repo": "<PLACEHOLDER: built spellbreak .rad repo — owner HF upload location>",
+        "pack_repo": "spellbreak/Muse-Glimmer-1.5-30B-uncensored-GGUF",
     },
 }
 

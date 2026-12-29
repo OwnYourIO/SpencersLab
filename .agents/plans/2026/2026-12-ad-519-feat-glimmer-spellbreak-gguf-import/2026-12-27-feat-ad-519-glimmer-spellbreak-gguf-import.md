@@ -70,6 +70,11 @@ without it the helm-guarded tests mass-skip).
   ticket branch, read the job logs, and write `IMPORT-ATTEMPT.md` into this
   feature folder with the verbatim evidence plus a G-IMPORT verdict update in
   `DECISIONS.md`.
+- C04 build-form validation: `helm lint charts/radiance` + `helm template
+  charts/radiance`; `pytest charts/radiance/tests/test_ad519_c04_build.py -q`;
+  `pytest charts/radiance/tests -q` (pre-existing baseline 13 failures —
+  no new ones); `npx aislop ci --changes`. No live boot claim: the
+  `replicas: 1` flip is an owner act.
 - C03 container validation (local, static only — no docker daemon in agent
   sessions): `sh -n containers/radiance-glimmer-import/import.sh`;
   `pytest containers/radiance-glimmer-import/tests -q` (per-directory);
@@ -84,6 +89,7 @@ without it the helm-guarded tests mass-skip).
 | C01 | Import-path spellbreak lane: radiance release block + litellm lane row + pack-pinning tests | L | 1 | [] | — (gated by G-IMPORT, which is a coord gate, not a chunk) |
 | C02 | GGUF import attempt workflow: `rad-convert` in the pinned Radiance 2.13.0 image, evidence either way | M | 2 | [C01] | C01 landed the parked lane and the open PR branch the workflow is added to and dispatched from; the dispatch reads back against that branch, and no import-ok claim may precede the evidence |
 | C03 | Containerised import attempt: `containers/radiance-glimmer-import/` (Dockerfile + `import.sh` entrypoint) with the `--arch museglimmer` retry, deleting the C02 workflow | M | 3 | [C02] | C02's run 3908 proved the GGUF reads but the arch name mismatches (`muse-glimmer` vs plugin `museglimmer`); the retry is a container run, not a workflow dispatch, and C03 supersedes the workflow form |
+| C04 | Boot-time import as a `radiance-build` init container: chart-owned `build.sh` FORM + `build:` sub-map for the spellbreak entry, fetch FORM skips `build:` entries, `radiance-build` initContainer (radiance image, `sh /scripts/build.sh`) | M | 4 | [] | Owner direction 2026-12-28 supersedes the C03 container as the boot path: the live spellbreak pod dies in the fetch init on PLACEHOLDER pack facts; the import must be an init container like `radiance-fetch`, not a standalone container/Job/workflow. C04 is independent of C01–C03's artifacts (it edits only the chart + spellbreak block) and needs no evidence beyond run 3908's `--arch museglimmer` retry shape. C01–C03 stand done and untouched. |
 
 ## Wave order
 1. **Gate G-IMPORT (coord, pre-chunk — not a chunk). RE-AUTHORED at replan
@@ -140,6 +146,23 @@ without it the helm-guarded tests mass-skip).
    from the pinned 2.13.0 layer listing: busybox-only applets
    (`sha256sum`/`stat`/`df`/`free` via `busybox <applet>`), real
    `curl` + `jq`, no python3.
+6. C04 (replan follow-up, owner direction 2026-12-28) — the import moves
+   into the pod: `charts/radiance` gains a `build.sh` FORM (same
+   `radiance-fetch` ConfigMap carrier, per-`models:`-entry `build:`
+   sub-map: `ggufUrl`/`ggufSha256`/`arch`/`quant`/`output`) and a
+   `radiance-build` init container on the radiance image itself
+   (`sh /scripts/build.sh`, writable `/models`), enabled only by the
+   spellbreak release block; the fetch FORM skips `build:` entries, so
+   no PLACEHOLDER fetch attempt fires. The spellbreak block replaces its
+   PLACEHOLDER `fetch:` with the pinned `build:` block (sha256
+   `5bc019a9…82cde`, `arch: museglimmer`, Q4_K_M) and
+   `RADIANCE_MODEL_PATH` becomes the real output path. `replicas:` stays
+   0 in Git — the ramp flip is an owner act, and the live pod anomaly
+   (a pod running despite `replicas: 0`, dying in the fetch init) is
+   recorded in DECISIONS, not papered over. The C03 container and the
+   C02 workflow deletion stand; C04 does not resurrect either. The
+   boot itself is a live receipt on the owner's `replicas: 1` flip —
+   C04 claims render + tests only.
 
 ## Initial Deployment (the ONE `charts:` entry)
 - Entry: category `gpu`, appName `radiance-glimmer-spellbreak-tp2`, file

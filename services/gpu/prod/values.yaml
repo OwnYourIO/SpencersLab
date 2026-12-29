@@ -4132,11 +4132,11 @@ radiance-glimmer-q8-tp2:
 # history — any other pool claim is a boot-time failure class). i8 KV is the
 # Glimmer attention class (i4r KV was refused at boot on q4, ROUND 6); the
 # 1048576 window is the 1.5 base's TRAINED window (no rope-scaling knob);
-# drafter 15 (DFlash2-in-pack, every published measurement). STAGING GATE
-# (owner leg): the pack is NOT built — the model path, fetch url and lfsSha
-# carry the marked PLACEHOLDER holes (never a guessed digest or URL), the
-# owner builds and uploads OUTSIDE this ticket, and the pack-PVC space word
-# re-opens with the build. No RADIANCE_TP_WIRE (dense model), no
+# drafter 15 (DFlash2-in-pack, every published measurement). STAGING GATE:
+# the pack is built at boot by the radiance-build init container (AD-519
+# C04) from the pinned spellbreak GGUF — no owner upload leg, no PLACEHOLDER
+# pack identity. `replicas: 0` stays until the owner flips the ramp; the
+# build runs on the first boot after that flip, never before it. No RADIANCE_TP_WIRE (dense model), no
 # host-floor/scheduler knobs (C27 posture).]
 radiance-glimmer-spellbreak-tp2:
   app-template:
@@ -4145,7 +4145,7 @@ radiance-glimmer-spellbreak-tp2:
       # trained window, drafter 15, measured-shape adds from the sibling
       # glimmer lanes' tested configs. The served id is the repo-local best
       # guess (coord ruling 5 — no published .rad id exists to correct it).
-      - RADIANCE_MODEL_PATH: "<PLACEHOLDER: built spellbreak .rad filename under /models/radiance — post-build>"
+      - RADIANCE_MODEL_PATH: /models/radiance/muse-glimmer-30b-spellbreak-Q4_K_M.rad
         RADIANCE_SERVED_ID: muse-glimmer-30b-spellbreak
         RADIANCE_TP: "2"
         RADIANCE_MAX_MODEL_LEN: "1048576"
@@ -4157,16 +4157,23 @@ radiance-glimmer-spellbreak-tp2:
         RADIANCE_GPU_HEADROOM_MIB: "256"
         pin: true
         priority: 100
-        fetch:
-          lfsSha: "<PLACEHOLDER: built .rad lfsSha — post-build sha256>"
-          url: "<PLACEHOLDER: built spellbreak .rad URL — owner HF upload location>"
-          marker: /models/radiance/.staged-$LFS_SHA
+        build:
+          ggufUrl: https://huggingface.co/spellbreak/Muse-Glimmer-1.5-30B-uncensored-GGUF/resolve/main/Muse-Glimmer-1.5-30B-uncensored-Q4_K_M.gguf
+          ggufSha256: "5bc019a92110ad1773fd7864ead3852ff8275052b085cd35d4131d8e30482cde"
+          arch: museglimmer
+          quant: Q4_K_M
+          output: /models/radiance/muse-glimmer-30b-spellbreak-Q4_K_M.rad
     controllers:
       radiance:
-        # Parked: replicas 0 until the owner build leg lands the pack and the
-        # owner flips the ramp (the pair-exclusive eviction of q4 is the
-        # owner's act — a both-at-1 sync would leave this pod Pending).
+        # Parked: replicas 0 until the owner flips the ramp — the
+        # pair-exclusive eviction of q4 is the owner's act (a both-at-1
+        # sync would leave this pod Pending). The radiance-build init
+        # below builds the pack at boot (staging), so no upload leg
+        # gates the flip.
         replicas: 0
+        initContainers:
+          radiance-build:
+            enabled: true
         containers:
           radiance:
             # The lane's serving specifics live in the `models:` entry above
@@ -4188,9 +4195,10 @@ radiance-glimmer-spellbreak-tp2:
                 cpu: "8"
                 memory: "60Gi"
                 amd.com/gpu-r9700: "2"
-        # No initContainers here (D35): the staging init is chart mechanism —
-        # identical bytes to every sibling's by construction, with this
-        # release's pack facts in the `models:` entry above.
+        # The staging init is chart mechanism (D35) — identical bytes to
+        # every sibling's, with this release's pack facts in the `models:`
+        # entry above. radiance-build is enabled above for the same reason
+        # in reverse: only this release builds instead of fetching.
 
 # Owner ask 2026-11-30 (cf-161, RULED 2026-12-01 D18): "update the radiance
 # and/or gpu monitoring scrape period from 1 min to 15s" — gpu now scrapes at

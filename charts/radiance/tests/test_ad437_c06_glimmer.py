@@ -12,10 +12,9 @@
 # RDNA3 wall (RESEARCH §5, DECISIONS): both lanes claim amd.com/gpu-r9700
 # ONLY — a W7900 claim is a boot-time failure class until Radiance PRs
 # #1442/#1443 merge, so the no-W7900 arm is a real pin, not a style note.
-# [AD-519, dated 2026-12-27: the spellbreak lane joins the census parked at
-# replicas 0 with the unbuilt-pack PLACEHOLDER arms (pack: None) — the
-# G-IMPORT import is unproven; the oid pins arm once the owner build leg
-# grounds real oids.]
+# [AD-519 C04: the spellbreak lane joins the census parked at replicas 0
+# with the build: class (pack: None) — its pack is built at boot from the
+# pinned GGUF, no fetch: sub-map.]
 
 from __future__ import annotations
 
@@ -47,10 +46,9 @@ LANES = {
         "pack": "Muse-Glimmer-1.5-30B-IQ8R",
         "litellm_row": "lane:glimmer-q8-tp2-1m",
     },
-    # [AD-519, dated 2026-12-27: the spellbreak lane joins the census PARKED —
-    # pack: None marks the unbuilt pack whose fetch identity (url + lfsSha) and
-    # model path are the marked PLACEHOLDERs until the owner/CI import-attempt
-    # leg grounds real oids (never a guessed digest).]
+    # [AD-519 C04: the spellbreak lane joins the census PARKED — pack: None
+    # now marks the build: class (boot-built from the pinned GGUF), not an
+    # unbuilt pack: no fetch: sub-map, the real output path, no PLACEHOLDER.]
     "radiance-glimmer-spellbreak-tp2": {
         "served": "muse-glimmer-30b-spellbreak",
         "kv": "i8",
@@ -148,11 +146,15 @@ def test_ac4_kv_dtype_and_served_id(lane):
         f"{lane} drafter {env['RADIANCE_NUM_SPECULATIVE_TOKENS']!r}, want 15 (RQ7, RESEARCH R2 [R11][R12])"
     fetch = lane_fetch(lane)
     if want["pack"] is None:
-        # [AD-519: unbuilt pack — the marked PLACEHOLDERs ARE the pin until the
-        # owner build leg grounds real oids (PLACEHOLDER-at-every-site law).]
-        assert "PLACEHOLDER" in fetch.get("url", "") \
-            and "PLACEHOLDER" in fetch.get("lfsSha", ""), \
-            f"{lane} fetch lost its PLACEHOLDER pack identity: {fetch}"
+        # [AD-519 C04: build: class — no fetch: sub-map at all; the pinned
+        # GGUF facts and the real output path are the pin.]
+        assert fetch == {}, f"{lane} build: lane still carries a fetch sub-map: {fetch}"
+        entry = doc()[lane]["app-template"]["models"][0]
+        assert entry["build"]["ggufSha256"] == \
+            "5bc019a92110ad1773fd7864ead3852ff8275052b085cd35d4131d8e30482cde"
+        assert entry["build"]["arch"] == "museglimmer"
+        assert entry["build"]["quant"] == "Q4_K_M"
+        assert entry["build"]["output"] == entry["RADIANCE_MODEL_PATH"]
     else:
         assert want["pack"] in fetch.get("url", "") + fetch.get("marker", ""), \
             f"{lane} fetch does not ride the {want['pack']} pack"
@@ -176,10 +178,10 @@ def test_ac3_window_filled_everywhere_placeholder_only_lfs(lane):
     assert env["RADIANCE_MAX_MODEL_LEN"] == WINDOW, \
         f"{lane} window {env['RADIANCE_MAX_MODEL_LEN']} != {WINDOW} (Q1-filled)"
     if LANES[lane]["pack"] is None:
-        # [AD-519: the unbuilt pack's model path is a PLACEHOLDER site too —
-        # the ban lifts for exactly that one leg, never wider.]
-        assert "PLACEHOLDER" in env.get("RADIANCE_MODEL_PATH", ""), \
-            f"{lane} unbuilt-pack model path lost its PLACEHOLDER: {env['RADIANCE_MODEL_PATH']!r}"
+        # [AD-519 C04: build: lane — the model path is the real build output,
+        # no PLACEHOLDER anywhere in the authored env.]
+        assert "PLACEHOLDER" not in env.get("RADIANCE_MODEL_PATH", ""), \
+            f"{lane} build: lane still carries a PLACEHOLDER model path: {env['RADIANCE_MODEL_PATH']!r}"
     else:
         assert "PLACEHOLDER" not in yaml.safe_dump(
             {k: v for k, v in env.items()}, default_flow_style=True), \
@@ -189,10 +191,9 @@ def test_ac3_window_filled_everywhere_placeholder_only_lfs(lane):
     # filled them — the marked hole retires to the REAL 64-hex, never a guess.]
     lfs = lane_fetch(lane).get("lfsSha", "")
     if LANES[lane]["pack"] is None:
-        # [AD-519: the 64-hex oid arm applies once real hashes exist — the
-        # unbuilt pack pins the marked hole instead.]
-        assert lfs.startswith("<PLACEHOLDER"), \
-            f"{lane} lfsSha {lfs!r}, want the marked PLACEHOLDER (unbuilt pack)"
+        # [AD-519 C04: build: lane authors no fetch lfsSha at all — the
+        # sha256 gate rides build.ggufSha256, pinned in the test above.]
+        assert lfs == "", f"{lane} build: lane still carries an lfsSha: {lfs!r}"
         return
     EXPECT_OID = {
         "radiance-glimmer-q8-tp2": "1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48",
@@ -259,6 +260,9 @@ def test_ac1_glimmer_hits_are_the_new_surfaces_only():
         # [AD-519 C03: the containerised import tool names the spellbreak
         # glimmer lane — sanctioned, not strays]
         r"|containers/radiance-glimmer-import/"
+        # [AD-519 C04: the build-form tests name the spellbreak glimmer
+        # lane — sanctioned, not strays]
+        r"|charts/radiance/tests/test_ad519_c04_build\.py"
         r"|storm-runs/"
         r")")
     files = subprocess.run(

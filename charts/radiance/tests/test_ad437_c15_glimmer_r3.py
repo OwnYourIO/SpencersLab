@@ -216,13 +216,12 @@ def test_c15_staging_wording_transitioned_not_erased():
 
 def test_c15_placeholder_census_and_neighbours():
     text = GPU_VALUES.read_text()
-    # [AD-519, dated 2026-12-27: 6 -> 9 — the spellbreak lane's unbuilt-pack
-    # holes (model path + fetch url + lfsSha) join the marked set; they fill
-    # when the owner build leg grounds the pack, never by guess.]
-    assert text.count("<PLACEHOLDER") == 9, (
-        f"<PLACEHOLDER count {text.count('<PLACEHOLDER')}, want 9 — the glimmer lfsSha holes filled "
+    # [AD-519 C04: the spellbreak trio retires — its pack is built at boot
+    # from the pinned GGUF, so no PLACEHOLDER pack identity remains.]
+    assert text.count("<PLACEHOLDER") == 6, (
+        f"<PLACEHOLDER count {text.count('<PLACEHOLDER')}, want 6 — the glimmer lfsSha holes filled "
         "with C15 (12→10), the swift-flash pack-builder trio filled with C21b (10→6), the warpgate "
-        "I-5/I-8 rows (6) and the AD-519 spellbreak unbuilt-pack trio (6→9)")
+        "I-5/I-8 rows (6); the AD-519 spellbreak trio retired with C04")
     for lane in OIDS:
         assert "<PLACEHOLDER" not in fetch_of(lane).get("lfsSha", ""), f"{lane} lfsSha still a marked hole"
     sf = str(fetch_of("radiance-swift-flash-tp2").get("lfsSha"))

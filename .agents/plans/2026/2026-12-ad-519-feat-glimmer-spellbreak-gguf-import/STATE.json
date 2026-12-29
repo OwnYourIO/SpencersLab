@@ -3,10 +3,17 @@
   "plan_status": "complete",
   "final_review": {
     "verdict": "APPROVED",
+    "session": "ses_d40b25cf8ffevXdk803KclxImN",
+    "head": "e6a39145b",
+    "note": "Whole-plan review (C01-C04) APPROVED: validations re-run (helm lint/template both charts, radiance 13/313/14 byte-identical to 29c304be5 baseline, litellm 121 passed, aislop pass). Cross-chunk checks pass: C01 parked lane intact, replicas 0, PLACEHOLDER fetch retired for spellbreak only, containers untouched, no stale C02 references. Minors (stale import-unproven header comments, IMPORT-ATTEMPT.md never written — evidence in DECISIONS/STATE) are non-gating. CI read-back deploy-watcher-owned."
+  },
+  "final_review": {
+    "verdict": "APPROVED",
     "session": "ses_d40f0c1f3ffe5SnAvl2cmOs2Xr",
     "head": "20012195af8beba69b06b946cca7e7b187017d3c",
     "note": "Whole-plan review passed after C03 fix round 1 (c06 stray-scan allowlist). All chunks C01/C02/C03 approved; validations re-run; radiance pytest at recorded pre-existing baseline; CI read-back not verified in review (readonly-forgejo timing out, coord-owned leg)."
   },
+  "replan_reason": "Owner direction 2026-12-28: add the import as an init container in charts/radiance (like radiance-fetch), not a standalone container/Job/workflow. The live spellbreak pod (scaled up despite replicas: 0 in Git) fails in the fetch init on PLACEHOLDER pack facts. C04: chart build FORM + build init container for the spellbreak entry; PLACEHOLDER fetch replaced by a build: block. C01/C02/C03 stand done.",
   "plan_reapproved_c03": "coord 2026-12-28 — C03 container import script approved on recorded best guesses (Planning not a HITL stop); --arch museglimmer retry rides the container run leg after C03 review",
   "plan_takeover": "2026-12-28 plan session superseded (RUN SUPERSEDED); owner answered 'may I continue anyway?' yes; re-registered, setId 91ea1e9d-4aa9-470e-9aa4-3e73267622a6; coord re-claimed 2026-12-28, setId ad0e58a9-b6c7-485e-bfbd-c1d5648469ca (plan session's claim was unauthorized; coord holds the registration)",
   "plan_reapproved_c02": "coord 2026-12-28 — owner direction: import attempt runs in a workflow (C02), not an owner leg; failure is evidence, correct course after",
@@ -18,7 +25,7 @@
     "gguf_bytes": 18430160000
   },
   "deploy_watch": {
-    "verdict": "PR open, merge human-owned — CI green on head 54f40aeed, PR body end-state blocks landed, mergeable true",
+    "verdict": "BLOCKED (deploy-watch ses_d40aaddb6ffeErGBYhGo08SPmg): PR #637 merged by human (merged_at 2026-12-29T00:15:59Z, merge_commit 8e99a83e, head 43da43c44). Zero workflow runs on 43da43c44 (docs-only STATE/chunks commit); parent da3aa689c green (runs 3992/3993/3994). Post-merge main-sync run 3995 FAILURE — reported, not fixed. Set-back revision: removal PR owed now that #637 is merged.",
     "session": "ses_d40ead843ffeKI8gwa3FaedkSx",
     "head": "e922f847392f3888a60752f5db78d51fce1bd7f4",
     "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/637",
@@ -28,11 +35,8 @@
     "content_landed_in_main": false,
     "setback": "pending human merge of #637; then removal PR (removal, never revision: main)"
   },
-  "final_review": {
-    "verdict": "APPROVED",
-    "session": "ses_d45aef793ffeBZQazjltmSHAi7",
-    "note": "Whole-plan review passed: all Commands re-run, zero new failures vs origin/main baseline; G-IMPORT import-unproven, pack PLACEHOLDER, replicas 0, no import-passes claim, no fallback artifacts; PR #637 CI green on head 12902f6."
-  },
+  "plan_status": "complete",
+  "replan_reason": "Owner direction 2026-12-28: add the import as an init container in charts/radiance (like radiance-fetch), not a standalone container/Job/workflow. The live spellbreak pod (scaled up despite replicas: 0 in Git) fails in the fetch init on PLACEHOLDER pack facts. C04: chart build FORM + build init container for the spellbreak entry; PLACEHOLDER fetch replaced by a build: block. C01/C02/C03 stand done.",
   "plan_reapproved": "coord 2026-12-27 after replan — G-IMPORT decoupled (import-unproven), C01 parked wiring only, owner/CI import-attempt leg dispatched before Initial Deployment",
   "plan_approved_by": "coord — Planning is not a Human in the Loop stop on this card (checked: Research, Deployment only); approved on the plan's recorded best guesses, with the mandatory Post Plan Research round still gating Initial Deployment / G-IMPORT",
   "research": {
@@ -163,6 +167,31 @@
           "note": "Workflow file only (.forgejo/workflows/radiance-glimmer-import.yaml). Static validation all pass: YAML parse, single uses: actions/checkout@v7, ROLE guard, 6/6 run blocks + 3/3 inner blocks bash -n, aislop pass. No docker run, no dispatch."
         }
       ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d40be9ae9ffeY9ZvSBi7eHvKqM",
+      "review_session": "ses_d40b8caa2ffeMPsDy6lL7hkgvs",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d40be9ae9ffeY9ZvSBi7eHvKqM",
+          "status": "DONE",
+          "commit": "9727780a6",
+          "note": "charts/radiance/values.yaml + services/gpu/prod/values.yaml + tests (test_ad519_c04_build.py 7 passed; full radiance 13 failed/313 passed/14 skipped, FAILED set byte-identical to baseline). ggufUrl resolved from HF API listing: Muse-Glimmer-1.5-30B-uncensored-Q4_K_M.gguf, 18430160000 bytes. containers/ untouched; replicas stays 0."
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d40b8caa2ffeMPsDy6lL7hkgvs",
+          "status": "APPROVED",
+          "note": "Review re-ran all Commands independently (helm lint/template pass, c04 7 passed, full suite 13/313/14, FAILED set subset of parent baseline 14/304 — extra parent failure is fresh-worktree missing charts/base vendored deps, passes on HEAD; aislop pass). All ACs verified; no CI read-back claimed."
+        }
+      ]
     }
   },
   "blocked": [],
@@ -173,10 +202,22 @@
       "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/637",
       "head": "ad-519-feat-glimmer-spellbreak-gguf-import",
       "base": "main",
-      "head_sha": "12902f6588465761dc684c753b39a6d9b0f6f0f5",
-      "state": "open",
+      "head_sha": "43da43c442f23fa4db0a0328c7dc8f58a458a24b",
+      "state": "merged",
       "initial_deployment": true,
-      "ci": "green on head 12902f6 (workflow runs 3762, 3763, pull_request, both success)"
+      "merged_at": "2026-12-29T00:15:59Z",
+      "merge_commit": "8e99a83e",
+      "ci": "green on parent da3aa689c (runs 3992/3993/3994); head 43da43c44 docs-only, zero workflow runs"
+    },
+    {
+      "number": 648,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/648",
+      "head": "ad-519-setback-revision-removal",
+      "base": "main",
+      "head_sha": "8f1e6b926c7f00927c5834ec21248dce48a1598f",
+      "state": "open",
+      "setback": true,
+      "note": "revision: removal only (1 deletion in services/gpu/prod/values.yaml), merge human-owned"
     }
   ]
 }

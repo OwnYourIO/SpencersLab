@@ -153,7 +153,12 @@ app-template:
   # RADIANCE_KV_CACHE_DTYPE), a `fetch:` sub-map (lfsSha/url/marker, the
   # radianceFetch scalars), and the fleet knobs pin/park/flex/priority,
   # emitted only when set (priority: any integer; pin/park/flex: `true`
-  # only). Optional RADIANCE_* knobs (seqs, prefix cache, sampler, rope,
+  # only).
+  # A `build:` sub-map marks a pack built at boot by the radiance-build
+  # init container (AD-519 C04) instead of fetched: the fetch FORM skips
+  # such entries entirely (no fetch scalars required), and the build.sh
+  # FORM stages its ggufUrl/ggufSha256/arch/quant/output instead.
+  # Optional RADIANCE_* knobs (seqs, prefix cache, sampler, rope,
   # headroom, ...) ride the same entry under their env names and render
   # only when present, mirroring the single-entry OPTIONAL class. The
   # release still claims one card and keeps Recreate; co-residency is a
@@ -178,8 +183,12 @@ app-template:
           # One stage per `models:` entry, in list order; the marker-skip is
           # per pack, so a staged pack never blocks a missing sibling. The
           # single-model FORM below is unchanged when `models:` is absent.
+          # Entries carrying `build:` (AD-519 C04) get no fetch stage at all —
+          # the radiance-build init owns their pack, so no fetch scalar is
+          # required for them.
           set -e
           {{- range .Values.models }}
+          {{- if not .build }}
           {{- $path := required "AD-437 C27: models entry missing RADIANCE_MODEL_PATH" .RADIANCE_MODEL_PATH }}
           {{- $f := .fetch | default dict }}
           {{- $_ := required "AD-437 C27: models entry fetch.lfsSha required" $f.lfsSha }}
@@ -216,6 +225,7 @@ app-template:
             touch "$MARKER"
             echo "radiance staging: complete $PACK"
           fi
+          {{- end }}
           {{- end }}
           {{- else }}
           #!/bin/sh
@@ -261,6 +271,89 @@ app-template:
           fi
           touch "$MARKER"
           echo "radiance staging: complete"
+          {{- end }}
+        # THE BUILD FORM (AD-519 C04): the third FORM in this carrier, for
+        # `models:` entries carrying a `build:` sub-map. The fetch FORM
+        # skips those entries, so the radiance-build init container runs
+        # this instead: download the pinned GGUF, gate on its sha256, run
+        # rad-convert, and only then mark the pack built. The image's
+        # busybox-only toolset is why the hash check probes for a bare
+        # sha256sum first and falls back to the busybox applet.
+        build.sh: |
+          {{- if .Values.models }}
+          #!/bin/sh
+          # radiance pack build — multi-model fleet FORM (AD-519 C04).
+          # One stage per `build:` entry, in list order; fetch: entries
+          # render nothing here, and a fetch-only fleet renders a stub
+          # below. The marker is derived from the output path
+          # ($OUTPUT.built), written only after rad-convert and rad-info
+          # both pass, so a missing marker always rebuilds.
+          set -e
+          {{- range .Values.models }}
+          {{- if .build }}
+          {{- $b := .build }}
+          {{- $_ := required "AD-519 C04: models entry build.ggufUrl required" $b.ggufUrl }}
+          {{- $_ := required "AD-519 C04: models entry build.ggufSha256 required" $b.ggufSha256 }}
+          {{- $_ := required "AD-519 C04: models entry build.arch required" $b.arch }}
+          {{- $_ := required "AD-519 C04: models entry build.quant required" $b.quant }}
+          {{- $_ := required "AD-519 C04: models entry build.output required" $b.output }}
+          OUTPUT="{{ $b.output }}"
+          ARCH="{{ $b.arch }}"
+          GGUF_URL="{{ $b.ggufUrl }}"
+          GGUF_SHA256="{{ $b.ggufSha256 }}"
+          QUANT="{{ $b.quant }}"
+          MARKER="$OUTPUT.built"
+          if [ -f "$MARKER" ] && [ -f "$OUTPUT" ]; then
+            echo "radiance build: marker + pack present — skipping $OUTPUT"
+          else
+            mkdir -p "$(dirname "$OUTPUT")"
+            GGUF="$(dirname "$OUTPUT")/.$(basename "$OUTPUT").gguf.part"
+            echo "radiance build: download $QUANT ($ARCH) $GGUF_URL"
+            rc=0
+            curl --fail --location --retry 5 --retry-delay 10 --continue-at - --output "$GGUF" "$GGUF_URL" || rc=$?
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 33 ]; then
+              echo "radiance build: curl failed rc=$rc"
+              exit "$rc"
+            fi
+            if command -v sha256sum >/dev/null 2>&1; then
+              actual=$(sha256sum "$GGUF" | cut -d' ' -f1)
+            elif command -v busybox >/dev/null 2>&1 && busybox sha256sum /dev/null >/dev/null 2>&1; then
+              actual=$(busybox sha256sum "$GGUF" | cut -d' ' -f1)
+            else
+              echo "radiance build: sha256sum (bare or busybox sha256sum) not found"
+              exit 1
+            fi
+            if [ "$actual" != "$GGUF_SHA256" ]; then
+              echo "radiance build: sha256 MISMATCH expected=$GGUF_SHA256 actual=$actual"
+              exit 1
+            fi
+            echo "radiance build: convert $QUANT ($ARCH) -> $OUTPUT"
+            LOG="$OUTPUT.convert.log"
+            rc=0
+            rad-convert --arch "$ARCH" -o "$OUTPUT" "$GGUF" >"$LOG" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "radiance build: rad-convert failed rc=$rc — last 30 log lines:"
+              tail -n 30 "$LOG"
+              exit "$rc"
+            fi
+            if [ ! -s "$OUTPUT" ]; then
+              echo "radiance build: rad-convert left no non-empty $OUTPUT"
+              exit 1
+            fi
+            if ! rad-info "$OUTPUT"; then
+              echo "radiance build: rad-info rejected $OUTPUT"
+              exit 1
+            fi
+            touch "$MARKER"
+            rm -f "$GGUF" "$LOG"
+            echo "radiance build: complete $OUTPUT"
+          fi
+          {{- end }}
+          {{- end }}
+          {{- else }}
+          #!/bin/sh
+          set -e
+          exit 0
           {{- end }}
         # THE SERVE-COMPOSE FORM (C03 round 3, owner ruling D43): the same
         # carrier class on the serve side. The engine's argv is not lane data
@@ -915,6 +1008,36 @@ app-template:
             capabilities:
               drop:
                 - ALL
+        radiance-build:
+          # AD-519 C04: boot-time GGUF import for `models:` entries with a
+          # `build:` sub-map. Disabled in the chart defaults because
+          # initContainers are not tpl'd, so no `models:`-derived gating
+          # exists at this layer — a release opts in by enabling it, and
+          # the build.sh FORM's no-op stub is the second belt for a
+          # fetch-only fleet. The radiance image itself carries both the
+          # shell and rad-convert/rad-info, so no second image is needed.
+          enabled: false
+          image:
+            repository: docker.io/stilldeadcode/radiance
+            # renovate: datasource=docker depName=docker.io/stilldeadcode/radiance
+            tag: "2.13.0"
+            pullPolicy: IfNotPresent
+          command:
+            - sh
+            - /scripts/build.sh
+          resources:
+            # Guaranteed pod class: requests == limits, as radiance-fetch.
+            requests:
+              cpu: 2000m
+              memory: 8Gi
+            limits:
+              cpu: 2000m
+              memory: 8Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
 
   service:
     radiance:
@@ -932,7 +1055,8 @@ app-template:
   persistence:
     # Weights: the EXISTING 500Gi llama-swap claim, mounted per ACTOR
     # (advancedMounts keyed <controller>.<container>): the serve container
-    # reads /models read-only, the radiance-fetch init writes it. What the
+    # reads /models read-only, the radiance-fetch init writes it, and the
+    # radiance-build init (AD-519 C04) is a third writer of /models. What the
     # claim carries: /models/radiance/*.rad + .staged-* markers (this
     # chart), the GGUF trees the llama.cpp rungs serve, the Qwen3.8-27B
     # trees — DO NOT DELETE anything under /models you did not
@@ -946,6 +1070,8 @@ app-template:
             - path: /models
               readOnly: true
           radiance-fetch:
+            - path: /models
+          radiance-build:
             - path: /models
     # The script-form carrier (D35 fetch FORM + D43 serve FORM): mounted into
     # the staging init AND the serve container — each execs its own file from
@@ -961,6 +1087,9 @@ app-template:
             - path: /scripts
               readOnly: true
           radiance-fetch:
+            - path: /scripts
+              readOnly: true
+          radiance-build:
             - path: /scripts
               readOnly: true
     # Engine shared memory (HIP/IPC surfaces): emptyDir medium Memory,
