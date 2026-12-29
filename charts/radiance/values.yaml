@@ -327,10 +327,27 @@ app-template:
               echo "radiance build: sha256 MISMATCH expected=$GGUF_SHA256 actual=$actual"
               exit 1
             fi
+            GGUF_FILE="$(dirname "$OUTPUT")/.$(basename "${OUTPUT%.rad}").gguf"
+            # rad-convert dispatches on suffix: .gguf selects the GGUF reader,
+            # any other suffix selects the safetensors-directory reader, so
+            # the verified .part temp must carry .gguf before convert runs.
+            mv "$GGUF" "$GGUF_FILE"
+            if command -v sha256sum >/dev/null 2>&1; then
+              actual=$(sha256sum "$GGUF_FILE" | cut -d' ' -f1)
+            elif command -v busybox >/dev/null 2>&1 && busybox sha256sum /dev/null >/dev/null 2>&1; then
+              actual=$(busybox sha256sum "$GGUF_FILE" | cut -d' ' -f1)
+            else
+              echo "radiance build: sha256sum (bare or busybox sha256sum) not found"
+              exit 1
+            fi
+            if [ "$actual" != "$GGUF_SHA256" ]; then
+              echo "radiance build: sha256 MISMATCH expected=$GGUF_SHA256 actual=$actual"
+              exit 1
+            fi
             echo "radiance build: convert $QUANT ($ARCH) -> $OUTPUT"
             LOG="$OUTPUT.convert.log"
             rc=0
-            rad-convert --arch "$ARCH" -o "$OUTPUT" "$GGUF" >"$LOG" 2>&1 || rc=$?
+            rad-convert --arch "$ARCH" -o "$OUTPUT" "$GGUF_FILE" >"$LOG" 2>&1 || rc=$?
             if [ "$rc" -ne 0 ]; then
               echo "radiance build: rad-convert failed rc=$rc — last 30 log lines:"
               tail -n 30 "$LOG"
@@ -345,7 +362,7 @@ app-template:
               exit 1
             fi
             touch "$MARKER"
-            rm -f "$GGUF" "$LOG"
+            rm -f "$GGUF_FILE" "$LOG"
             echo "radiance build: complete $OUTPUT"
           fi
           {{- end }}

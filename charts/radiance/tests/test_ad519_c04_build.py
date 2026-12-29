@@ -136,13 +136,19 @@ def test_build_form_renders_stage_with_pinned_facts():
         f'OUTPUT="{OUTPUT}"', f'GGUF_URL="{GGUF_URL}"',
         f'GGUF_SHA256="{GGUF_SHA256}"', 'ARCH="museglimmer"', 'QUANT="Q4_K_M"',
         'MARKER="$OUTPUT.built"',
-        'rad-convert --arch "$ARCH" -o "$OUTPUT" "$GGUF"',
+        'GGUF_FILE="$(dirname "$OUTPUT")/.$(basename "${OUTPUT%.rad}").gguf"',
+        'mv "$GGUF" "$GGUF_FILE"',
+        'rad-convert --arch "$ARCH" -o "$OUTPUT" "$GGUF_FILE"',
         'rad-info "$OUTPUT"', 'touch "$MARKER"',
-        'rm -f "$GGUF" "$LOG"',
+        'rm -f "$GGUF_FILE" "$LOG"',
     ):
         assert needle in script, f"build.sh missing {needle!r}"
-    assert script.index("sha256 MISMATCH") < script.index('rad-convert --arch'), (
-        "the sha256 gate must run before rad-convert")
+    assert 'rad-convert --arch "$ARCH" -o "$OUTPUT" "$GGUF"' not in script, (
+        "rad-convert must be invoked on the renamed .gguf path, not the .part temp")
+    assert script.count("sha256 MISMATCH") == 2, (
+        "sha256 must be re-checked on the renamed .gguf file before convert")
+    assert script.index("sha256 MISMATCH") < script.index('mv "$GGUF" "$GGUF_FILE"') < script.index('rad-convert --arch'), (
+        "the verified .part temp must be renamed to .gguf before rad-convert")
     assert script.index('rad-info "$OUTPUT"') < script.index('touch "$MARKER"'), (
         "the marker is written only after rad-info passes")
     assert script.index('if [ -f "$MARKER" ] && [ -f "$OUTPUT" ]') < script.index("curl "), (
