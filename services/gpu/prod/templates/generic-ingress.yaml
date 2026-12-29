@@ -73,14 +73,45 @@ metadata:
     {{- if $config.homepageInstance }}
     gethomepage.dev/instance: "{{ $config.homepageInstance }}"
     {{- end }}
+    {{- if $config.homepageHref }}
+    gethomepage.dev/href: "{{ $config.homepageHref }}"
+    {{- end }}
+    {{- if $config.homepageApp }}
+    gethomepage.dev/app: "{{ $config.homepageApp }}"
+    {{- end }}
+    {{- if $config.homepageSiteMonitor }}
+    gethomepage.dev/siteMonitor: "{{ $config.homepageSiteMonitor }}"
+    {{- end }}
+    {{- if $config.homepagePing }}
+    gethomepage.dev/ping: "{{ $config.homepagePing }}"
+    {{- end }}
+    {{- if $config.homepageStatusStyle }}
+    gethomepage.dev/statusStyle: "{{ $config.homepageStatusStyle }}"
+    {{- end }}
+    {{- if $config.homepageExternal }}
+    gethomepage.dev/external: "{{ $config.homepageExternal }}"
+    {{- end }}
     {{- if $config.homepageWidgetType }}
     gethomepage.dev/widget.type: "{{ $config.homepageWidgetType }}"
     {{- end }}
     {{- if $config.homepageWidgetUrl }}
     gethomepage.dev/widget.url: "{{ $config.homepageWidgetUrl }}"
     {{- end }}
+    {{- if $config.homepageWidgetKey }}
+    gethomepage.dev/widget.key: "{{ $config.homepageWidgetKey }}"
+    {{- end }}
     {{- if $config.homepagePodSelector }}
     gethomepage.dev/pod-selector: "{{ $config.homepagePodSelector }}"
+    {{- end }}
+    {{- if $config.homepageWidgetHeaders }}
+    {{- range $k, $v := $config.homepageWidgetHeaders }}
+    gethomepage.dev/widget.headers.{{ $k }}: "{{ $v }}"
+    {{- end }}
+    {{- end }}
+    {{- if $config.homepageWidgetExtra }}
+    {{- range $k, $v := $config.homepageWidgetExtra }}
+    gethomepage.dev/widget.{{ $k }}: "{{ $v }}"
+    {{- end }}
     {{- end }}
     {{- end }}
   labels:

@@ -9,6 +9,14 @@ bitwardenIds:
   cert-manager-solver-token: 0f8504eb-1339-4a32-861b-af440002801e
   argocd-sso-secret: 6bc8ead2-faf6-4548-9831-b1a501646625
 
+# Owner-created Bitwarden items: `homepage` is the auth secret
+# (>=32 chars); `homepage-sso` is a Keycloak client login whose
+# username is the client id and password is the client secret.
+homepage:
+  bitwardenIds:
+    homepage: e6d60b0f-d203-40a4-9b0b-b52f001391f0
+    homepage-sso: 8ae630f7-af46-4cc5-aab4-b52f00136e90
+
 base:
   bitwardenIds:
     cert-manager-solver-token: 0f8504eb-1339-4a32-861b-af440002801e

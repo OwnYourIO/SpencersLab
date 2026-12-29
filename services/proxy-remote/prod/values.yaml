@@ -91,6 +91,10 @@ proxy:
       enabled: true
     llama:
       enabled: true
+    homepage:
+      enabled: true
+    start:
+      enabled: true
     # 2026-11-28 cf-160 C03 (batched Q7 OWNER override): the llama-moe edge
     # enablement that lived at this spot (2026-10-10 endpoint reorg, gpu's
     # second public name — same shape as llama: geoblock at the edge, SSO +

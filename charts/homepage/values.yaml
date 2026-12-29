@@ -1,0 +1,113 @@
+bitwardenIds:
+  homepage: OVERRIDE_VIA_CUSTOM_VALUES
+  homepage-sso: OVERRIDE_VIA_CUSTOM_VALUES
+
+domain: OVERRIDE_VIA_APPSET
+
+app-template:
+  global:
+    nameOverride: &chartName homepage
+    createDefaultServiceAccount: false
+
+  controllers:
+    homepage:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      serviceAccount:
+        name: homepage
+      pod:
+        automountServiceAccountToken: true
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          fsGroupChangePolicy: OnRootMismatch
+          runAsNonRoot: true
+          seccompProfile: { type: RuntimeDefault }
+      containers:
+        main:
+          # renovate: datasource=docker depName=ghcr.io/gethomepage/homepage
+          image:
+            repository: ghcr.io/gethomepage/homepage
+            tag: v2.11.0
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            TZ: Etc/UTC
+            PUID: "1000"
+            PGID: "1000"
+            PORT: "3000"
+            HOMEPAGE_AUTH_ENABLED: "true"
+            HOMEPAGE_OIDC_SCOPE: "openid email profile"
+            HOMEPAGE_OIDC_AUTO_LOGIN: "true"
+          envFrom:
+            - secretRef:
+                name: homepage
+            - configMapRef:
+                name: homepage-env
+          probes:
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /api/healthcheck
+                  port: 3000
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /api/healthcheck
+                  port: 3000
+            startup:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /api/healthcheck
+                  port: 3000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+
+  service:
+    homepage:
+      controller: *chartName
+      ports:
+        http:
+          port: 3000
+
+  persistence:
+    config:
+      type: emptyDir
+      globalMounts:
+        - path: /app/config
+    homepage-config:
+      type: configMap
+      name: homepage-config
+      globalMounts:
+        - path: /app/config/settings.yaml
+          subPath: settings.yaml
+          readOnly: true
+        - path: /app/config/kubernetes.yaml
+          subPath: kubernetes.yaml
+          readOnly: true
+        - path: /app/config/services.yaml
+          subPath: services.yaml
+          readOnly: true
+        - path: /app/config/bookmarks.yaml
+          subPath: bookmarks.yaml
+          readOnly: true
+        - path: /app/config/widgets.yaml
+          subPath: widgets.yaml
+          readOnly: true

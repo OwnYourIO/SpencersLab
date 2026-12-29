@@ -1,0 +1,343 @@
+{
+  "feature": "2026/2026-12-ad-521-feat-homepage-proxy-local",
+  "plan_status": "complete",
+  "coord_session": "ses_d45c67275ffeVFhG1zUe7OJmEA",
+  "test_session": null,
+  "current_wave": 1,
+  "updated_at": "2026-12-28T09:47:55-07:00",
+  "kickoff": {
+    "slug": "ad-521-feat-homepage-proxy-local",
+    "type": "feat",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-521-feat-homepage-proxy-local",
+    "branch": "ad-521-feat-homepage-proxy-local",
+    "branch_source": "minted",
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_d45c67275ffeVFhG1zUe7OJmEA",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": "gpu-ai/Medium",
+    "resolved_models": {
+      "route": "inherited",
+      "plan": "gpu-ai/Medium",
+      "code": "gpu-ai/Medium",
+      "context": null
+    },
+    "models": {
+      "plan": "gpu-ai/Medium",
+      "code": "gpu-ai/Medium"
+    },
+    "local": true,
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "interactive": "Async",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "coord": "PR",
+    "card": "6mXpRYzXAciHSeQAe",
+    "card_number": 521,
+    "board": "TNQJ2BrXenZovngTS",
+    "claim": {
+      "set_id": "3c8ddc40-03a2-4b62-a21c-23d4fe53ba5e",
+      "card": "6mXpRYzXAciHSeQAe",
+      "original_set_id": "9ea60606-5081-4366-b96d-53dc6da8b3cd",
+      "takeover": "Plan session claimed during rework (setId 4c161a5f-a627-4e01-a027-51d4ea080a5c); coord re-registered fresh 2026-12-28 (setId 350740e7-4850-411d-9c7e-f412c311afd9, superseding the plan session). Reconciler Timeout move corrected by owner authorisation the same day. Rework claim 2026-12-28: setId 3c8ddc40-03a2-4b62-a21c-23d4fe53ba5e (owner shape change — local charts/homepage, internal entry, port 3000; DECISIONS D21-D26)."
+    },
+    "lifecycle": [
+      "Kickoff (rename + worktree)",
+      "Exploration",
+      "Agent Decides Research",
+      "Planning",
+      "Initial Deployment",
+      "Chunk Development",
+      "Chunk Review",
+      "Final Review",
+      "Deployment"
+    ],
+    "human_in_the_loop": [
+      "Deployment"
+    ],
+    "answers_folded_in": "User batched round 2026-12-28, Q1-Q13 all answered; reworked plan approved (DECISIONS D14-D20, QUESTIONS.md all resolved). Rework 2026-12-28: owner shape change — local charts/homepage, internal entry, port 3000 (DECISIONS D21-D26); C02/C04 stand, C01/C03 rework-pending, R1-R3 pending"
+  },
+  "chunks": {
+    "C01": {
+      "status": "rework-pending",
+      "wave": 1,
+      "depends_on": [],
+      "superseded_by": ["R1", "R2"],
+      "superseded_note": "Done and APPROVED in history, but superseded 2026-12-28 by the owner shape change: hub-side templates + M0 homepage: block deleted and rebuilt inside charts/homepage (DECISIONS D21/D22/D24/D25). Do not execute.",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d441f71b4ffeHwhcUhxD7AdD8u",
+      "last_verdict": "APPROVED",
+      "ci": "green — Forgejo runs 3867 + 3868 success on d9c0ece47c6d6d9be226bf06c213ecb62732809c (PR #645)",
+      "handoffs": [
+        {
+          "role": "dev",
+          "session": "ses_d441f71b4ffeHwhcUhxD7AdD8u",
+          "status": "DONE",
+          "commit": "7b5f4facc943415f529fc4941cf00fca694b7990",
+          "files_changed": [
+            "services/proxy-local/prod/templates/secret-homepage.yaml",
+            "services/proxy-local/prod/templates/configmap-homepage.yaml",
+            "services/proxy-local/prod/templates/configmap-homepage-env.yaml",
+            "services/proxy-local/prod/values.yaml"
+          ],
+          "commands_run": "helm lint + hub template + OCI template all pass (see dev RESULT)",
+          "deviations": "Plan extraction one-liner fails on duplicate &port anchors; homepage: block extracted by line range instead",
+          "friction": "duplicate YAML anchors in proxy-local values.yaml break PyYAML whole-file load",
+          "open_questions": "none"
+        },
+        {
+          "role": "review",
+          "session": "ses_d44185af1ffe3eWyNtWrqS76HK",
+          "status": "APPROVED",
+          "verdict": "APPROVED",
+          "commands_run": "helm lint + hub template + OCI template re-run all pass; two literal plan-Command forms fail on toolchain (multi-arg helm dependency update, whole-file PyYAML) — equivalent sequential/line-range forms pass, no validation_at_fault",
+          "open_questions": "plan Commands preflight/extraction one-liners should be rewritten to sequential/line-range forms for C02-C04"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d4412ffe4ffeqwmZ7lxiKqxJn1",
+      "last_verdict": "APPROVED",
+      "ci": "green — Forgejo runs 3872 + 3873 success on a02c97a1caaee115098b36dfa96be15800802d74 (PR #645)",
+      "handoffs": [
+        {
+          "role": "dev",
+          "session": "ses_d4412ffe4ffeqwmZ7lxiKqxJn1",
+          "status": "DONE",
+          "commit": "5c0e61e3dea088e7a986255908b1cd19178702ca",
+          "files_changed": [
+            "services/proxy-local/prod/templates/proxy/proxy-ingress.yaml",
+            "services/proxy-local/prod/values.yaml",
+            "services/gpu/prod/templates/generic-ingress.yaml",
+            "services/grow/prod/templates/generic-ingress.yaml"
+          ],
+          "commands_run": "helm lint/template hub+gpu+grow pass; overlay checks: 21 annotations on hub/gpu/grow second Ingress, 0 when gate off or no keys, no keywords/widget.fields/widget.options, first Ingresses byte-identical",
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "none"
+        },
+        {
+          "role": "review",
+          "session": "ses_d440aca38ffe9rxWA5IQDuGZfv",
+          "status": "APPROVED",
+          "verdict": "APPROVED",
+          "commands_run": "helm lint/template hub+gpu+grow pass; overlay proof 21 annotations gate-on, 0 gate-off/no-keys, first Ingresses byte-identical, no keywords/widget.fields/widget.options",
+          "open_questions": "none"
+        }
+      ]
+    },
+    "C03": {
+      "status": "rework-pending",
+      "wave": 2,
+      "depends_on": ["C01", "C02"],
+      "superseded_by": ["R2", "R3"],
+      "superseded_note": "Done and APPROVED in history, but superseded 2026-12-28 by the owner shape change: versioned M0 entry/port 80/top-level UUIDs rebuilt as internal entry/port 3000/nested homepage: custom-values (DECISIONS D22/D23/D26). Edge entries and hosts stand. Do not execute.",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d44037398ffeAACyUpxgAhWP6x",
+      "last_verdict": "APPROVED",
+      "ci": "green — Forgejo runs 3881 + 3882 success on 36ea56a208b0d051b64faccc23c60b326923f880 (PR #645)",
+      "handoffs": [
+        {
+          "role": "dev",
+          "session": "ses_d44037398ffeAACyUpxgAhWP6x",
+          "status": "DONE",
+          "commit": "86300b54d2c621f8ecb9cc3a681169259856838f",
+          "files_changed": [
+            "services/proxy-local/prod/values.yaml",
+            "services/proxy-remote/prod/values.yaml",
+            "custom-values/proxy-local/prod-values.yaml"
+          ],
+          "commands_run": "helm lint/template hub+edge pass; homepage/start hosts, edge certs, renovate regex match, no revision, no homepage* keys; aislop 100",
+          "deviations": "sequential helm dependency update (helm 3.16.4); Keycloak client leg is owner-only, recorded in DECISIONS D11",
+          "friction": "none new",
+          "open_questions": "owner legs only: Keycloak homepage client + traefik redirect set; real Bitwarden UUIDs for PLACEHOLDER entries"
+        },
+        {
+          "role": "review",
+          "session": "ses_d43f6df44ffeT784yGMX5FGfah",
+          "status": "APPROVED",
+          "verdict": "APPROVED",
+          "commands_run": "helm lint/template hub+edge pass; versioned entry, hosts, edge certs, renovate regex, no revision/no homepage* keys/no template edits",
+          "open_questions": "owner legs only"
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C02", "C03"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d43ea04a7ffectdvAnz4qAXJx3",
+      "last_verdict": "APPROVED",
+      "ci": "green — Forgejo runs 3899 + 3900 success on 8a4c85a76740a8231992ea19517bca0ec3dc029a (PR #645)",
+      "final_review": "APPROVED (review-full, ses_d43d25f24ffehoRoVEzK6Fk5An)",
+      "handoffs": [
+        {
+          "role": "dev",
+          "session": "ses_d43ea04a7ffectdvAnz4qAXJx3",
+          "status": "DONE",
+          "commit": "effc23c03c2dfde9a46fff00b6635ad3a1ee088c",
+          "files_changed": ["services/proxy-local/prod/values.yaml"],
+          "commands_run": "helm lint/template pass; 42 entries x 7 keys (core 6 + href), 11 excluded entries zero annotations, no keywords/fields/options, auth baseline verified",
+          "deviations": "Verification gate: widget.* passthrough grounded, fields/options ungrounded (omitted); app/siteMonitor/ping/statusStyle/external/widget* omitted for all entries — no internal URLs/API keys grounded in hub values",
+          "friction": "populate script region-end guard fixed; no repo impact",
+          "open_questions": "icon existence per kebab-key.png not verified upstream (Homepage falls back); owner legs from C03 remain"
+        },
+        {
+          "role": "review",
+          "session": "ses_d43dce4e9ffe0xRUc0hO11eEE1",
+          "status": "APPROVED",
+          "verdict": "APPROVED",
+          "commands_run": "helm lint/template pass; 42x7 annotations, 11 exclusions zero, auth baseline verified; independent upstream re-verification: widget passthrough grounded, fields JSON-array grounded, options dropped downstream, omissions grounded",
+          "open_questions": "CI read-back is coord leg; owner legs from C03 remain"
+        }
+      ]
+    },
+    "R1": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "dev_session": "ses_d426f5796ffeeo0xLFTBbZn9a8",
+      "last_verdict": null,
+      "ci": null,
+      "handoffs": [
+        {
+          "role": "dev",
+          "session": "ses_d426f5796ffeeo0xLFTBbZn9a8",
+          "status": "DONE",
+          "commit": "39eff6e07e3784ed7c12caa38693661dffa42844",
+          "files_changed": [
+            "charts/homepage/Chart.yaml",
+            "charts/homepage/Chart.lock",
+            "charts/homepage/values.yaml",
+            "charts/homepage/templates/secret-homepage.yaml",
+            "charts/homepage/templates/configmap-homepage.yaml",
+            "charts/homepage/templates/configmap-homepage-env.yaml",
+            "charts/homepage/templates/rbac-homepage.yaml"
+          ],
+          "commands_run": "helm dependency update + lint + template pass; render acceptance greps pass; 0 OVERRIDE, 0 PVC/watch; rendered Service proxy-local-homepage port 3000",
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "none"
+        },
+        {
+          "role": "review",
+          "session": "ses_d426bfca4ffeyNY1xzgVzh48DA",
+          "status": "APPROVED",
+          "verdict": "APPROVED",
+          "commands_run": "helm dependency update + lint + template pass; render acceptance verified; 7 files only",
+          "open_questions": "none"
+        }
+      ]
+    },
+    "R2": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["R1"],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "dev_session": "ses_d42671f9fffeSf8d2LiWg508lP",
+      "last_verdict": null,
+      "ci": null,
+      "handoffs": [
+        {
+          "role": "dev",
+          "session": "ses_d42671f9fffeSf8d2LiWg508lP",
+          "status": "DONE",
+          "commit": "0d249cdbfa5d375d392efad902cda564afd761c0",
+          "files_changed": [
+            "services/proxy-local/prod/values.yaml",
+            "custom-values/proxy-local/prod-values.yaml",
+            "services/proxy-local/prod/templates/secret-homepage.yaml (deleted)",
+            "services/proxy-local/prod/templates/configmap-homepage.yaml (deleted)",
+            "services/proxy-local/prod/templates/configmap-homepage-env.yaml (deleted)"
+          ],
+          "commands_run": "helm lint/template hub+edge pass; homepage backend proxy-local-homepage:3000; zero hub ExternalSecret/ConfigMaps; zero m0nsterrr hits; aislop 0",
+          "deviations": "none",
+          "friction": "git add pathspec for deleted files split first commit; recovered via amend",
+          "open_questions": "none"
+        },
+        {
+          "role": "review",
+          "session": "ses_d4260d9e4ffeg0A91rETL5R2qC",
+          "status": "APPROVED",
+          "verdict": "APPROVED",
+          "commands_run": "helm lint/template hub+edge+chart pass; backend proxy-local-homepage:3000; zero hub secret/ConfigMaps; zero m0nsterrr; 5 files only",
+          "open_questions": "none"
+        }
+      ]
+    },
+    "R3": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["R2"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d425c2d0affez8gnf5cctnazG5",
+      "last_verdict": "APPROVED",
+      "ci": null,
+      "handoffs": [
+        {
+          "role": "dev",
+          "session": "ses_d425c2d0affez8gnf5cctnazG5",
+          "status": "DONE",
+          "commit": null,
+          "files_changed": [],
+          "commands_run": "read-only verification: 5-chart lint, 5 renders, census 42x7, zero OCI remnants, helm package homepage-2026.12.1.tgz — all pass",
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "none"
+        },
+        {
+          "role": "review",
+          "session": "ses_d425769baffeS3wXhMRnRwKy0Q",
+          "status": "APPROVED",
+          "verdict": "APPROVED",
+          "commands_run": "independent re-run of full R3 suite — all pass",
+          "open_questions": "none"
+        }
+      ]
+    }
+  },
+  "initial_deployment": {
+    "status": "done",
+    "pr": 645,
+    "pr_url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/645",
+    "head_sha": "29cea33713975f9cbdebd3c52351b00c0cfa9911",
+    "revision_edit": "applies — internal entry (DECISIONS D23); revision: ad-521-feat-homepage-proxy-local added by agent-deploy (commit 29cea3371)",
+    "deploy_session": "ses_d42501c82ffe4RZhrPMSI0bFBN",
+    "step10": "verified-complete — CI green on 29cea3371 via pinned-curl fallback (runs 3917 + 3918); readonly-forgejo MCP down"
+  },
+  "prs": [
+    {
+      "number": 645,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/645",
+      "branch": "ad-521-feat-homepage-proxy-local",
+      "state": "open",
+      "first": true
+    }
+  ],
+  "blocked": [],
+  "deferred": [
+    "Admin/user dashboard split as a second Homepage instance/host/client — no host or enforcement mechanism decided; see DECISIONS D10 and plan follow-ups",
+    "Custom widgets/settings beyond the annotation-driven baseline — deferred, see plan Out of scope / follow-ups",
+    "Homepage rollout to other clusters (per-cluster instances + owning-cluster emitter for the other 7 generic-ingress.yaml copies) — follow-up card",
+    "Keycloak Homepage OIDC client creation — owner leg, no GitOps path exists; see C03/C04",
+    "Resident LAN hairpin (proxy-ingress-local <name>-service:443 ExternalName) — accepted as-is 2026-12-28 (Q10, DECISIONS D18); generic fix is a separate follow-up",
+    "widget.fields / widget.options via annotations — C04 verification gate decides; ungrounded forms omitted and listed, not invented"
+  ]
+}

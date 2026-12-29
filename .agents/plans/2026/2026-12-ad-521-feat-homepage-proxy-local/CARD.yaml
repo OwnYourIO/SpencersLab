@@ -1,0 +1,206 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-28T01:26:28-07:00, from get_card_details via agent-coord
+# writer: agent-coord ses_d45c67275ffeVFhG1zUe7OJmEA   role: claimed card of this run
+id: 6mXpRYzXAciHSeQAe
+card_number: 521
+title: "feat: Homepage support on proxy-local — own deployment, ingress annotations, user/admin dashboards (generic)"
+description: |
+  # Goal
+
+  Add Homepage support to the proxy-local cluster, designed generically so the pattern can roll out to all clusters later. Homepage gets its own deployment on proxy-local; proxy-local's ingress handling is expanded so proxied services can carry Homepage annotations.
+
+  This card is created after an agent-explore grounding pass (2026-12-27). Research (agent-research) must produce a deployment guide before agent-plan plans the work — see "Research before planning" below.
+
+  ## What explore grounded (repo facts, 2026-12-27)
+
+  - No Homepage exists anywhere in the repo: no `charts/homepage`, no `ghcr.io/gethomepage` image, no Renovate entry, no deployment/config.
+  - proxy-local ingress lives in `services/proxy-local/prod/templates/proxy/` (`proxy-ingress.yaml`, `proxy-ingress-local.yaml`, `proxy-ingress-sso.yaml`, `proxy-middleware.yaml`). `proxy-ingress.yaml` renders one Traefik `Ingress` per `proxy.subdomains` entry — Traefik middlewares only, no `ingressClassName`, no cert-manager annotation, no Homepage emission at all.
+  - Homepage annotation emission exists in only 2 of the 9 independent `services/<cluster>/prod/templates/generic-ingress.yaml` copies (`gpu` and `grow`), gated on `ingress.dashboardProvider == "homepage"` plus per-entry `homepage*` keys, and only on the `serviceName` Ingress. Emitted keys: `enabled, group, name, description, icon, weight, instance, widget.type, widget.url, pod-selector`. The other seven clusters have no Homepage block. If Homepage runs on proxy-local it cannot see annotations rendered in other clusters.
+  - Auth is Traefik + Keycloak, not ingress-nginx: `charts/traefik` (upstream Traefik, `kubernetesCRD` + `kubernetesIngress` providers) with the `keycloakopenid` plugin rendered as the `oidc-keycloak` Middleware (`kube-system-oidc-keycloak@kubernetescrd` = `proxy.middlewares.userAuth`). App-level SSO is a separate `ssoRedirectPath` 403-redirect mechanism with per-app Keycloak clients. There is **no user-vs-admin distinction** in any auth config — no group/role claim checking, no second admin middleware variant, no OIDC config for a dashboard itself.
+  - Adding a proxy-local-resident service follows the umbrella shape, not the owning-cluster generic-ingress shape: `app-template` aliases / `charts:` entry in `services/proxy-local/prod/`, plus a `proxy.subdomains` entry with `service:`/`port:` (examples: `qbittorrent`, `metube`, `pinchflat`). The generic service trio (chart + ApplicationSet values + proxy values entry) still applies.
+  - Reusable generic seam: each owning cluster renders its own `ingress.subdomains` Ingresses (mesh/cluster-hop hosts, `clusterBase`), and the proxy-local hub publishes the public name to `proxy-remote.<domain>`. proxy-local-specific parts are only the `proxy.subdomains` ExternalName hop, the LAN `IngressRoute`, and the SSO/redirect middlewares.
+
+  ## In scope
+
+  1. Homepage deployment on proxy-local, its own deployment (not folded into an existing workload), reachable through proxy-local ingress. Decide host, namespace, discovery source (Ingress/Service/Pod), RBAC, and whether an upstream chart fits the repo's bjw-s app-template conventions or needs a local wrapper chart.
+  2. Expand proxy-local ingress handling so proxied services can carry Homepage annotations — decide whether annotations belong on the hub Ingress, the owning-cluster Ingress, or both, and extend emission generically (all `generic-ingress.yaml` copies, not just gpu/grow, if that is the chosen home).
+  3. Homepage annotations for each proxied service being proxied through proxy-local — a per-service annotation set in the values that drive ingress (`proxy.subdomains` and/or `ingress.subdomains`), using only the upstream-supported annotation schema.
+  4. Two dashboards: a user dashboard and an admin dashboard. Determine whether they can be protected via OAuth/Keycloak — see research questions — and whether that means two deployments/hosts, one Homepage with distinct groups/views, or hub-level `userAuth` plus per-dashboard app OIDC. Do not assume a user/admin split is possible: the current `oidc-keycloak` middleware does no group/role checking.
+  5. Keep the work generic: values/templates shaped so other clusters can adopt the same Homepage annotation pattern later. This card delivers proxy-local only; rollout to the other clusters is a follow-up, not this card.
+
+  ## Out of scope (for now)
+
+  - Custom Homepage widgets/settings beyond the annotation-driven baseline — explicitly deferred by the requester ("more custom stuff, but that's for later"); record as follow-ups if the plan surfaces them.
+  - Rolling the deployment out to clusters other than proxy-local.
+  - Changing Keycloak realm/client provisioning process unless research shows it is required for the dashboards.
+
+  ## Research before planning
+
+  agent-research must pull together a deployment guide, fed into agent-plan. Research questions:
+
+  1. Homepage upstream: current Helm chart/image, Kubernetes discovery (resources/annotations watched, namespace/instance/RBAC model, whether Ingress annotations suffice), current `gethomepage.dev/*` annotation schema (validity of the 10 keys above, deprecations), and whether Homepage itself supports OIDC.
+  2. Traefik: `kubernetesIngress` behaviour without `ingressClassName`/`isDefaultClass`, Ingress vs IngressRoute precedence, and the `keycloakopenid` plugin's cookie scope / `UseAuthHeader` / any group-or-role support at the pinned version.
+  3. Keycloak/OIDC: creating a Homepage client (redirect URIs, scopes), whether a hub OIDC wall plus app OIDC double-auth is acceptable, and how to express user vs admin dashboards (realm roles/groups, separate clients).
+  4. cert-manager/external-dns: wildcard vs per-host `<name>-cert` issuance on proxy-remote.
+  5. bjw-s app-template: ingress `className` defaults, and whether an upstream Homepage chart fits repo conventions or needs a local wrapper chart.
+
+  ## Validation
+
+  - `helm lint` / `helm template` for any new/changed chart, and rendered proxy-local values showing the Homepage deployment and annotation emission.
+  - Every proxied service in scope carries the agreed Homepage annotation set; services without a `serviceName` (or the chosen home) are explicitly handled, not silently skipped.
+  - User and admin dashboards are reachable and protected as the research/plan decides — evidence, not assertion.
+
+  ## Owner decision — host names (2026-12-27)
+
+  - **Direct link: `homepage`** — the Homepage service's own ingress entry / direct host. Name it `homepage`.
+  - **Proxy alias: `start`** — the proxy-local hub's public alias for the same service. Name the `proxy.subdomains` entry `start`, fronting `homepage`.
+
+  This resolves the research guide's open question 1 on names only. The plan must still decide the exact host forms (`homepage.<domain>` vs `homepage.<clusterName>.<domain>`; `start.<domain>` via proxy-remote), the cert secret for each, external-dns handling, and whether a proxy-remote edge entry is needed for `start`. Do not invent host suffixes.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 2
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  Sessions: null
+  Difficulty: cf259a4
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  Interactive: null
+  "Parallel sessions": null
+  Provider: null
+  Coord: coord-board-pr
+  Variant: null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: qchREcStw86LtA2BD
+    title: "Model(s)"
+    items:
+      - title: Qwen Large
+        finished: false
+      - title: Qwen Dense
+        finished: false
+      - title: Qwen Flash
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: DTPMPLRvQCFtWqMm4
+    title: Services
+    items:
+      - title: backups
+        finished: false
+      - title: dev
+        finished: false
+      - title: gpu
+        finished: false
+      - title: gpu-ai
+        finished: false
+      - title: grow
+        finished: false
+      - title: home
+        finished: false
+      - title: infra
+        finished: false
+      - title: media
+        finished: false
+      - title: monitoring
+        finished: false
+      - title: personal
+        finished: false
+      - title: proxy-backup
+        finished: false
+      - title: proxy-local
+        finished: true
+      - title: proxy-remote
+        finished: false
+      - title: home-assistant
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: HomeAssistant
+        finished: false
+      - title: Home-Assistant-Label-based-Features
+        finished: false
+      - title: brother-ptouch-automation
+        finished: false
+      - title: CuratedForest.com
+        finished: false
+  - id: mzg77sfKWSA6BqfTj
+    title: Type
+    items:
+      - title: feat
+        finished: true
+      - title: bug
+        finished: false
+      - title: debug
+        finished: false
+      - title: dep
+        finished: false
+      - title: refactor
+        finished: false
+      - title: chore
+        finished: false
+      - title: docs
+        finished: false
+  - id: cyR5S98FqLCXhR28g
+    title: Lifecycle
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: Exploration
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: Planning
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Initial Deployment"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: Deployment
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: isCqmCYKJC4ND74MR
+    title: "Human in the Loop"
+    items:
+      - title: Research
+        finished: false
+      - title: Planning
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: Deployment
+        finished: false
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []
+# Note: deployed get_card_details build carries no comments block; the claim-time
+# thread read via list_comments (5 comments, newest first) is recorded in the
+# run's handoff trail, not fabricated into this dump.

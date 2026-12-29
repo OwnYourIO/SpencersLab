@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homepage-env
+data:
+  HOMEPAGE_OIDC_ISSUER: https://login.{{ .Values.domain }}/realms/SpencersLab
+  HOMEPAGE_EXTERNAL_URL: https://homepage.{{ .Values.domain }}
+  HOMEPAGE_ALLOWED_HOSTS: homepage.{{ .Values.domain }},start.{{ .Values.domain }}
