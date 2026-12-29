@@ -266,3 +266,87 @@ chart/service code, `STATE.json`, `FRICTION.md`, or
   list), C05, and this file were updated to these seven;
   `EXPLORE.md`'s betanin `/media/Music/automation` reference is
   betanin's path, already correct, and is unchanged.
+
+## Replan amendment — Q9 reversal: proxy-local `library` (2026-12-28, plan)
+
+Plan amendment only — no chart/service code, `STATE.json`,
+`FRICTION.md`, or `QUESTIONS.md` edit; `plan_status` stays
+`approved`. Adds chunk **C07** (wave 4, `depends_on: [C02]`),
+amends the plan file's Goal, Out of scope, Initial Deployment,
+Commands (exposure trio + proxy-local render + regression), chunk
+table, wave order, Risks, and Q9 entry. The code portion does not
+depend on C03's live checks; C07's live read-back is a separate
+post-sync leg.
+
+- **2026-12-28 rework: Q9 mesh-only → proxy-local hub access.**
+  The owner now wants Mediarium added as a library to
+  proxy-local, reachable at `library.spencerslab.com`.
+  `proxy-remote` stays out — this is hub access only, not the
+  full public trio the draft originally proposed. Supersedes
+  the mesh-only exposure decision of the 2026-12-27 rework
+  (and the draft's full-trio decision above it); the mesh-only
+  media Ingress itself is untouched, and OIDC's
+  `server.public_url` stays `https://mediarium.spencerslab.com`.
+- **Shape: bare `target` only.** C07 adds one entry —
+  `proxy.subdomains.library: target: mediarium` — in
+  `services/proxy-local/prod/values.yaml`, beside the
+  `music`/`betanin`/`audiomuse` media hops. Grounded in the
+  templates, verified by render (`helm template --show-only`
+  for the three `templates/proxy/*` files, `music` precedent):
+  `proxy-service.yaml` unconditionally renders an ExternalName
+  Service `<name>-service` → `<target | default $name>.<domain>:443`,
+  so `target: mediarium` makes `library-service` point at
+  `mediarium.spencerslab.com:443` (mesh DNS → media traefik);
+  `proxy-ingress.yaml` then renders `library-ingress` with
+  backend `library-service:443`, `wildcard-cert`, external-dns
+  → `proxy-remote.<domain>`, and the default middleware chain
+  (crowdsec + `kube-system-oidc-keycloak@kubernetescrd`
+  forward-auth); `proxy-ingress-local.yaml` renders
+  `library-local-ingress` (priority 100, LAN `ClientIP`) with
+  the same pair. Forward-auth therefore applies on both the
+  public Ingress and LAN traffic. Alternatives rejected:
+  `service: media-mediarium` / `port: 8264` on the proxy-local
+  entry (those are media-cluster backend fields — they would
+  only override the hub Ingress backend to a Service that does
+  not exist on proxy-local, while the ExternalName Service and
+  LAN IngressRoute still use `library-service:443`; the
+  `service`/`port` form is for proxy-local-local services such
+  as `torrents`); `middlewares`/`ingressRoute`/
+  `ssoRedirectPath` overrides (the default chain is the
+  intended one, as on `music`); an omitted `target` (the
+  default `<name>.<domain>` would be `library.<domain>`, which
+  no cluster serves).
+- **No media-side `serviceName`.** The existing
+  `ingress.subdomains.mediarium` (`service: media-mediarium`,
+  `port: 8264`, no `serviceName`) already renders exactly one
+  `mediarium-ingress` serving `mediarium.spencerslab.com` —
+  the `:443` hop the hub ExternalName resolves to (verified by
+  `helm template services/media/prod --show-only
+  templates/generic-ingress.yaml`). Adding `serviceName:
+  mediarium` would only flip the `sameAsService` collapse to
+  add an `external-dns: "enabled"` label, which is inert on
+  media (no external-dns deployment; the target annotation is
+  commented out) — not required. Alternatives rejected: a
+  separate `library:` media key with `serviceName: mediarium`
+  (the `music`/`lidarr` two-host shape) — it would render a
+  second, media-served `library-ingress` bypassing hub
+  forward-auth, and `library.` is hub-only by design.
+- **No `proxy-remote` entry, accepted latent state.** The hub
+  Ingress publishes a `library.<domain>` CNAME →
+  `proxy-remote.<domain>` via external-dns even without an
+  edge entry, so external clients reach an edge with no
+  `library` route/cert — the same accepted baseline as
+  `betanin`/`audiomuse` (recorded at the disabled `slskd`
+  entry in `services/proxy-local/prod/values.yaml`). LAN
+  reachability through the hub is the supported path; a
+  `proxy-remote` enablement remains a separate owner decision.
+- **Validation shape.** C07 is render-proven
+  (`helm dependency build` + `--show-only` proxy-template
+  render + `helm lint` on both umbrellas, trio greps,
+  `git diff` regression — only
+  `services/proxy-local/prod/values.yaml` may change) and
+  closed by a read-only MCP read-back
+  (`library-service` / `library-ingress` /
+  `library-local-ingress` on proxy-local,
+  `mediarium-ingress` on media). Unsynced at read time is a
+  `BLOCKED` precondition, not a code failure.

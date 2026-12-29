@@ -295,6 +295,8 @@ proxy:
       target: radarr
     movies-4k:
       target: radarr-4k
+    library:
+      target: mediarium
     # Disabled 2026-10-06 with the readarr chart (media no longer serves
     # readarr.spencerslab.com / readarr-audio.spencerslab.com).
     #ebooks:

@@ -97,7 +97,8 @@
       "last_verdict": "BLOCKED",
       "handoffs": [
         "dev BLOCKED at precondition (ses_d456e8b55ffeKNNbg9OLAHMLmE): no media-mediarium Application/Pod/ExternalSecrets/PVC on media cluster; PR #640 unmerged (revision: not live); custom-values UUIDs still <PLACEHOLDER>. No edits made.",
-        "re-run after merge: precondition PASSES (Application Synced/Healthy, Pod Ready 2/2 UID 1000, both ExternalSecrets Ready/SecretSynced, PVC Bound 1Gi, FlareSolverr ready, /api/version 4.2.2). Authenticated verification BLOCKED: all settings/config/download-client endpoints return 401, read-only MCP denies Secrets, no credential channel in agent sessions. Owner browser-session steps needed."
+        "re-run after merge: precondition PASSES (Application Synced/Healthy, Pod Ready 2/2 UID 1000, both ExternalSecrets Ready/SecretSynced, PVC Bound 1Gi, FlareSolverr ready, /api/version 4.2.2). Authenticated verification BLOCKED: all settings/config/download-client endpoints return 401, read-only MCP denies Secrets, no credential channel in agent sessions. Owner browser-session steps needed.",
+        "re-run after #647 merge: read-only evidence passes (Synced/Healthy, Ready 2/2, all seven *_DIR paths live, all three ExternalSecrets SecretSynced, FlareSolverr serving, owner activity in logs: download client saved, music scan /media/Music). Authenticated/browser items still outstanding for the owner."
       ]
     },
     "C04": {
@@ -130,6 +131,19 @@
       "review_rounds": 0,
       "last_verdict": null,
       "handoffs": []
+    },
+    "C07": {
+      "status": "blocked",
+      "wave": 4,
+      "depends_on": ["C02"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d4096e6d4ffeJH09dWUg4IvQHB",
+      "last_verdict": "BLOCKED (live read-back only; code portion APPROVED)",
+      "handoffs": [
+        "dev code DONE commit 377c28c67e05faff157ab6fe7b64fc1cca178ebe (proxy-local library: target: mediarium only)",
+        "review APPROVED (code portion) (ses_d4093db09ffeEQJtjzEKdbpFJq). Live read-back (AC5) blocked: branch unpushed, proxy-local OutOfSync — needs push, sync, and re-read."
+      ]
     }
   },
   "blocked": [],
@@ -152,6 +166,15 @@
       "head_sha": "93de38486d8c6685a33f0519e71f1bbb2b35a5fb",
       "opened_by": "agent-deploy (follow-up PR after #640 squash-merge)",
       "state": "open, mergeable: true after owner-approved rebase onto origin/main dropping the #640-squashed commits (kept: takeover record, env paths, env approval) and force-push of the ticket branch only"
+    },
+    {
+      "number": 650,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/650",
+      "head": "ad-522-feat-pilot-mediarium",
+      "base": "main",
+      "head_sha": "db9042ddd8a832760833340ec9a55eb8c63e2247",
+      "opened_by": "agent-deploy (follow-up PR for C07)",
+      "state": "open, mergeable: true after base catch-up (merge origin/main into branch, conflicts confined to the 3 coord-owned plan files, validations re-run)"
     }
   ],
   "initial_deployment": {
