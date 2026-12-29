@@ -27,7 +27,7 @@ data:
   widgets.yaml: |
     - search:
         provider: custom
-        url: https://searxng.{{ .Values.domain }}/search?q=
+        url: https://search.{{ .Values.domain }}/search?q=
         target: _self
-        suggestionUrl: https://searxng.{{ .Values.domain }}/autocompleter?q=
+        suggestionUrl: https://search.{{ .Values.domain }}/autocompleter?q=
         showSearchSuggestions: true

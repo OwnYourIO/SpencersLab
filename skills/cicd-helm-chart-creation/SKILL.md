@@ -56,6 +56,12 @@ Deep-dives in `references/` (read on demand, not upfront):
   fan-out) → owning cluster's traefik. Cluster-scoped host conventions
   (`clusterBase`, subDomain naming), external-dns targets, TLS wildcards.
   Read before adding ingress/proxy entries or exposing anything externally.
+- `references/homepage-dashboard.md` — Homepage on proxy-local: the local
+  app-template wrapper chart, Kubernetes discovery and the
+  `gethomepage.dev/*` emitter, hub forwarding and proxy-remote edge
+  publication, the search widget, and the `external`/icon rules for the
+  population. Read before adding Homepage entries or changing the hub
+  population.
 
 ## Repo context locations
 

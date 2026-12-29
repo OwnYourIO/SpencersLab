@@ -167,7 +167,7 @@ proxy:
     # Hub alias for the gpu cluster's public searxng.<domain> host
     # (target is the public host, not the cluster apex — same shape as
     # the bookmarks alias below). External: no in-cluster backend here.
-    searxng:
+    search:
       target: searxng
 
     # Has SSO & companion app (and thus needs a redirect)
@@ -416,7 +416,7 @@ proxy:
       homepageWeight: "120"
       homepageHref: "https://bookmarks.spencerslab.com/"
       homepageExternal: "true"
-      target: bookmarks
+      target: karakeep
 
     # Has no auth (Use Keycloak's middleware)
     draw:
