@@ -4,14 +4,15 @@
 # blackbox exporter (image ghcr.io/prometheus/blackbox-exporter:v0.30.0) plus
 # its Probe CRD (targets.ingress auto-discovery, clusterBase excluded via
 # relabelingConfigs), its cluster-internal ingress (NOT published to
-# external-dns). The pod DNS pin is NOT a hardcoded chart list: a dedicated
-# blackbox-owned template (services/proxy-local/prod/templates/blackbox-
-# dns-overrides.yaml) renders per-host DNS-steering objects (headless Service
-# + EndpointSlice pairs) from proxy.subdomains — the generic ingress process's
-# endpoint source — steering the exporter pod's resolution to the proxy-remote
-# edge (owner directive 2026-12-12: no hardcoded URLs anywhere; templating
-# stays out of the generic appset, which stays byte-identical to origin/main)
-# — t5 asserts both halves.
+# external-dns). The pod DNS pin is NOT a hardcoded chart list: a dnsmasq
+# sidecar in the chart (dnsPolicy None, dnsConfig nameservers 127.0.0.1)
+# answers one wildcard — every *.spencerslab.com query goes to the
+# proxy-remote edge IP, other queries forward to the cluster resolver —
+# steering the exporter pod's resolution to the proxy-remote edge with no
+# per-host objects and no hardcoded URL list (owner directive 2026-12-12;
+# templating stays out of the generic appset, which stays byte-identical to
+# origin/main) — t5 asserts the sidecar shape and t5b asserts the umbrella
+# renders no DNS-steering objects.
 # The service trio is wired into services/proxy-local/prod/values.yaml (leg 2
 # charts: entry). No secrets: no bitwardenIds, no ExternalSecret, no
 # custom-values entry — the OVERRIDE_VIA_CUSTOM_VALUES 1:1 rule holds by
@@ -46,7 +47,6 @@ PROXY_VALUES="services/proxy-local/prod/values.yaml"
 CUSTOM_VALUES="custom-values/proxy-local/prod-values.yaml"
 RELEASE="proxy-local-blackbox-exporter"
 IMAGE="ghcr.io/prometheus/blackbox-exporter:v0.30.0"
-EDGE_IP="5.78.101.168"
 
 checks=0
 
@@ -238,14 +238,19 @@ PY
 fi
 
 # --- t5: the pin is derived, not hardcoded (owner directive 2026-12-12) -----
-# t5a: the chart carries NO hostname list — no *.spencerslab.com strings in
-# values.yaml or templates, and the standalone render carries no hostAliases
-# (the pin rides the DNS-steering objects, asserted by t5b).
+# t5a: the chart carries NO hostname list — no concrete *.spencerslab.com
+# strings in values.yaml or templates, no hostAliases, and no startup
+# ordering (owner Q3 dropped dependsOn; the 1m probe retry covers the
+# transient first-probe miss). The steering is the dnsmasq sidecar's single
+# wildcard, asserted in the rendered pod spec below.
 if [ "$skip_helm" -eq 0 ]; then
   # Concrete-hostname shape ([a-z0-9-]+.spencerslab.com) — matches a real
   # host entry, not the wildcard scope text (*.spencerslab.com) in comments.
   if grep -rqE '[a-z0-9-]+\.spencerslab\.com' "$CHART/values.yaml" "$CHART/templates"; then
-    fail "t5: $CHART hardcodes a *.spencerslab.com hostname (owner directive 2026-12-12: no hardcoded URLs — the pin is derived from proxy.subdomains by $SERVICE_DIR/templates/appset.yaml)"
+    fail "t5: $CHART hardcodes a *.spencerslab.com hostname (owner directive 2026-12-12: no hardcoded URLs — the pin is the dnsmasq wildcard)"
+  fi
+  if grep -q 'dependsOn' "$CHART/values.yaml"; then
+    fail "t5: $CHART/values.yaml carries dependsOn — startup ordering was dropped by owner Q3; steady-state correctness rests on the 1m probe retry"
   fi
   if python3 - "$render" <<'PY'
 import sys, yaml
@@ -258,30 +263,73 @@ if not workloads:
     sys.exit(1)
 for w in workloads:
     pod = ((w.get('spec') or {}).get('template') or {}).get('spec') or {}
-    if pod.get('hostAliases'):
-        print(f'workload {(w.get("metadata") or {}).get("name")} carries hostAliases in the standalone render — the chart must not carry a host list (the pin rides the DNS-steering objects; t5b asserts them)', file=sys.stderr)
+    if pod.get('dnsPolicy') != 'None':
+        print(f"workload {(w.get('metadata') or {}).get('name')} dnsPolicy is {pod.get('dnsPolicy')!r}, expected None (the sidecar must own resolution)", file=sys.stderr)
         sys.exit(1)
+    dc = pod.get('dnsConfig') or {}
+    if dc.get('nameservers') != ['127.0.0.1']:
+        print(f"dnsConfig.nameservers is {dc.get('nameservers')!r}, expected ['127.0.0.1']", file=sys.stderr)
+        sys.exit(1)
+    if 'default.svc.cluster.local' not in (dc.get('searches') or []):
+        print(f"dnsConfig.searches is {dc.get('searches')!r}, expected the cluster search path", file=sys.stderr)
+        sys.exit(1)
+    opts = {o.get('name'): o.get('value') for o in (dc.get('options') or [])}
+    if str(opts.get('ndots')) != '5':
+        print(f"dnsConfig options ndots is {opts.get('ndots')!r}, expected 5", file=sys.stderr)
+        sys.exit(1)
+    if pod.get('hostAliases'):
+        print('workload carries hostAliases — the chart must not carry a host list (the pin rides the dnsmasq wildcard)', file=sys.stderr)
+        sys.exit(1)
+    dnsmasq = next((c for c in (pod.get('containers') or []) if c.get('name') == 'dnsmasq'), None)
+    if dnsmasq is None:
+        print('no dnsmasq container in the rendered pod', file=sys.stderr)
+        sys.exit(1)
+    if dnsmasq.get('image') != '4km3/dnsmasq:2.90-r3':
+        print(f"dnsmasq image is {dnsmasq.get('image')!r}, expected 4km3/dnsmasq:2.90-r3 (pinned, image gate)", file=sys.stderr)
+        sys.exit(1)
+    if '--conf-file=/etc/dnsmasq.conf' not in (dnsmasq.get('args') or []):
+        print(f"dnsmasq args are {dnsmasq.get('args')!r}, expected --conf-file=/etc/dnsmasq.conf (the image entrypoint adds only --keep-in-foreground)", file=sys.stderr)
+        sys.exit(1)
+    for probe_name in ('livenessProbe', 'readinessProbe'):
+        probe = dnsmasq.get(probe_name) or {}
+        if (probe.get('tcpSocket') or {}).get('port') != 53:
+            print(f'dnsmasq {probe_name} is not a tcpSocket probe on port 53', file=sys.stderr)
+            sys.exit(1)
+cms = [d for d in docs if d.get('kind') == 'ConfigMap']
+target = next((cm for cm in cms if 'dnsmasq.conf' in ((cm.get('data') or {}))), None)
+if target is None:
+    names = [((cm.get('metadata') or {}).get('name')) for cm in cms]
+    print(f'no ConfigMap with a dnsmasq.conf key; ConfigMaps rendered: {names}', file=sys.stderr)
+    sys.exit(1)
+conf = (target.get('data') or {})['dnsmasq.conf']
+lines = [ln.strip() for ln in conf.splitlines() if ln.strip() and not ln.strip().startswith('#')]
+if 'no-resolv' not in lines:
+    print('dnsmasq.conf carries no no-resolv line (the sidecar must not read its own resolv.conf)', file=sys.stderr)
+    sys.exit(1)
+if 'server=10.43.0.10' not in lines:
+    print('dnsmasq.conf carries no server=10.43.0.10 upstream (live kube-dns ClusterIP, read read-only at C01 dev time)', file=sys.stderr)
+    sys.exit(1)
+address = [ln for ln in lines if ln.startswith('address=')]
+if address != ['address=/spencerslab.com/5.78.101.168']:
+    print(f"dnsmasq.conf address lines are {address!r}, expected exactly one wildcard address=/spencerslab.com/5.78.101.168", file=sys.stderr)
+    sys.exit(1)
 PY
   then
-    ok "t5: the chart carries no hardcoded host list — no *.spencerslab.com in values/templates and no hostAliases in the standalone render"
+    ok "t5: rendered pod has dnsPolicy None + dnsConfig 127.0.0.1, a pinned dnsmasq sidecar with the single-wildcard ConfigMap, no hostAliases, no dependsOn, and no hardcoded host list"
   else
-    fail "t5: the chart still carries a hardcoded host list (diagnostics above)"
+    fail "t5: the dnsmasq sidecar assertion failed (diagnostics above)"
   fi
 fi
 
-# t5b: the blackbox probe-target DNS steering lives in its own dedicated
-# blackbox-owned template (templates/blackbox-dns-overrides.yaml — the
-# blackbox-alerts.yaml convention): per derived host it renders a headless
-# Service + EndpointSlice pair steering the exporter pod's resolution to the
-# edge IP. The generic appset machinery stays untouched (byte-identical to
-# origin/main — owner directive 2026-12-12: "appset should be byte identical
-# to before"). Assert: appset primacy, the file layout, then render the
-# service chart and assert the rendered Service host set is set-equal to an
-# independent derivation from proxy.subdomains (the generic ingress process's
-# endpoint source) — every non-clusterBase subdomain whose rendered hostname
-# stays inside the .spencerslab.com zone (scifi-farm's domain: scifi.farm is
-# out of scope per the owner scope ruling 2026-12-12) — and each EndpointSlice
-# carries the edge IP as its single ready address.
+# t5b: the umbrella renders NO DNS-steering objects. The per-host
+# dns-overrides template is deleted (its dotted Service
+# metadata.name values are illegal — the API server validates them as a
+# DNS-1123 label); the wildcard sidecar in the chart replaces it. The
+# generic appset machinery stays untouched (byte-identical to origin/main
+# — owner directive 2026-12-12). Assert: appset primacy, the template is
+# gone, then render the service chart and assert zero Services and zero
+# EndpointSlices named after a *.spencerslab.com hostname and zero
+# *-manual-ipv4 EndpointSlices.
 if [ "$skip_helm" -eq 0 ]; then
   # Appset primacy: the generic appset carries ZERO blackbox lines — byte-identical
   # to origin/main.
@@ -293,10 +341,10 @@ if [ "$skip_helm" -eq 0 ]; then
     skip "t5b: origin/main not available locally — the appset byte-identity leg was not run (file-based token checks below still run)"
   fi
   if grep -qiE 'blackbox|hostAliases|subdomains' "$SERVICE_DIR/templates/appset.yaml"; then
-    fail "t5b: $SERVICE_DIR/templates/appset.yaml carries blackbox-related lines — the templating belongs in blackbox-dns-overrides.yaml, not the generic appset"
+    fail "t5b: $SERVICE_DIR/templates/appset.yaml carries blackbox-related lines — the steering belongs in the chart's dnsmasq sidecar, not the generic appset"
   fi
-  if [ ! -f "$SERVICE_DIR/templates/blackbox-dns-overrides.yaml" ]; then
-    fail "t5b: $SERVICE_DIR/templates/blackbox-dns-overrides.yaml is missing — the DNS-steering derivation must live in its own dedicated template"
+  if compgen -G "$SERVICE_DIR/templates/*dns-overrides.yaml" >/dev/null; then
+    fail "t5b: a dns-overrides template still exists in $SERVICE_DIR/templates — the dotted-name template must be deleted (the dnsmasq wildcard replaces it)"
   fi
   svc_copy="$WORK/proxy-local-copy"
   cp -R "$SERVICE_DIR"/. "$svc_copy"/
@@ -306,96 +354,31 @@ if [ "$skip_helm" -eq 0 ]; then
       tail -n 30 "$WORK/svc-render.err" >&2
       fail "t5b: helm template of $SERVICE_DIR failed (log kept at $WORK/svc-render.err)"
     fi
-    if python3 - "$WORK/svc-render.yaml" "$PROXY_VALUES" "$EDGE_IP" <<'PY'
-import re, sys, yaml
+    if python3 - "$WORK/svc-render.yaml" <<'PY'
+import sys, yaml
 
-render_path, values_path, edge_ip = sys.argv[1:4]
-
-# Expected derivation, computed independently of the template: every
-# non-clusterBase proxy.subdomains entry whose rendered hostname
-# (<name>.<domain>, or the entry's own domain: override) ends in
-# .spencerslab.com. The values file carries YAML anchors a plain safe_load
-# rejects; the t9 anchor-strip pre-pass makes it parseable.
-lines = []
-for line in open(values_path):
-    line = re.sub(r':[ \t]+&[A-Za-z0-9_-]+', ':', line)
-    line = re.sub(r':[ \t]+\*[A-Za-z0-9_-]+', ': ANCHOR_REF', line)
-    lines.append(line)
-vals = yaml.safe_load(''.join(lines)) or {}
+render_path = sys.argv[1]
 domain = 'spencerslab.com'
-subdomains = ((vals.get('proxy') or {}).get('subdomains')) or {}
-expected = set()
-for name, cfg in subdomains.items():
-    if not isinstance(cfg, dict) or cfg.get('clusterBase'):
-        continue
-    host = cfg.get('domain') or f'{name}.{domain}'
-    if host.endswith(f'.{domain}'):
-        expected.add(host)
-if not expected:
-    print('expected derivation is empty — proxy.subdomains did not parse as expected', file=sys.stderr)
-    sys.exit(1)
-
 docs = [d for d in yaml.safe_load_all(open(render_path)) if d]
-
-# The DNS-steering Services: named after a probed hostname (full FQDN),
-# headless, selectorless. Subchart Services (qbittorrent etc.) never end in
-# the domain, so the name suffix isolates exactly this template's output.
-svcs = [d for d in docs
-        if d.get('kind') == 'Service'
-        and (d.get('metadata') or {}).get('name', '').endswith(f'.{domain}')]
-if not svcs:
-    print('no DNS-steering Services in the render — blackbox-dns-overrides.yaml rendered nothing', file=sys.stderr)
+dotted = [((d.get('metadata') or {}).get('name'))
+          for d in docs
+          if d.get('kind') in ('Service', 'EndpointSlice')
+          and str((d.get('metadata') or {}).get('name', '')).endswith(f'.{domain}')]
+if dotted:
+    print(f'umbrella renders dotted-named Service/EndpointSlice objects (illegal metadata.name): {sorted(dotted)}', file=sys.stderr)
     sys.exit(1)
-for s in svcs:
-    spec = s.get('spec') or {}
-    if spec.get('clusterIP') != 'None':
-        print(f'Service {s["metadata"]["name"]} is not headless (clusterIP={spec.get("clusterIP")!r})', file=sys.stderr)
-        sys.exit(1)
-    if spec.get('selector') is not None:
-        print(f'Service {s["metadata"]["name"]} carries a selector — selectorless is required (the template must own the endpoints)', file=sys.stderr)
-        sys.exit(1)
-got = {s['metadata']['name'] for s in svcs}
-if got != expected:
-    missing = sorted(expected - got)
-    extra = sorted(got - expected)
-    print(f'derived Service host set != expected derivation; missing: {missing}; extra: {extra}', file=sys.stderr)
+manual = [((d.get('metadata') or {}).get('name'))
+          for d in docs
+          if d.get('kind') == 'EndpointSlice'
+          and str((d.get('metadata') or {}).get('name', '')).endswith('-manual-ipv4')]
+if manual:
+    print(f'umbrella renders *-manual-ipv4 EndpointSlices: {sorted(manual)}', file=sys.stderr)
     sys.exit(1)
-for h in sorted(got):
-    if re.match(r'^(cluster|traefik)\.', h) or 'scifi' in h:
-        print(f'derived set carries an out-of-scope host {h}', file=sys.stderr)
-        sys.exit(1)
-
-# EndpointSlices: one per Service, association label matching, the edge IP as
-# the single ready address (the API CoreDNS serves headless records from on
-# this stack).
-slices = [d for d in docs if d.get('kind') == 'EndpointSlice']
-if {s['metadata']['name'] for s in slices} != {h + '-manual-ipv4' for h in got}:
-    print('EndpointSlice names do not pair 1:1 with the steering Services (-manual-ipv4 suffix)', file=sys.stderr)
-    sys.exit(1)
-for sl in slices:
-    meta = sl.get('metadata') or {}
-    svc_label = (meta.get('labels') or {}).get('kubernetes.io/service-name')
-    if svc_label not in got:
-        print(f'EndpointSlice {meta.get("name")} association label kubernetes.io/service-name={svc_label!r} does not match a steering Service', file=sys.stderr)
-        sys.exit(1)
-    if sl.get('addressType') != 'IPv4':
-        print(f'EndpointSlice {meta.get("name")} addressType is {sl.get("addressType")!r}, expected IPv4', file=sys.stderr)
-        sys.exit(1)
-    eps = sl.get('endpoints') or []
-    if len(eps) != 1 or len(eps[0].get('addresses') or []) != 1:
-        print(f'EndpointSlice {meta.get("name")} does not carry exactly one endpoint with one address', file=sys.stderr)
-        sys.exit(1)
-    if eps[0]['addresses'][0] != edge_ip:
-        print(f'EndpointSlice {meta.get("name")} address is {eps[0]["addresses"][0]!r}, expected {edge_ip}', file=sys.stderr)
-        sys.exit(1)
-    if not (eps[0].get('conditions') or {}).get('ready'):
-        print(f'EndpointSlice {meta.get("name")} endpoint is not ready — CoreDNS will not publish it', file=sys.stderr)
-        sys.exit(1)
 PY
     then
-      ok "t5b: blackbox-dns-overrides.yaml renders the per-host Service+EndpointSlice pairs (set-equal to the independent derivation, edge IP as the single ready address) and appset.yaml stays byte-identical to origin/main"
+      ok "t5b: umbrella renders zero dotted-named Services/EndpointSlices and zero *-manual-ipv4 EndpointSlices, the steering template is deleted, and appset.yaml stays byte-identical to origin/main"
     else
-      fail "t5b: the DNS-steering derivation assertion failed (diagnostics above)"
+      fail "t5b: the no-dotted-objects assertion failed (diagnostics above)"
     fi
   else
     if grep -qiE 'dial tcp|no such host|connection refused|TLS handshake|network is unreachable|Failed to download|failed to fetch|could not download' "$svc_dep_log"; then

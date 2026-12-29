@@ -10,6 +10,22 @@ app-template:
   global:
     nameOverride: blackbox-exporter
 
+  # dnsPolicy None keeps the kubelet from writing the cluster resolver into
+  # resolv.conf: every query goes to the in-pod dnsmasq sidecar instead,
+  # which answers the wildcard and forwards the rest upstream.
+  defaultPodOptions:
+    dnsPolicy: None
+    dnsConfig:
+      nameservers:
+        - 127.0.0.1
+      searches:
+        - default.svc.cluster.local
+        - svc.cluster.local
+        - cluster.local
+      options:
+        - name: ndots
+          value: "5"
+
   controllers:
     blackbox-exporter:
       annotations:
@@ -35,12 +51,56 @@ app-template:
             capabilities:
               drop:
                 - ALL
+        dnsmasq:
+          image:
+            repository: 4km3/dnsmasq
+            tag: 2.90-r3
+          # The image entrypoint adds only --keep-in-foreground; the
+          # configuration lives on the command line, so the mounted
+          # ConfigMap is named explicitly here.
+          args:
+            - --conf-file=/etc/dnsmasq.conf
+          ports:
+            - name: dns-tcp
+              containerPort: 53
+              protocol: TCP
+            - name: dns-udp
+              containerPort: 53
+              protocol: UDP
+          probes:
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                tcpSocket:
+                  port: 53
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                tcpSocket:
+                  port: 53
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+              # Port 53 is below 1024, so binding it needs NET_BIND_SERVICE;
+              # this is the one capability kept, everything else stays dropped.
+              add:
+                - NET_BIND_SERVICE
 
   # No hostAliases here by design: the pod's probed-hostname resolution is
-  # steered by per-host DNS-override objects (headless Service + EndpointSlice
-  # pairs) rendered from proxy.subdomains by
-  # services/proxy-local/prod/templates/blackbox-dns-overrides.yaml — the
-  # chart carries no hardcoded URL list (owner directive 2026-12-12).
+  # steered by the in-pod dnsmasq sidecar (see defaultPodOptions above),
+  # whose single wildcard answer sends every *.spencerslab.com query to
+  # the proxy-remote edge — the chart carries no hardcoded URL list
+  # (owner directive 2026-12-12).
 
   service:
     blackbox-exporter:
@@ -61,6 +121,20 @@ app-template:
                 # The upstream default is ip6; the proxy-remote edge is IPv4-only,
                 # so an ip6-first probe would mis-probe it.
                 preferred_ip_protocol: ip4
+    dnsmasq:
+      data:
+        dnsmasq.conf: |-
+          # no-resolv: never read the pod's own resolv.conf — that file
+          # points at this sidecar, so reading it would loop every query.
+          no-resolv
+          # Forward everything else to the cluster resolver, read live from
+          # the kube-system kube-dns Service at C01 dev time.
+          server=10.43.0.10
+          # One wildcard answers every *.spencerslab.com query with the
+          # proxy-remote edge IP, so probes keep the real hostname (and
+          # SNI/Host) while traversing the external path. A per-host list
+          # would drift with every added subdomain; the wildcard cannot.
+          address=/spencerslab.com/5.78.101.168
 
   persistence:
     config:
@@ -69,3 +143,11 @@ app-template:
       globalMounts:
         - path: /etc/blackbox/config.yml
           subPath: blackbox.yml
+    dnsmasq:
+      type: configMap
+      name: '{{ .Release.Name }}-dnsmasq'
+      advancedMounts:
+        blackbox-exporter:
+          dnsmasq:
+            - path: /etc/dnsmasq.conf
+              subPath: dnsmasq.conf
