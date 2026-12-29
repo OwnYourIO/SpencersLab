@@ -327,7 +327,6 @@ charts:
     namespace: default
     ServerSideApply: "false"
     chart: radiance
-    revision: ad-519-feat-glimmer-spellbreak-gguf-import
 
   # AD-252 C06: the scaffold release for the ticket's four namespaces. It applies
   # FROM `default` because its objects name their own target namespaces — the
