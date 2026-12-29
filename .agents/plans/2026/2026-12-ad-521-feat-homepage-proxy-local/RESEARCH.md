@@ -1670,3 +1670,466 @@ API-only; `cluster` — ArgoCD (`clusterBase: true`);
   hub-key slug tested (404) — performed live for this
   round; repo-local evidence cited inline as
   `path:line` in §3.
+
+## Round 4 — Not Found status detection and suppression
+
+Scope: the owner's live report — the proxy-local dashboard shows
+many "Not Found" status warnings, expected because most listed
+services live in other clusters. This round answers, from upstream
+source at the pinned **v2.11.0** tag (verified identical to `dev`
+for every file cited here, [R4-S1]–[R4-S5]), exactly what makes a
+card render "Not Found", whether populating `homepageApp` for
+cross-cluster services causes it, and what suppresses it. Repo
+facts are cited `path:line` in this checkout
+(`ad-521-feat-homepage-proxy-local`); upstream facts are cited
+`[R4-S#]` against the Sources list at the end of this section.
+No code or values were changed.
+
+### TL;DR
+
+- **Every** Kubernetes-discovered card gets a pod-status tag, by
+  construction: `constructedServiceFromResource` always injects
+  `app` (annotation, or the resource name as fallback) and
+  `namespace`, and `Item` renders `KubernetesStatus` whenever
+  `service.app && !service.external` [R4-S1][R4-S3]. There is no
+  href-only discovered card.
+- "Not Found" is the zero-pod result: the status API lists pods in
+  the Ingress's namespace (`default` here) with
+  `app.kubernetes.io/name=<app>` and returns HTTP 404
+  `{status: "not found"}` on an empty list [R4-S2]; the SWR
+  fetcher parses JSON without checking `res.ok`, so the 404 body
+  becomes `data` and renders as an uppercase orange **NOT
+  FOUND** [R4-S4][R4-S5]. "Unknown" is only the pre-fetch state;
+  "Error" is only a failed fetch / 5xx.
+- **`homepageApp` is not the cause.** Omitting it defaults `app`
+  to the Ingress name (`<host>-ingress`, `proxy-ingress.yaml:21`);
+  populating it queries the owning cluster's `nameOverride`
+  instead. Both miss in proxy-local — the 14 entries without
+  `homepageApp` show the same warning as the 17 cross-cluster
+  entries with it. The cause is unconditional `app` injection
+  plus a single-cluster pod lookup.
+- **The only upstream suppression is `external: "true"`** — it
+  removes the status tag entirely and touches nothing else.
+  `statusStyle: basic` does not hide it (the K8s component only
+  special-cases `dot`, which merely de-texts it into an orange
+  dot); there is no settings-level or per-service disable flag.
+- Recommendation: add `homepageExternal: "true"` to all **31**
+  cross-cluster entries and drop their `homepageApp`; keep
+  `homepageApp` and no `external` on the **3 residents**
+  (`torrents`/`qbittorrent`, `streams`/`pinchflat`,
+  `stream`/`metube`), whose pod labels genuinely match. No
+  emitter, chart, or `settings.yaml` change is needed.
+
+### 1. Current population (repo census)
+
+`services/proxy-local/prod/values.yaml` carries **34**
+`homepageEnabled` entries, **20** `homepageApp` values, and
+**zero** `homepageExternal`, `homepageStatusStyle`,
+`homepageSiteMonitor`, `homepagePing` or `homepagePodSelector`
+(verified by grep count in this checkout). The 34 split into:
+
+- **3 proxy-local residents** — `torrents` (`service:
+  proxy-local-qbittorrent-main:8080`, `homepageApp:
+  qbittorrent`), `streams` (`service: proxy-local-pinchflat:80`,
+  `homepageApp: pinchflat`), `stream` (`service:
+  proxy-local-metube:8081`, `homepageApp: metube`). These are
+  the only entries with a `service:` backend in proxy-local.
+- **31 cross-cluster entries** — all `target: <cluster>` hops.
+  Of these, **17** carry a grounded `homepageApp`
+  (Round 3 §3's `nameOverride` derivation) and **14** carry
+  none.
+
+All 34 render on hub Ingresses in namespace `default` with
+resource names `<subDomain>-ingress`
+(`proxy-ingress.yaml:21-22`), and the emitter already renders
+`gethomepage.dev/app` (`:70-72`), `gethomepage.dev/external`
+(`:82-84`), `gethomepage.dev/statusStyle` (`:79-81`) and
+`gethomepage.dev/pod-selector` (`:94-96`) when the matching
+`homepage*` value is present. The gap is population, not
+emitter capability.
+
+### 2. How Homepage decides a status — the full chain
+
+**Discovery always sets `app` + `namespace`.**
+`constructedServiceFromResource` builds every discovered
+service with `app: annotation || resource.metadata.name` and
+`namespace: resource.metadata.namespace`, and defaults
+`external: false`; `external` becomes `true` only when the
+annotation's lowercased value is exactly `"true"`; `ping`,
+`siteMonitor`, `statusStyle` and `pod-selector` are copied
+only when present [R4-S1]. `cleanServiceGroups` preserves
+these top-level keys verbatim (its whitelist applies to
+widget keys only) [R4-S6], so what discovery builds is what
+the card renders.
+
+**The card renders the K8s status tag unconditionally on
+`app`.** `Item` computes `statusStyle` as per-service,
+falling back to `settings.statusStyle`, then renders
+`KubernetesStatus` iff `service.app && !service.external`
+[R4-S3]. The sibling tags are independent and presence-gated
+only: `Ping` iff `service.ping`, `SiteMonitor` iff
+`service.siteMonitor`, Docker status iff `service.container`
+— none of which any current entry sets. Since `app` is
+always truthy for a discovered service, **all 34 cards get a
+pod-status tag**, whether or not `homepageApp` was populated.
+
+**The status API is a pod-phase check in one cluster.**
+`KubernetesStatus` fetches
+`/api/kubernetes/status/<namespace>/<app>[?podSelector=…]`
+[R4-S5]. The handler uses `podSelector` when supplied, else
+the selector `app.kubernetes.io/name=<app>`, lists pods in
+that namespace, and returns 404 `{status: "not found"}` when
+the list is empty; otherwise it returns `running` (all pods
+`Running`/`Succeeded`), `partial` (some), or `down` (none)
+based solely on `pod.status.phase` [R4-S2]. The stats API
+shares the selector and 404s the same way on zero pods
+[R4-S7]. There is no readiness, health, HTTP, or
+cross-cluster logic anywhere in the chain.
+
+**Why the text is "NOT FOUND", not "Unknown" or "Error".**
+The app-wide SWR fetcher is `fetch(...).then(res =>
+res.json())` with no `res.ok` check [R4-S4], so the 404
+JSON body becomes `data`, not `error`. `KubernetesStatus`
+then maps `not found` / `down` / `partial` to the raw status
+string in orange, uppercased by CSS; `docker.unknown`
+("Unknown") is only the pre-fetch initial state, and
+`docker.error` ("Error") only the fetch-failure branch
+[R4-S5][R4-S8]. The owner is therefore seeing the zero-pod
+state specifically — not a transient or an API outage. (The
+server also logs `no pods found with namespace=… and
+labelSelector=…` per card load [R4-S2], which is the same
+fact in the pod log.)
+
+**The residents can match; nobody else can.** The vendored
+app-template 5.0.1 sets pod selector labels from
+`global.nameOverride` (falling back to `nameOverride`, then
+chart name) [R4-S9], and all three residents carry exactly
+that `nameOverride` (`charts/qbittorrent/values.yaml:8`,
+`charts/metube/values.yaml:8`, umbrella `pinchflat:`
+`nameOverride: "pinchflat"` at `values.yaml:941`) in
+namespace `default`. Their `homepageApp` values therefore
+select real pods. Every other entry's `app` — whether a
+`nameOverride` from another cluster or a `<host>-ingress`
+resource name — selects nothing in proxy-local.
+
+### 3. The `app` annotation — refuting the `homepageApp` hypothesis
+
+When `gethomepage.dev/app` is set but no pods with that
+`app.kubernetes.io/name` label exist in the cluster, the UI
+shows the orange **NOT FOUND** tag described above — the
+annotation changes only *which* selector misses, never
+*whether* one runs. The brief's hypothesis (populating
+`homepageApp` for cross-cluster services causes the
+warnings) is therefore **refuted**: the 14 entries with no
+`homepageApp` query `app.kubernetes.io/name=<host>-ingress`
+and warn identically; the 17 with it query
+`app.kubernetes.io/name=<owning-cluster nameOverride>` and
+warn identically. Round 3 §4 called cross-cluster `app`
+"harmless but buys nothing" — that stands for discovery, but
+the sharper statement is that `app` presence is not a
+variable in the warning at all: the warning is produced by
+the unconditional default in `resource-helpers.js`, so
+omitting `homepageApp` cannot suppress it, and adding it
+cannot cause it. The correct lever is `external`, below.
+
+### 4. Suppression options, grounded
+
+**(a) Omit `app` for non-residents — fails.** Proven in §2:
+the fallback is `resource.metadata.name`, i.e.
+`<host>-ingress`, which is an even worse selector than the
+`nameOverride` it replaces. Omitting `homepageApp` is
+neutral, not a fix.
+
+**(b) `external: "true"` — the fix, and the only one.**
+Parsing is exact: only a case-insensitive `"true"` flips
+`external` from its `false` default [R4-S1]. With it, the
+`Item` gate `service.app && !service.external` fails, so
+`KubernetesStatus` is never rendered and the status API is
+never called for that card [R4-S3]. Upstream's own test pins
+exactly this: an `app`-carrying service marked `external`
+renders no K8s status tag [R4-S10]. A third-party fleet
+uses the same shape for off-cluster targets, commenting
+that `gethomepage.dev/external` "skips the pod status: no
+pods back these targets" [R4-S11]. `external` changes
+nothing else found in upstream source: `href`, name, icon,
+group, weight, widgets, `ping` and `siteMonitor` are
+rendered by independent presence gates. One residual
+caveat: the expanded stats panel below the tag is gated
+only on `service.app` (not `!external`) plus
+`showStats`/`statsOpen` [R4-S3]; with the current
+`settings.yaml` (no `showStats`, [repo:
+`charts/homepage/templates/configmap-homepage.yaml:6-8`])
+and no status button to open it, `external` cards show no
+stats either. If a global `showStats: true` is ever set,
+`external` cards would still mount the K8s stats widget
+(and 404) — keep global `showStats` off for this dashboard.
+
+**(c) `statusStyle: basic` vs `dot` — cosmetic only, never
+suppression.** `KubernetesStatus` special-cases only
+`style === "dot"`: it renders a 3 px dot instead of text,
+still coloured orange for `not found`/`down`/`partial`, with
+the status in the `title` attribute [R4-S5]. `basic` is not
+handled by the K8s component at all — it falls through to
+the identical uppercase text label as the default. The
+settings docs' "`basic` shows either UP or DOWN" is true
+only of the `Ping` and `SiteMonitor` components, which do
+branch on `style === "basic"` [R4-S12][R4-S13]; the docs'
+claim that `statusStyle` covers "docker or k8s status,
+site monitor and ping" overstates the K8s case. A global
+`settings.yaml` `statusStyle: "dot"` would de-text all 34
+cards but leave orange dots and the 404 traffic; a
+per-service `dot` does the same for one card. Neither hides
+the warning. Do not use `statusStyle` as the fix; if a
+dot-only resident display is wanted later, set it on the
+residents only.
+
+**(d) Settings / `kubernetes.yaml` — no kill switch
+exists.** `kubernetes.yaml` offers only `mode`
+(`disabled`/`default`/`cluster`) and the `ingress` /
+`traefik` / `gateway` discovery toggles [R4-S14]; the
+current file sets `mode: cluster`, `ingress: true`,
+`traefik: true`, `gateway: false`. `mode: disabled`
+would disable discovery (and the kubeconfig the status
+APIs need) — it kills the dashboard, not the warnings.
+`settings.yaml` has no hide/disable-status option; its
+only status-adjacent keys are `statusStyle` (style, §4c)
+and `showStats` (expanded stats panel only) [R4-S15].
+The `instance` annotation filters which *instance* sees a
+service, not whether it shows a status.
+
+**(e) Per-service disable — none exists.** The complete set
+of annotation reads in `constructedServiceFromResource` is
+`app`, `namespace`, `href`, `name`, `group`, `weight`,
+`icon`, `description`, `external`, `pod-selector`,
+`ping`, `siteMonitor`, `statusStyle` and `widget.*`
+[R4-S1]. There is no `status`, `disableStatus`, or
+`hideStatus` annotation. `pod-selector` is not a disable
+either: any value replaces the selector, a blank string
+selects **all pods in the namespace** (docs: "a useful way
+to capture the resource usage of a complex application
+siloed to a single namespace" [R4-S14] — here it would
+falsely report the health of unrelated `default`-namespace
+pods), and an impossible selector still yields NOT FOUND.
+Do not use a `pod-selector` trick.
+
+**`siteMonitor` / `ping` are not substitutes, and adding
+them does not remove the K8s tag.** Both render as
+separate tags alongside `KubernetesStatus` [R4-S3].
+`siteMonitor` makes a server-side HEAD, falling back to
+GET when the status is > 403, and never logs in behind
+auth [R4-S16]; `ping` runs an ICMP probe from the server
+host against a hostname [R4-S17]. Against this hub every
+public `href` is auth-gated (Round 3 §4), so a public-href
+monitor would measure the auth gate, not the service —
+and even a working monitor leaves the NOT FOUND K8s tag in
+place unless `external` is also set. If a real external
+health signal is wanted later, the grounded shape is
+`external: "true"` + a verified internal `siteMonitor` —
+a separate chunk, not this fix.
+
+### 5. `href` alone — no status, but only for static entries
+
+A `services.yaml` entry with only `href` has no `app`,
+`namespace`, `ping`, `siteMonitor`, `container` or
+`proxmoxNode`, so `Item` renders no status tags at all
+[R4-S3] — `href` alone produces no status display.
+**Kubernetes discovery cannot reproduce that**: the
+annotation path always injects `app` + `namespace` (§2),
+so an Ingress with only `gethomepage.dev/href` (plus the
+core keys) still gets a pod-status tag. `homepageHref`
+alone is therefore not a suppression mechanism in this
+repo's emission model.
+
+### 6. Recommendation — concrete population for the next dev round
+
+Values-only change in `services/proxy-local/prod/values.yaml`;
+the emitter, `charts/homepage`, and `settings.yaml` need
+nothing. (C04's file scope already names exactly this
+file; this round's fix is the same shape.)
+
+**Cross-cluster (31 entries): add `homepageExternal:
+"true"` to every one, and drop `homepageApp` from the 17
+that carry it.** With `external: true` the `app` value is
+inert — the status button is never rendered, and the
+stats panel is unreachable while `showStats` stays unset
+(§4b) — so keeping it would only leave dead metadata that
+implies a pod lookup that will never run. Dropping it also
+closes the `showStats`-future hole above. The 14 entries
+without `homepageApp` need only the new `external` line.
+Result per card: link, icon, description and group only —
+no status tag, no API call, no server-side "no pods
+found" log.
+
+**Residents (3): keep `homepageApp`, add nothing.**
+`torrents`/`qbittorrent`, `streams`/`pinchflat` and
+`stream`/`metube` stay non-`external` so their genuine
+pod-phase status shows (`RUNNING` green when the pod is
+Running). A NOT FOUND on a resident after this change is
+a real fault (label/namespace mismatch or a down pod),
+not noise — that distinction is the point of keeping
+them. Do not add `statusStyle` to them either; default
+text is the most legible resident signal.
+
+**Everything else: untouched.** `homepage`/`start` and the
+11 excluded entries keep no `homepage*` keys; no
+`siteMonitor`/`ping`/`statusStyle`/`pod-selector` is
+added anywhere in this fix; `settings.yaml` keeps no
+`statusStyle`/`showStats` and `kubernetes.yaml` keeps
+`mode: cluster` + `ingress`/`traefik` on, `gateway` off.
+
+**Validation the next dev round should run:** `helm lint
+services/proxy-local/prod`; `helm template` hub render
+with `grep -c 'gethomepage.dev/external'` == 31 and
+`grep -c 'gethomepage.dev/app'` == 3 (residents only);
+then the live read-back: 31 cards show no status tag and
+the 3 residents show `RUNNING` (or a genuine
+`DOWN`/`PARTIAL`).
+
+### Contradictions and how to weigh them
+
+- **Owner hypothesis vs source (§3):** "`homepageApp` causes
+  the warnings" is refuted by the fallback in
+  `resource-helpers.js` — omission and population warn
+  identically. Trust the code over the hypothesis; Round 3
+  §4's "harmless but buys nothing" is compatible, but this
+  round sharpens it: `app` is not a variable in the warning
+  at all.
+- **C04 review's "omitting `app` is a grounded omission":**
+  true as a population-completeness claim, but it did not
+  notice (and this round corrects) that omission does not
+  suppress the status tag — the default re-injects `app`.
+  Do not cite the C04 review as evidence that the current
+  population is status-clean.
+- **Settings docs vs `KubernetesStatus` (§4c):** the docs
+  describe `basic` as UP/DOWN and claim `statusStyle`
+  covers K8s status; the component handles only `dot`.
+  Trust the component.
+- **`external` semantics:** upstream documents no
+  `external` annotation in the Kubernetes docs page; its
+  meaning is established by code alone (parse rule +
+  `Item` gate + the upstream test) [R4-S1][R4-S3][R4-S10].
+  That is sufficient — the gate is unambiguous — but the
+  next dev should still verify the rendered annotation is
+  the exact string `"true"` (any other value parses to
+  `false`).
+
+### Implications for the plan
+
+1. The next chunk is values-only: 31 `homepageExternal:
+   "true"` additions + 17 `homepageApp` deletions in
+   `services/proxy-local/prod/values.yaml`. No emitter,
+   chart, RBAC, or settings work; the acceptance census is
+   `external` == 31 and `app` == 3 in the hub render.
+2. Resident status becomes a diagnostic signal again:
+   after this fix, a NOT FOUND can only be one of the 3
+   residents, i.e. a real pod problem. Do not re-add
+   `external` to a resident to silence it.
+3. Do not promise `siteMonitor`/`ping` health for
+   cross-cluster cards in this ticket — they are additive
+   tags, not replacements, and no unauthenticated internal
+   URL is grounded for them (Round 3 §4, §6 open Q1–Q2).
+   The `streams` `/healthcheck` candidate remains a
+   separate, live-verified follow-up.
+4. Keep global `showStats` off permanently for this
+   dashboard unless a future round re-checks the
+   `external`-stats-panel caveat in §4b.
+
+### Open questions
+
+1. Live read-back (next dev/deploy leg, not research):
+   do the 3 residents render `RUNNING` after the fix?
+   (Proved by label derivation, §2, but not yet observed
+   on the live dashboard.)
+2. `streams` monitor: does the internal `/healthcheck`
+   URL return 200 unauthenticated from the Homepage pod?
+   (Round 3 open Q1 — only if a resident monitor is ever
+   wanted.)
+3. Should the 31 cross-cluster cards stay link-only
+   forever, or does the owner want a hub-edge health
+   signal (e.g. `external` + `siteMonitor` on the public
+   host) as a later chunk?
+
+### Sources
+
+- [R4-S1] Homepage — `src/utils/kubernetes/resource-helpers.js`
+  at tag `v2.11.0` (`constructedServiceFromResource`: `app`
+  fallback to resource name, `namespace`, `external`
+  only `"true"`, `ping`/`siteMonitor`/`statusStyle`/
+  `pod-selector` reads):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/utils/kubernetes/resource-helpers.js
+- [R4-S2] Homepage — `src/pages/api/kubernetes/status/[...service].js`
+  (label selector, `app.kubernetes.io/name`, 404
+  `{status: "not found"}` on zero pods, phase-only
+  `running`/`partial`/`down`):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/pages/api/kubernetes/status/%5B...service%5D.js
+- [R4-S3] Homepage — `src/components/services/item.jsx` at
+  tag `v2.11.0` (`service.app && !service.external` gate,
+  per-service `statusStyle` fallback, presence-gated
+  `ping`/`siteMonitor`/`container` tags, stats panel
+  gated only on `service.app`):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/components/services/item.jsx
+- [R4-S4] Homepage — `src/pages/_app.jsx` (SWR fetcher
+  `fetch(...).then(res => res.json())`, no `res.ok`
+  check):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/pages/_app.jsx
+- [R4-S5] Homepage — `src/components/services/kubernetes-status.jsx`
+  at tag `v2.11.0` (fetch URL, `docker.unknown` initial,
+  `docker.error` branch, `not found`/`down`/`partial`
+  orange text, `dot` only special case):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/components/services/kubernetes-status.jsx
+- [R4-S6] Homepage — `src/utils/config/service-helpers.js`
+  (`cleanServiceGroups` spread-preserves top-level keys;
+  widget whitelist only):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/src/utils/config/service-helpers.js
+- [R4-S7] Homepage — `src/pages/api/kubernetes/stats/[...service].js`
+  (same selector, 404 on zero pods):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/src/pages/api/kubernetes/stats/%5B...service%5D.js
+- [R4-S8] Homepage — `public/locales/en/common.json`
+  (`docker.unknown` = "Unknown", `docker.error` =
+  "Error", `docker.not_found` = "Not Found"):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/public/locales/en/common.json
+- [R4-S9] bjw-s app-template 5.0.1 (vendored
+  `services/proxy-local/prod/charts/app-template-5.0.1.tgz`):
+  `templates/lib/metadata/_selectorLabels.tpl`
+  (`app.kubernetes.io/name` from
+  `bjw-s.common.lib.chart.names.name`) and
+  `templates/lib/chart/_names.tpl` (name = `global.nameOverride`
+  || `nameOverride` || chart name) — extracted and read
+  locally for this round.
+- [R4-S10] Homepage — `src/components/services/item.test.jsx`
+  ("does not render the app status tag when the service is
+  marked external"):
+  https://github.com/gethomepage/homepage/blob/dev/src/components/services/item.test.jsx
+- [R4-S11] Third-party precedent only (not upstream):
+  Tanguille/cluster — `gethomepage.dev/external: "true"`
+  with comment "skips the pod status: no pods back these
+  targets":
+  https://github.com/Tanguille/cluster/blob/main/kubernetes/apps/network/external-service/resourceset-http.yaml
+- [R4-S12] Homepage — `src/components/services/ping.jsx`
+  (`style === "basic"` → UP/DOWN text; `dot` branch):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/src/components/services/ping.jsx
+- [R4-S13] Homepage — `src/components/services/site-monitor.jsx`
+  (`style === "basic"` → UP/DOWN text; `> 403` handling):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/src/components/services/site-monitor.jsx
+- [R4-S14] Homepage — Kubernetes docs (`mode` /
+  `ingress` / `traefik` / `gateway` only; blank
+  `pod-selector` selects all pods in the namespace):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/docs/configs/kubernetes.md
+- [R4-S15] Homepage — Settings docs (`statusStyle`,
+  `showStats` — no hide/disable-status option):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/docs/configs/settings.md
+- [R4-S16] Homepage — `src/pages/api/siteMonitor.js`
+  (HEAD, GET fallback when status > 403):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/src/pages/api/siteMonitor.js
+- [R4-S17] Homepage — `src/pages/api/ping.js` (ICMP
+  `ping.probe` on the hostname):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/src/pages/api/ping.js
+- [R4-S18] Repo-local: `services/proxy-local/prod/templates/proxy/proxy-ingress.yaml`
+  (Ingress name `{{ $subDomain }}-ingress`, namespace
+  default, `homepageApp`/`homepageExternal` emitter gates),
+  `services/proxy-local/prod/values.yaml` (34 / 20 census,
+  resident `service:` backends, `pinchflat` `nameOverride`),
+  `charts/qbittorrent/values.yaml:8` and
+  `charts/metube/values.yaml:8` (`nameOverride`),
+  `charts/homepage/templates/configmap-homepage.yaml`
+  (current `settings.yaml` / `kubernetes.yaml`).

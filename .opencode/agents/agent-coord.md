@@ -24,6 +24,12 @@ permissions:
   - action: read
     resource: '*.env.*'
     effect: deny
+  - action: read
+    resource: /tmp/opencode/*
+    effect: allow
+  - action: external_directory
+    resource: /tmp/opencode/*
+    effect: allow
   - action: skill
     resource: '*'
     effect: allow

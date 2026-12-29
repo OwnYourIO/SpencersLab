@@ -5,7 +5,7 @@ metadata:
 data:
   settings.yaml: |
     title: Homepage
-    background: https://unsplash.com/photos/LqKhnDzSF-8/download?force=true
+    background: https://unsplash.com/photos/SrASYZZpyjw/download?force=true
   kubernetes.yaml: |
     mode: cluster
     ingress: true

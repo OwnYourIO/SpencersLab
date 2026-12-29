@@ -23,6 +23,16 @@ opencode:
     - action: read
       resource: '*.env.*'
       effect: deny
+    # Owner-directed (2026-12-29): read chat uploads (OpenChamber attachment
+    # staging, /tmp/opencode/**) — the read allow above covers the path
+    # glob, this external_directory row is what lets the read tool cross
+    # the project boundary at all (last-match-wins, after the env denies).
+    - action: read
+      resource: '/tmp/opencode/*'
+      effect: allow
+    - action: external_directory
+      resource: '/tmp/opencode/*'
+      effect: allow
     - action: skill
       resource: '*'
       effect: allow
