@@ -164,6 +164,20 @@ proxy:
         middlewares:
           - "kube-system-crowdsec@kubernetescrd"
 
+    # Hub alias for the gpu cluster's public searxng.<domain> host
+    # (target is the public host, not the cluster apex — same shape as
+    # the bookmarks alias below). External: no in-cluster backend here.
+    searxng:
+      homepageEnabled: "true"
+      homepageGroup: "Players"
+      homepageName: "Searxng"
+      homepageDescription: "SearXNG metasearch"
+      homepageIcon: "searxng.png"
+      homepageWeight: "5"
+      homepageHref: "https://searxng.spencerslab.com/"
+      homepageExternal: "true"
+      target: searxng
+
     # Has SSO & companion app (and thus needs a redirect)
     player:
       homepageEnabled: "true"
@@ -397,6 +411,20 @@ proxy:
       ingressRoute:
         middlewares:
           - "kube-system-crowdsec@kubernetescrd"
+
+    # Hub alias for the home cluster's public bookmarks.<domain> host,
+    # which serves Karakeep (target is the public host, not the cluster
+    # apex). External: no in-cluster backend here.
+    bookmarks:
+      homepageEnabled: "true"
+      homepageGroup: "Apps"
+      homepageName: "Bookmarks"
+      homepageDescription: "Karakeep bookmark manager"
+      homepageIcon: "karakeep.png"
+      homepageWeight: "120"
+      homepageHref: "https://bookmarks.spencerslab.com/"
+      homepageExternal: "true"
+      target: bookmarks
 
     # Has no auth (Use Keycloak's middleware)
     draw:

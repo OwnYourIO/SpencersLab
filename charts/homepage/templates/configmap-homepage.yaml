@@ -6,6 +6,15 @@ data:
   settings.yaml: |
     title: Homepage
     background: https://unsplash.com/photos/SrASYZZpyjw/download?force=true
+    layout:
+      Players:
+      Apps:
+      Budgets:
+      Infra:
+      Farm:
+      Videos:
+      Music:
+      Downloads:
   kubernetes.yaml: |
     mode: cluster
     ingress: true

@@ -2133,3 +2133,372 @@ the 3 residents show `RUNNING` (or a genuine
   `charts/metube/values.yaml:8` (`nameOverride`),
   `charts/homepage/templates/configmap-homepage.yaml`
   (current `settings.yaml` / `kubernetes.yaml`).
+
+## Round 5 — Group ordering
+
+Scope: the owner's live report — dashboard groups were
+reassigned (`homepageGroup` + `homepageWeight` in
+`services/proxy-local/prod/values.yaml`) and services
+*within* groups reordered, but the CATEGORY (group) order
+on the rendered page did not change. This round answers,
+from upstream source at the pinned **v2.11.0** tag
+(`charts/homepage/values.yaml:32`), how Homepage orders
+groups, whether any supported control exists, and what
+change lands the owner's order
+(Players, Apps, Budgets, Infra, Farm, Videos, Music,
+Downloads). Repo facts are cited `path:line` in this
+checkout (`ad-521-feat-homepage-proxy-local`); upstream
+facts are cited `[R5-S#]` against the Sources list at the
+end of this section. No code or values were changed.
+
+### TL;DR
+
+- Groups are **not** sorted by group name, by lowest
+  member weight, or by anything in `settings.yaml` by
+  default. With no `layout` block (the current chart
+  renders only `title` + `background`,
+  `charts/homepage/templates/configmap-homepage.yaml:6-8`),
+  groups render in **first-appearance order** in the
+  Kubernetes Ingress list Homepage receives — a stable
+  order unrelated to `gethomepage.dev/weight`. That is
+  why the owner's weight reorder moved services inside
+  groups and left categories untouched.
+- `weight` is a **service-only** sort, applied inside
+  each group only (`weight` ascending, then `name`
+  `localeCompare`). There is no group weight, no
+  `gethomepage.dev/group-weight` annotation, and no
+  per-group weight read anywhere upstream.
+- The **only** supported group-order control is
+  `settings.yaml` `layout:` — an ordered list of exact
+  group names. Listed groups render first, in layout
+  order; any unlisted group falls after them in
+  first-appearance order. All 8 groups must be listed
+  to pin the full order.
+- Fix is one block in the chart's rendered
+  `settings.yaml` (`configmap-homepage.yaml`): add
+  `layout:` with the 8 groups in owner order. **No**
+  change to `services/proxy-local/prod/values.yaml` —
+  the current `homepageGroup`/`homepageWeight` values
+  already encode the desired membership and intra-group
+  order.
+
+### 1. How groups are ordered on the rendered page
+
+**Discovery groups by first appearance — no sort.**
+`servicesFromKubernetes()` in
+`src/utils/config/service-helpers.js` lists Ingresses,
+Traefik IngressRoutes and HttpRoutes, then reduces the
+discovered services into groups with
+`groups.find(g => g.name === serverService.group)`,
+pushing a new group only when the name is first seen
+[R5-S1]. `listIngress()` returns
+`listIngressForAllNamespaces()` `.items` verbatim —
+no sort, no reordering [R5-S2]. `Promise.all` preserves
+resource order, so the group array's order is exactly
+the first appearance of each `gethomepage.dev/group` in
+that list (Ingresses first, then Traefik, then
+HttpRoutes).
+
+**Merging preserves that order; only services sort.**
+`servicesResponse()` in `src/utils/config/api-response.js`
+builds `mergedGroupsNames` as a `Set` in the fixed
+sequence Docker → Kubernetes → configured
+[R5-S4]. With no `settings.layout`, every merged group
+goes to `unsortedGroups` in that sequence and the
+result is `[...sortedGroups, ...unsortedGroups]` —
+i.e. discovery order, unsorted. The only sort in the
+file, `compareServices` (weight, then name), is called
+on `mergedGroup.services` alone, never on the groups
+array [R5-S4]. `cleanServiceGroups` likewise parses
+`weight` per service only [R5-S1].
+
+**The frontend does not re-sort either.** `index.jsx`
+renders `layoutGroups` (from `Object.keys(settings.layout)`)
+first, then `serviceGroups` — the groups whose name is
+absent from `layout` — in API order, filtered only by
+tab [R5-S8]. `group.jsx` renders `group.name` verbatim
+and `list.jsx` maps `services` in array order
+[R5-S8][R5-S9]. Upstream's own Kubernetes docs concede
+"there currently is no rigid ordering to discovered
+services" [R5-S7].
+
+**What this means on this dashboard, concretely.** A
+live read in this round (`readonly-proxy-local-kubernetes`
+`resources_list`, `networking.k8s.io/v1` Ingress,
+namespace `default`) returned Ingresses alphabetical by
+`metadata.name` (`<subDomain>-ingress`,
+`proxy-ingress.yaml:21`). Filtering to the 34
+`homepageEnabled` entries in that order, first-appearance
+group order is:
+
+1. **Players** — `audiobook-player-ingress`
+2. **Videos** — `audiomuse-ingress`
+3. **Music** — `betanin-ingress`
+4. **Apps** — `boards-ingress`
+5. **Budgets** — `bri-budget-ingress`
+6. **Infra** — `draw-ingress`
+7. **Farm** — `edms-ingress`
+8. **Downloads** — `torrents-ingress`
+
+This is neither alphabetical by group name (that would
+be Apps, Budgets, Downloads, Farm, Infra, Music,
+Players, Videos) nor the owner's weight order. It is
+stable only because the same API list order recurs; the
+Kubernetes API makes no ordering guarantee and Homepage
+performs no sort to stabilise it. The owner's report —
+categories unchanged after a weight reorder — is exactly
+what this pipeline predicts.
+
+### 2. The supported control: `settings.yaml` `layout:`
+
+The Settings docs state it directly: "Groups will sort
+based on the order in the layout block" [R5-S6]. The
+code agrees, at both layers:
+
+- **Server:** when `definedLayouts` (`Object.keys(initialSettings.layout)`)
+  exists, `servicesResponse()` places each merged group
+  at `sortedGroups[layoutIndex]` if its name is in the
+  layout, otherwise in `unsortedGroups` appended after
+  the sorted block [R5-S4]. A partial layout therefore
+  pins only the listed groups, in layout order, and
+  leaves the rest in first-appearance order.
+- **Client:** `layoutGroups` is built from
+  `Object.keys(settings.layout)` in order and rendered
+  before all non-layout `serviceGroups` [R5-S8].
+
+`getSettings()` parses `settings.yaml` as plain YAML
+and only converts the legacy array form of `layout`
+into a mapping, preserving entry order [R5-S5]. There
+is **no settings schema** — `api/validate.js` checks
+only that the YAML parses [R5-S12] — so `layout` keys
+are free-form group names, matched case-sensitively
+(`findIndex(layout => layout === group.name)`).
+
+**No other control exists.** The full annotation read
+set in `constructedServiceFromResource` is per-service
+only (`group`, `weight`, `name`, `icon`, …) — `weight`
+defaults to `"0"` per service and no group-level field
+is read [R5-S3]. The emitter likewise emits only
+`gethomepage.dev/group` and `gethomepage.dev/weight`
+(`proxy-ingress.yaml:49-63`); there is no group-weight
+key to populate. The Docker docs' `weight` ordering
+(default `0` for discovered, name tie-break) is the
+same service-only rule [R5-S10]. The `1. Players`
+prefix trick does not work either: it changes only the
+rendered header text (`group.jsx` prints `group.name`
+verbatim), first-appearance order is still keyed on the
+Ingress list, and a later `layout:` would have to use
+the prefixed names exactly. Do not rename groups.
+
+### 3. The min-weight hypothesis is false — disproved twice
+
+**By source:** `compareServices` is invoked once, on
+`mergedGroup.services` [R5-S4]. Nothing computes a
+group's minimum, first, or average weight, and the
+groups array is never passed to any comparator.
+
+**By the live population:** the current weights already
+encode the owner's group order as non-overlapping
+ranges — Players `10`–`40` (`player` `10`,
+`values.yaml:174`; `library` `40`, `:548`), Apps
+`50`–`110` (`pictures` `50`, `:204`; `paste` `110`,
+`:392`), Budgets `120`–`140` (`budget` `120`, `:369`;
+`wuulf-budget` `140`, `:357`), Infra `150`–`190`
+(`graphs` `150`, `:255`; `ssh` `190`, `:664`), Farm
+`200`–`230` (`edms` `200`, `:311`; `forms` `230`,
+`:123`), Videos `240`–`310` (`shows` `240`, `:499`;
+`audiomuse` `310`, `:489`), Music `320`–`330`
+(`music` `320`, `:455`; `betanin` `330`, `:465`),
+Downloads `340` (`torrents`, `:418`). If groups sorted
+by lowest member weight, the rendered order would
+already be exactly the owner's order. It is not (§1).
+Weights only reordered services *inside* each group —
+e.g. Videos: `shows` (`240`) before `audiomuse`
+(`310`) despite `audiomuse-ingress` preceding
+`shows-ingress` in the API list. No weight assignment
+can fix group order; do not re-tune weights for this
+purpose. Keep them as-is — they are the correct
+intra-group mechanism.
+
+### 4. Recommendation — one block, in the chart
+
+`settings.yaml` is rendered by the chart, not fed from
+values: `charts/homepage/templates/configmap-homepage.yaml`
+is the only place `settings.yaml` is produced, and no
+values key feeds it (grep of `charts/homepage` for
+`settings.yaml`/`layout` finds only the mount at
+`values.yaml:119-120` and the template block). The fix
+is therefore **chart-template-only**, not values-only:
+
+In `charts/homepage/templates/configmap-homepage.yaml`,
+extend the `settings.yaml` block (currently lines 6-8,
+`title` + `background` only) with:
+
+```yaml
+  settings.yaml: |
+    title: Homepage
+    background: https://unsplash.com/photos/SrASYZZpywj/download?force=true
+    layout:
+      Players:
+      Apps:
+      Budgets:
+      Infra:
+      Farm:
+      Videos:
+      Music:
+      Downloads:
+```
+
+Notes on the shape:
+
+- The 8 keys are the exact live group names
+  (`homepageGroup` values), case-sensitive — `Videos`,
+  not `Video` (Round 3's shorthand; the live values use
+  `Videos`, e.g. `values.yaml:485`). Bare (null) values
+  are safe: `convertLayoutGroupToGroup` guards on the
+  value being present, and the client reads
+  `layout?.header`/`?.tab` optionally [R5-S4][R5-S8].
+  The list form shown in the docs' Sorting example
+  (`layout:` then `- Players:` …) is also accepted —
+  `getSettings()` converts it to a mapping in order
+  [R5-S5] — but the mapping form above is preferred.
+- All 8 must be present. Listing only, say, `Players`
+  would pin Players first and leave the other seven in
+  first-appearance order (Videos, Music, Apps, …).
+- No change to `services/proxy-local/prod/values.yaml`
+  (groups/weights are already correct), no emitter
+  change, no `kubernetes.yaml` change. The controller
+  already carries `reloader.stakater.com/auto: "true"`
+  (`charts/homepage/values.yaml:14-15`), so the
+  ConfigMap change restarts the pod on ArgoCD sync and
+  the in-memory dashboard cache is rebuilt.
+- Adjacent, not part of this fix: `library` currently
+  sits in **Players** (`homepageGroup: "Players"`,
+  weight `40`, `values.yaml:545-548`), so Downloads
+  renders as a single `Torrents` card. If the owner
+  intended `library` in Downloads (Round 3 §1), that is
+  a membership change (`homepageGroup` + `homepageWeight`)
+  to decide separately — the `layout:` block above
+  orders groups only.
+
+**Validation the next dev round should run:**
+`helm lint charts/homepage` and
+`helm template charts/homepage` with a grep proving
+the rendered `settings.yaml` carries `layout:` with the
+8 names in the order above; then the live read-back:
+`/api/services` (or the rendered page) shows groups in
+exactly Players, Apps, Budgets, Infra, Farm, Videos,
+Music, Downloads order, with intra-group order still
+by weight (e.g. Videos starts `Shows`, ends
+`Audiomuse`).
+
+### Contradictions and how to weigh them
+
+- **Owner's weight model vs source:** the implicit
+  "weight orders groups too" model is refuted both by
+  the single `compareServices` call site and by the
+  live counterexample in §3. Trust the code; the
+  weights were never a group mechanism.
+- **"Alphabetical" vs first-appearance:** the live
+  Ingress list happens to be alphabetical by
+  `metadata.name`, which can look like alphabetical
+  group sorting. It is not: groups follow first
+  appearance of their *first Ingress by name*, which
+  produces Players → Videos → Music → … — a
+  subdomain-name accident, not a group-name sort.
+- **Discussion #2946's bot answer vs code:** the bot
+  answer ("use `layout`") [R5-S11] is corroborated by
+  the docs and by both code layers above; cite the
+  code, not the bot.
+
+### Implications for the plan
+
+1. The next chunk is a **one-block chart edit** in
+   `charts/homepage/templates/configmap-homepage.yaml`
+   (§4). No values, emitter, or research rework.
+2. Do not re-tune `homepageWeight` values to chase
+   group order, and do not add a group-weight
+   annotation or rename groups with numeric prefixes —
+   none of those mechanisms exist.
+3. Any future group added to the population must also
+   be added to the `layout:` block, or it will fall
+   after all listed groups in first-appearance order.
+
+### Open questions
+
+1. Live read-back (next dev/deploy leg, not research):
+   does the rendered page show the 8 groups in layout
+   order after the ConfigMap change + pod restart?
+2. Membership only: does `library` belong in Players
+   (current, weight `40`) or Downloads (Round 3
+   grouping)? Decide separately from ordering.
+
+### Sources
+
+- [R5-S1] Homepage — `src/utils/config/service-helpers.js`
+  at tag `v2.11.0` (`servicesFromKubernetes` first-appearance
+  `find`/`push` reduce, no group sort; `cleanServiceGroups`
+  per-service weight parse):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/utils/config/service-helpers.js
+- [R5-S2] Homepage — `src/utils/kubernetes/ingress-list.js`
+  at tag `v2.11.0` (`listIngressForAllNamespaces` `.items`
+  returned verbatim, no sort):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/utils/kubernetes/ingress-list.js
+- [R5-S3] Homepage — `src/utils/kubernetes/resource-helpers.js`
+  at tag `v2.11.0` (`constructedServiceFromResource`:
+  per-service `group`/`weight` only, weight default `"0"`,
+  no group-level field):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/utils/kubernetes/resource-helpers.js
+- [R5-S4] Homepage — `src/utils/config/api-response.js`
+  at tag `v2.11.0` (`compareServices` on `mergedGroup.services`
+  only; `servicesResponse` `mergedGroupsNames` Docker →
+  Kubernetes → configured, `sortedGroups[layoutIndex]` /
+  `unsortedGroups`, `convertLayoutGroupToGroup`):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/utils/config/api-response.js
+- [R5-S5] Homepage — `src/utils/config/config.js`
+  at tag `v2.11.0` (`getSettings`: YAML parse only, array
+  `layout` converted to mapping in order; no schema):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/utils/config/config.js
+- [R5-S6] Homepage — Settings docs, Layout and Sorting
+  sections ("Groups will sort based on the order in the
+  layout block"):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/docs/configs/settings.md
+- [R5-S7] Homepage — Kubernetes docs, Caveats ("no rigid
+  ordering to discovered services") and `gethomepage.dev/weight`
+  per-service annotation:
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/docs/configs/kubernetes.md
+- [R5-S8] Homepage — `src/pages/index.jsx` at tag
+  `v2.11.0` (`layoutGroups` from `Object.keys(settings.layout)`
+  rendered first; `serviceGroups` residual in API order)
+  and `src/components/services/group.jsx` (renders
+  `group.name` verbatim, no sort):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/pages/index.jsx
+  and
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/components/services/group.jsx
+- [R5-S9] Homepage — `src/components/services/list.jsx`
+  at tag `v2.11.0` (maps `services` in array order):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/components/services/list.jsx
+- [R5-S10] Homepage — Docker docs, Ordering section
+  (service-only `weight`; default `0` for discovered,
+  name tie-break):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/docs/configs/docker.md
+- [R5-S11] Homepage discussion #2946 "Change order of
+  auto-discovered groups" (corroboration only — bot
+  answer pointing at `layout`; the code above governs):
+  https://github.com/gethomepage/homepage/discussions/2946
+- [R5-S12] Homepage — `src/pages/api/validate.js`
+  at tag `v2.11.0` (YAML-parse check only, no settings
+  schema):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/pages/api/validate.js
+- [R5-S13] Repo-local: `charts/homepage/values.yaml:32`
+  (image pin `v2.11.0`), `charts/homepage/templates/configmap-homepage.yaml:6-8`
+  (current `settings.yaml`: no `layout`), `charts/homepage/values.yaml:14-15`
+  (`reloader` auto annotation) and `:119-120` (settings
+  subPath mount), `services/proxy-local/prod/templates/proxy/proxy-ingress.yaml:21`
+  (Ingress name) and `:49-63` (`group`/`weight` emitter),
+  `services/proxy-local/prod/values.yaml` (34 entries,
+  weight ranges cited in §3), and a live
+  `readonly-proxy-local-kubernetes` `resources_list`
+  read of `networking.k8s.io/v1` Ingresses in namespace
+  `default` (alphabetical by `metadata.name`, used for
+  the §1 first-appearance derivation).
