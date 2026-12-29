@@ -224,9 +224,11 @@ def _sh_n(script):
 @helm_skip
 def test_safetensors_form_renders_stage_with_pinned_facts():
     """The safetensors entry renders the pinned download loop (12 shards
-    + companions, double sha256 gate, size check), the recipe
-    materialise, and the exact rad-convert invocation; the marker is
-    written only after rad-info passes."""
+    + companions, double sha256 gate), the recipe materialise, and the
+    exact rad-convert invocation; the marker is written only after
+    rad-info passes. The double sha256 gate proves byte-exactness, so
+    no wc -c size gate remains: busybox wc wraps its counter at 2^32,
+    which every shard past the first exceeds."""
     docs = _docs([_safetensors_entry()])
     data = _configmap_data(docs)
     script = data.get("build.sh")
@@ -256,7 +258,17 @@ def test_safetensors_form_renders_stage_with_pinned_facts():
     assert script.count("sha256 MISMATCH") == 2 * (len(SHARDS) + len(COMPANIONS)), (
         "each file must be sha256-gated before and after the rename")
     assert script.count('mv "$PART" "$STAGE/$FILE_NAME"') == len(SHARDS) + len(COMPANIONS)
-    assert script.count("size MISMATCH") == len(SHARDS) + len(COMPANIONS)
+    assert script.count("size MISMATCH") == 0, (
+        "the sha256 gates already prove byte-exactness; a wc -c size "
+        "gate wraps at 2^32 and rejects every shard past the first")
+    assert "wc -c" not in script and "actual_size" not in script, (
+        "no wc -c size measurement may remain in the safetensors branch")
+    segments = script.split('mv "$PART" "$STAGE/$FILE_NAME"')
+    assert len(segments) == len(SHARDS) + len(COMPANIONS) + 1
+    for segment in segments[1:]:
+        head = segment.split('FILE_NAME="', 1)[0]
+        assert "sha256 MISMATCH" in head, (
+            "each file must be sha256-gated again after the rename")
     assert script.index("sha256 MISMATCH") < script.index(
         'mv "$PART" "$STAGE/$FILE_NAME"'), (
         "the pre-rename sha256 gate must precede the rename")

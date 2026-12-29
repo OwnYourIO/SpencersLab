@@ -374,11 +374,6 @@ app-template:
               echo "radiance build: sha256 MISMATCH expected=$FILE_SHA256 actual=$actual for $FILE_NAME"
               exit 1
             fi
-            actual_size=$(wc -c < "$STAGE/$FILE_NAME" | tr -d '[:space:]')
-            if [ "$actual_size" != "$FILE_SIZE" ]; then
-              echo "radiance build: size MISMATCH expected=$FILE_SIZE actual=$actual_size for $FILE_NAME"
-              exit 1
-            fi
             {{- end }}
             if [ ! -f "$STAGE/model.safetensors.index.json" ]; then
               echo "radiance build: missing $STAGE/model.safetensors.index.json"
