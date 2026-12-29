@@ -41,6 +41,26 @@ app-template:
             HOMEPAGE_AUTH_ENABLED: "true"
             HOMEPAGE_OIDC_SCOPE: "openid email profile"
             HOMEPAGE_OIDC_AUTO_LOGIN: "true"
+            POD_IP:
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: status.podIP
+            # The domain is injected from the parent-rendered homepage-env
+            # ConfigMap: app-template tpl's env in its own .Values scope,
+            # where the top-level domain is invisible. Only a container env
+            # entry expands $(POD_IP)/$(DOMAIN) at pod start, and explicit
+            # env wins over envFrom for the same name.
+            DOMAIN:
+              valueFrom:
+                configMapKeyRef:
+                  name: homepage-env
+                  key: HOMEPAGE_DOMAIN
+            HOMEPAGE_ALLOWED_HOSTS:
+              value: "homepage.$(DOMAIN),start.$(DOMAIN),$(POD_IP):3000,proxy-local-homepage:3000,proxy-local-homepage.default:3000,proxy-local-homepage.default.svc.cluster.local:3000"
+              dependsOn:
+                - POD_IP
+                - DOMAIN
           envFrom:
             - secretRef:
                 name: homepage
