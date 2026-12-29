@@ -25,4 +25,9 @@ data:
   bookmarks.yaml: |
     []
   widgets.yaml: |
-    []
+    - search:
+        provider: custom
+        url: https://searxng.{{ .Values.domain }}/search?q=
+        target: _self
+        suggestionUrl: https://searxng.{{ .Values.domain }}/autocompleter?q=
+        showSearchSuggestions: true

@@ -48,6 +48,8 @@ proxy:
       enabled: true
     pictures:
       enabled: true
+    bookmarks:
+      enabled: true
     documents:
     music-player:
     #home:

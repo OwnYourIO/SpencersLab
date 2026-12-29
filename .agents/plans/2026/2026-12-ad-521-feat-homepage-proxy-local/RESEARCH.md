@@ -2502,3 +2502,634 @@ by weight (e.g. Videos starts `Shows`, ends
   read of `networking.k8s.io/v1` Ingresses in namespace
   `default` (alphabetical by `metadata.name`, used for
   the §1 first-appearance derivation).
+
+## Round 6 — Search field and bookmarks piping
+
+Scope: two owner corrections on this checkout
+(`ad-521-feat-homepage-proxy-local`). (A) SearXNG as a
+search *field* on the Homepage dashboard, not an icon
+card — how Homepage supports a search field, and the
+exact minimal change querying the lab's SearXNG
+instance. (B) Karakeep/bookmarks piping on proxy-local —
+exactly what is missing for `bookmarks.<domain>` on the
+public edge, and whether the hub entry needs any
+middleware/SSO shape beyond its current form. Repo
+facts are cited `path:line`; upstream facts are cited
+`[R6-S#]` against the Sources list at the end of this
+section. No code or values were changed.
+
+### TL;DR
+
+- **(A) Homepage does support an external search field —
+  but not via `settings.yaml`.** There is no top-level
+  `search:` / `searchProvider` key in `settings.yaml` at
+  v2.11.0. The field is an **info widget** (`search`) in
+  **`widgets.yaml`**, with `provider: custom` and a
+  `url:` ending in `?q=`. It renders in the top widget
+  area (right-aligned) and submits client-side. One
+  `widgets.yaml` entry also feeds Quick Launch, which
+  inherits the widget provider when `quicklaunch` sets
+  none. The current chart renders `widgets.yaml: []`
+  (`charts/homepage/templates/configmap-homepage.yaml:27-28`),
+  so the fix is one block in that ConfigMap template.
+- **(A) The lab's SearXNG host exists, but is not
+  publicly exposed.** `services/gpu/prod/values.yaml:611-614`
+  serves `searxng.<domain>` → `gpu-searxng:8080`, and the
+  hub alias exists (`services/proxy-local/prod/values.yaml:170-179`,
+  `target: searxng`). `services/proxy-remote/prod/values.yaml`
+  has **no `searxng` entry at all**, so the public edge
+  has no router for it — LAN/split-horizon access works,
+  internet access does not. Since the search field opens
+  the URL in the browser, external users need the same
+  one-entry proxy-remote addition as bookmarks.
+- **(B) Bookmarks piping is missing exactly one thing:
+  the proxy-remote edge entry.** The hub entry
+  (`services/proxy-local/prod/values.yaml:418-427`,
+  `target: bookmarks`) and the home ingress
+  (`services/home/prod/values.yaml:207-212`,
+  `bookmarks` → `home-karakeep-app:3000`) both exist and
+  are complete. `services/proxy-remote/prod/values.yaml`
+  has **no `bookmarks` entry**, so the public edge has
+  no Ingress for the host; adding the two-line entry
+  publishes it immediately (cert minted by
+  ingress-shim, Round 2 §4).
+- **(B) The hub entry needs no `middlewares` or
+  `ssoRedirectPath`.** With neither set it already gets
+  the default hub chain — crowdsec + Keycloak `userAuth`
+  on both the public Ingress and the LAN IngressRoute —
+  which is the established shape for home apps with
+  their own auth (`pictaria`/`edms`/`training`/`erp`).
+  Karakeep redirects unauthenticated users to `/signin`
+  (never 403), so the `ssoRedirectPath` 403-bounce
+  cannot fire for it, and its `NEXTAUTH_URL` is
+  `karakeep.<domain>`, not `bookmarks.<domain>` — an
+  `ssoRedirectPath` on the bookmarks host would
+  mismatch the registered callback host. Keep the
+  default chain; Karakeep's own OIDC is the second
+  layer.
+
+### 1. (A) How Homepage supports a search field
+
+#### 1.1 No `settings.yaml` search key
+
+The complete `docs/configs/settings.md` at tag
+`v2.11.0` contains **no `search:` and no
+`searchProvider` key** [R6-S1]. The only search-adjacent
+settings are `quicklaunch:` (type-to-search, §1.3) and
+`disableIndexing:` (search-engine indexing). A
+`search:` block added to `settings.yaml` would be
+parsed as free-form YAML and ignored — there is no
+settings schema to reject it and no code reads it.
+Do not put the search field in `settings.yaml`.
+
+#### 1.2 The search info widget (`widgets.yaml`)
+
+The Search widget is documented as an info widget:
+"add a search bar to your top widget area that can
+search using Google, Duckduckgo, Bing, Baidu, Brave or
+any other custom provider that supports the basic
+`?q=` search query param" [R6-S2]. Info widgets are
+defined in `widgets.yaml`, rendered in order in the
+top-of-page widget area, with `search` right-aligned
+among weather/datetime [R6-S3][R6-S4].
+
+The source confirms the shape and the submission
+mechanism at v2.11.0 [R6-S5]:
+
+- `searchProviders` has exactly five built-ins
+  (`google`, `duckduckgo`, `bing`, `baidu`, `brave`)
+  plus `custom`, whose entry is `url: false` — a
+  `custom` provider therefore **requires** the
+  `url` option, and uses `options.url` directly.
+- `doSearch()` does `window.open(url + encodeURIComponent(query), options.target || "_blank")`
+  — a **pure client-side navigation**. Homepage
+  proxies nothing for the main search; the browser
+  goes straight to the provider URL. Only *suggestions*
+  go through Homepage's server (`/api/search/searchSuggestion`,
+  §1.4).
+- Options: `provider` (string, or a list for the
+  provider dropdown — `custom` excluded from lists),
+  `url`, `target` (`_self`/`_blank`/`_parent`/`_top`),
+  `focus` (autofocus on load), `showSearchSuggestions`
+  (default false), `suggestionUrl` (optional).
+
+`widgetsFromConfig()` parses `widgets.yaml` as a list
+of single-key objects (`- search: {...}`) into
+`{type, options}` [R6-S6]. The chart already mounts
+`widgets.yaml` read-only via `subPath`
+(`charts/homepage/values.yaml:131-133`) from the
+`homepage-config` ConfigMap whose current content is
+an empty list (`configmap-homepage.yaml:27-28`).
+
+#### 1.3 Quick Launch inherits the widget — one entry covers both
+
+`quicklaunch:` in `settings.yaml` is a separate
+type-to-search overlay (start typing on the page) [R6-S1].
+Its provider resolution, in order [R6-S7]:
+
+1. `settings.quicklaunch.provider === "custom"` with a
+   `url` → use quicklaunch settings directly;
+2. a named `quicklaunch.provider` → that built-in;
+3. **otherwise, fall back to the search widget** — a
+   `custom` widget's `options` are used as-is (and
+   `showSearchSuggestions` is inherited from the
+   widget when quicklaunch does not set it).
+
+So adding the `widgets.yaml` search entry alone gives
+the header search bar **and** Quick Launch internet
+search against the same SearXNG instance. A duplicate
+`quicklaunch: {provider: custom, url: ..., ...}` block
+in `settings.yaml` is redundant — only add it if the
+owner wants quicklaunch-only tweaks
+(`hideInternetSearch`, `searchDescriptions`, …).
+The `searchSuggestion` API likewise resolves a
+`Custom` provider from `widgets.yaml` first, and only
+falls back to quicklaunch settings when no search
+widget exists [R6-S8].
+
+#### 1.4 SearXNG URL shape: `/search?q=` and `/autocompleter?q=`
+
+SearXNG's documented API is `GET /` and `GET /search`
+with a required `q` parameter [R6-S9]. The lab's
+settings (`charts/searxng/templates/secret-searxng.yaml:28-38`)
+use `use_default_settings: true` and enable `html`
+and `json` formats; no `search.autocomplete` override
+is set, so the upstream default autocomplete backend
+applies. The `/autocompleter` route reads only `q`
+and returns an OpenSearch-shaped
+`[prefix, [results], [], [], relevances]` payload
+when the request carries no `X-Requested-With`
+header [R6-S10]. Homepage's server-side suggestion
+proxy (`cachedRequest`) sends only `User-Agent` and
+`Accept` headers — no `X-Requested-With` [R6-S11] —
+so the 5-tuple shape is exactly what the client
+consumes (`[0]` query, `[1]` suggestions). The
+`?type=list` form used in one upstream discussion
+[R6-S12] is not a SearXNG parameter and is ignored;
+use plain `?q=`. Suggestions are best-effort: a
+failure degrades silently to no suggestions and the
+main search still works client-side. Note the
+suggestion fetch is made **server-side by the
+Homepage pod**, so `searxng.<domain>` must resolve
+from the proxy-local cluster (split-horizon/mesh
+DNS, the same mechanism the hub ExternalName hop
+uses) — a live check is owed if
+`showSearchSuggestions: true` is set.
+
+#### 1.5 The exact minimal change
+
+In `charts/homepage/templates/configmap-homepage.yaml`,
+replace the empty `widgets.yaml` block (currently
+lines 27-28) with:
+
+```yaml
+  widgets.yaml: |
+    - search:
+        provider: custom
+        url: https://searxng.{{ .Values.domain }}/search?q=
+        target: _blank
+        suggestionUrl: https://searxng.{{ .Values.domain }}/autocompleter?q=
+        showSearchSuggestions: true
+```
+
+Notes:
+
+- The chart template is a Helm template in the chart
+  root (`.Values.domain` is the appset-injected
+  top-level value, as used by the sibling
+  `configmap-homepage-env.yaml`); the current
+  `configmap-homepage.yaml` happens to use no
+  templating, so the dev should render-verify the
+  `{{ .Values.domain }}` form. If the dev prefers to
+  keep this file literal, the hub's hardcoded
+  `https://searxng.spencerslab.com/` precedent
+  (`services/proxy-local/prod/values.yaml:177`) is
+  equally acceptable.
+- `target: _blank` follows the docs' custom example
+  and keeps the dashboard open; `_self` (used in
+  discussion #5847) also works. Not load-bearing.
+- `focus: true` is omitted on purpose: it steals
+  focus on every page load.
+- **No `settings.yaml` change, no emitter change, no
+  chart code change.** The controller already
+  carries `reloader.stakater.com/auto: "true"`
+  (`charts/homepage/values.yaml:14-15`), so the
+  ConfigMap edit restarts the pod on sync.
+- **The existing SearXNG icon card is a separate
+  decision.** The search field does not remove it.
+  If the owner wants the field *instead of* the
+  card, delete the `homepage*` keys from the
+  `searxng` entry in
+  `services/proxy-local/prod/values.yaml:170-179`
+  (keeping `target: searxng` — routing is unchanged;
+  the emitter simply stops annotating the Ingress).
+  Keeping both is harmless: the card is a link to
+  the SearXNG home page.
+
+#### 1.6 Public exposure of `searxng.<domain>`
+
+- Owning cluster: `services/gpu/prod/values.yaml:611-614`
+  — `searxng: {serviceName: searxng, service:
+  gpu-searxng, port: 8080}`. The gpu
+  `generic-ingress.yaml` second Ingress (gated on
+  `serviceName`, lines 40-137) renders the public
+  host `searxng.<domain>` → `gpu-searxng:8080` with
+  `wildcard-cert`.
+- Hub: `services/proxy-local/prod/values.yaml:167-179`
+  — `searxng: {target: searxng, ...}` with no
+  `middlewares`/`ssoRedirectPath`, i.e. the default
+  crowdsec + `userAuth` chain (same template rules
+  as §2). The hub `ExternalName` is
+  `searxng.<domain>:443` (`proxy-service.yaml:13`)
+  and external-dns publishes the public CNAME to
+  `proxy-remote.<domain>`.
+- **Edge: absent.** A grep for `searxng` in
+  `services/proxy-remote/` returns nothing. The
+  edge template renders only map entries in
+  `proxy.subdomains` (`proxy-ingress.yaml:1,6`), so
+  there is no router (and no shim-minted
+  `searxng-cert`) for the host on the public edge.
+  LAN clients reach it via split-horizon DNS to
+  the gpu traefik; internet clients hit
+  `proxy-remote` and get no route. Because the
+  search field navigates the **browser** to
+  `https://searxng.<domain>/search?q=...`, external
+  users need this entry; LAN-only use does not.
+
+Exact addition, if public exposure is wanted (same
+shape as every other edge entry; edge default is
+geoblock + redirect-to-https, no `middlewares`
+needed):
+
+```yaml
+    searxng:
+      enabled: true
+```
+
+in `services/proxy-remote/prod/values.yaml` under
+`proxy.subdomains`. It publishes immediately on
+ArgoCD sync and the shim mints `searxng-cert`
+(HTTP-01, Round 2 §4). The hub `userAuth` chain
+still gates the results page — the search box is
+only reachable on an authenticated dashboard, and
+the host-only hub cookie (Round 2 §2) means the
+searxng host re-runs the hub OIDC flow silently
+inside a live Keycloak SSO session.
+
+### 2. (B) Karakeep/bookmarks piping
+
+#### 2.1 Census: hub and home present, edge missing
+
+**Hub — present and complete.**
+`services/proxy-local/prod/values.yaml:415-427`:
+
+```yaml
+    bookmarks:
+      homepageEnabled: "true"
+      homepageGroup: "Apps"
+      homepageName: "Bookmarks"
+      homepageDescription: "Karakeep bookmark manager"
+      homepageIcon: "karakeep.png"
+      homepageWeight: "120"
+      homepageHref: "https://bookmarks.spencerslab.com/"
+      homepageExternal: "true"
+      target: bookmarks
+```
+
+No `middlewares`, no `ssoRedirectPath`. The templates
+then give it, with no further input:
+
+- `proxy-service.yaml:2-15` — `bookmarks-service`
+  `ExternalName` → `bookmarks.<domain>:443`
+  (`externalName: "{{ $config.target | default
+  $name }}.{{ $.Values.domain }}"`).
+- `proxy-ingress.yaml:36-40` — public Ingress chain
+  `entrypoint + userAuth` (crowdsec +
+  `kube-system-oidc-keycloak@kubernetescrd`); plus
+  the external-dns label and
+  `target: proxy-remote.<domain>` (lines 42-44,
+  108-109), which publishes the public CNAME.
+- `proxy-ingress-local.yaml:61-63` — LAN
+  `IngressRoute` (priority 100, ClientIP-gated)
+  with the same `entrypoint + userAuth` chain.
+
+**Home — present and complete.**
+`services/home/prod/values.yaml:207-212`:
+
+```yaml
+    bookmarks:
+      service: home-karakeep-app
+      port: 3000
+    karakeep:
+      service: home-karakeep-app
+      port: 3000
+```
+
+Neither entry sets `serviceName` or `middlewares`,
+so `services/home/prod/templates/generic-ingress.yaml`
+renders the first Ingress only: host
+`<key>.<domain>`, `wildcard-cert`, backend
+`home-karakeep-app:3000` (lines 1-53). The home
+traefik therefore serves both `bookmarks.<domain>`
+and `karakeep.<domain>`; no home change is needed
+for the bookmarks host to reach the app.
+
+**Edge — the one gap.** `services/proxy-remote/prod/values.yaml`
+(`proxy.subdomains`, lines 21-115) contains no
+`bookmarks` key — grep returns zero hits. The edge
+template (`services/proxy-remote/prod/templates/proxy-ingress.yaml:1,6,30,35,44-51`)
+renders an Ingress **only** for map entries in
+`proxy.subdomains`, defaulting `middlewares` to
+`proxy.middlewares.entrypoint` (geoblock +
+redirect-to-https), `secretName` to
+`{{ $name }}-cert` with the `letsencrypt-prod`
+issuer annotation, and the backend to
+`proxy-service:443` (the sshd tunnel). With no
+entry, the public edge has no router and no cert
+for `bookmarks.<domain>`: the hub's CNAME points
+at `proxy-remote.<domain>`, and the request dies
+there. LAN/split-horizon access to the home
+traefik still works — which is why the gap is
+invisible from inside the lab.
+
+**Exact addition** (the whole of the piping fix):
+
+```yaml
+    bookmarks:
+      enabled: true
+```
+
+in `services/proxy-remote/prod/values.yaml` under
+`proxy.subdomains` — e.g. in the "These have apps
+& SSO" group next to `player`/`posts`/`pictures`
+(lines 40-52). Placement is irrelevant to the
+template (map range); no `middlewares`, `paths`,
+`service` or `port` keys are needed. Adding the
+entry publishes immediately on ArgoCD sync — the
+template never checks `enabled` (Round 2 §4) —
+and cert-manager's ingress-shim mints
+`bookmarks-cert` automatically. Sequence it
+deliberately: there is no staging gate.
+
+Adjacent, not part of this fix: `documents:`,
+`music-player:` and `git:` in the same file are
+bare nil placeholders, and the template's
+`kindIs "map" $config` guard (line 6) skips them —
+so they are also unpublished at the edge despite
+having hub entries. Do not copy the bare-key
+form; use the `enabled: true` map form above.
+
+#### 2.2 Auth: default `userAuth` is the correct shape
+
+Karakeep has its own OIDC, wired through the
+`karakeep-sso` Bitwarden login item:
+`OAUTH_WELLKNOWN_URL` / `OAUTH_CLIENT_ID` /
+`OAUTH_CLIENT_SECRET` from the `karakeep-sso`
+ExternalSecret (`services/home/prod/values.yaml:1028-1042`,
+`services/home/prod/templates/secret-karakeep-sso.yaml`).
+But the current env also sets
+`DISABLE_SIGNUPS: false` (`values.yaml:1015`) and
+sets neither `DISABLE_PASSWORD_AUTH` nor
+`OAUTH_AUTO_REDIRECT` — local email/password auth
+remains available next to the OAuth button.
+
+Unauthenticated behaviour, from Karakeep source:
+the root page redirects to `/signin` when there is
+no session [R6-S13], and the API middlewares
+return **401** (admin-only routes 403, but only
+for a signed-in non-admin) [R6-S14]. The hub's
+`ssoRedirectPath` shape is a
+`traefik-plugin-redirect-on-status` Middleware
+that 307s only on **403** (`proxy-middleware.yaml:18-25`,
+default status `["403"]`), so it cannot fire on
+Karakeep's root redirect or its 401s. Adding
+`ssoRedirectPath` to the bookmarks entry would
+install a bounce that never triggers and drop the
+`userAuth` gate in its place — strictly worse.
+
+The default chain is also the repo precedent for
+exactly this situation. The hub comments say it
+verbatim for sibling home apps: `pictaria` —
+"Own auth (APP_PASSWORD) + hub Keycloak
+forward-auth (default userAuth)" (`values.yaml:315-317`);
+`edms`, `training`, `erp` — the same sentence
+(lines 318-352). The bookmarks entry already sits
+in that shape. The result is double-auth (hub
+Keycloak `userAuth` with the `traefik` client,
+then Karakeep's own sign-in with the `karakeep`
+client) — the second flow is silent inside a live
+Keycloak SSO session, and it is the same baseline
+Round 1 §4 / Round 2 §3 accepted for Homepage.
+An explicit `middlewares: "kube-system-crowdsec@kubernetescrd"`
+(crowdsec-only) would remove the hub gate
+entirely and is wrong here: Karakeep's own
+sign-in is not a substitute for a perimeter
+auth check on a public host.
+
+**Do not add `ssoRedirectPath` (or `loginSubDomain`
+/ `ssoAllowedPaths`) in this fix.** A single-flow
+shape would additionally require a Keycloak auth
+URL whose `redirect_uri` is
+`https://bookmarks.<domain>/api/auth/callback/custom`,
+while the app's registered callback is built from
+`NEXTAUTH_URL`, which is
+`https://karakeep.<domain>` (`services/home/prod/templates/secret-karakeep.yaml:13`;
+Karakeep docs: redirect URL = `<KARAKEEP_ADDRESS>/api/auth/callback/custom`
+from `NEXTAUTH_URL` [R6-S15]). The home cluster
+does serve both hosts, but the callback host
+mismatch is a pre-existing auth-configuration
+question, not a piping gap — if OAuth via the
+bookmarks host fails a live check, the fix is a
+`NEXTAUTH_URL` / Keycloak-redirect-URI decision,
+not a hub `ssoRedirectPath`.
+
+### Contradictions and how to weigh them
+
+- **"Hub entry present ⇒ piping done" vs edge
+  absence (§2.1).** The hub entry only makes the
+  host reachable from inside the lab (LAN
+  IngressRoute + split-horizon ExternalName hop).
+  Public reachability additionally needs the
+  proxy-remote Ingress, because the hub's
+  external-dns CNAME terminates at the edge.
+  Trust the template census, not the hub entry.
+- **"Other public hosts all have a proxy-remote
+  entry" vs bare placeholders (§2.1).** Most do,
+  as `enabled: true` maps. `documents`,
+  `music-player` and `git` are bare nil keys and
+  render nothing under the current template's
+  `kindIs "map"` guard — they are unpublished
+  too, but that is pre-existing and out of scope
+  here. Bookmarks is the only *fully absent*
+  host this round was asked about.
+- **`search:` in `settings.yaml` (brief hypothesis)
+  vs upstream (§1.1).** The settings doc has no
+  such key; the search field lives in
+  `widgets.yaml`. Trust the v2.11.0 docs and the
+  component source.
+- **`?type=list` in discussion #5847 vs current
+  SearXNG (§1.4).** The current `/autocompleter`
+  route reads only `q`; `type=list` is a
+  DuckDuckGo convention that SearXNG ignores.
+  Use plain `?q=` — the shape also matches the
+  `searchSuggestion` API's contract.
+- **Karakeep has `karakeep-sso`, so the hub entry
+  "should mirror" the `ssoRedirectPath` apps
+  (§2.2).** Having an OIDC client is necessary
+  but not sufficient: the `ssoRedirectPath`
+  shape needs a 403 from the app, and Karakeep
+  gives a redirect/401 instead. The `pictaria` /
+  `edms` precedent (own auth + default
+  `userAuth`) is the grounded analogue.
+
+### Implications for the plan
+
+1. **(A) One ConfigMap block** in
+   `charts/homepage/templates/configmap-homepage.yaml`
+   (`widgets.yaml`, §1.5) — no `settings.yaml`
+   change, no emitter or chart code. If the owner
+   wants SearXNG public, add the one
+   `searxng: {enabled: true}` entry to
+   `services/proxy-remote/prod/values.yaml`
+   (§1.6); if LAN-only is acceptable, skip it.
+   Removing the SearXNG icon card is a separate,
+   optional values edit (§1.5).
+2. **(B) One entry only:**
+   `bookmarks: {enabled: true}` in
+   `services/proxy-remote/prod/values.yaml`
+   (§2.1). **No** hub change, **no** home change,
+   **no** `middlewares` / `ssoRedirectPath` /
+   `loginSubDomain` on the hub entry. The
+   `karakeep-sso` OIDC wiring already exists.
+3. **Validation the next dev round should run:**
+   `helm lint charts/homepage
+   services/proxy-remote/prod` and `helm template`
+   of both; grep the chart render for the
+   `widgets.yaml` search block (custom provider,
+   `searxng.<domain>/search?q=`) and the edge
+   render for `bookmarks-ingress` with
+   `secretName: bookmarks-cert`, the
+   `letsencrypt-prod` issuer annotation, and
+   backend `proxy-service:443`. Then live
+   read-back from **outside** the LAN (the edge
+   leg is the point of the fix): the search bar
+   appears top-right on `homepage.<domain>`,
+   a query opens `searxng.<domain>/search?q=…`,
+   and `bookmarks.<domain>` reaches Karakeep's
+   sign-in after hub auth.
+
+### Open questions
+
+1. `target: _blank` (docs example) or `_self`
+   (discussion #5847)? Cosmetic; pick one.
+2. Keep the SearXNG icon card alongside the
+   search field, or remove its `homepage*` keys?
+   (Owner decision; §1.5.)
+3. Is SearXNG meant to be public (proxy-remote
+   entry) or LAN-only? The search field works
+   either way for LAN users; external users need
+   the edge entry (§1.6).
+4. `showSearchSuggestions: true` — does the
+   Homepage pod resolve `searxng.<domain>`
+   (split-horizon) for the server-side
+   `/api/search/searchSuggestion` fetch? If not,
+   suggestions silently degrade; the main search
+   still works (§1.4).
+5. Karakeep OAuth via `bookmarks.<domain>` given
+   `NEXTAUTH_URL=https://karakeep.<domain>`: does
+   the callback succeed live, or does it need a
+   `NEXTAUTH_URL` / Keycloak redirect-URI change?
+   Unverified — not a piping question (§2.2).
+
+### Sources
+
+- [R6-S1] Homepage — Settings docs at tag
+  `v2.11.0` (full key list; no `search:` /
+  `searchProvider`; `quicklaunch:` and
+  `disableIndexing:` only):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/docs/configs/settings.md
+- [R6-S2] Homepage — Search info-widget docs at
+  tag `v2.11.0` (`provider: custom`, `url`,
+  `suggestionUrl`, `showSearchSuggestions`,
+  `target`, `?q=` requirement):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/docs/widgets/info/search.md
+- [R6-S3] Homepage — Information Widgets docs at
+  tag `v2.11.0` (defined in `widgets.yaml`,
+  top-of-page, search right-aligned):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/docs/configs/info-widgets.md
+- [R6-S4] Homepage — `src/pages/index.jsx` at tag
+  `v2.11.0` (`rightAlignedWidgets` includes
+  `search`; info-widget rendering):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/pages/index.jsx
+- [R6-S5] Homepage — `src/components/widgets/search/search.jsx`
+  at tag `v2.11.0` (`searchProviders`, `custom`
+  with `url: false`, `doSearch` =
+  `window.open(url + encodeURIComponent(query))`,
+  suggestion fetch via `/api/search/searchSuggestion`):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/components/widgets/search/search.jsx
+- [R6-S6] Homepage — `src/utils/config/widget-helpers.js`
+  at tag `v2.11.0` (`widgetsFromConfig`: YAML
+  list → `{type, options}`):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/utils/config/widget-helpers.js
+- [R6-S7] Homepage — `src/components/quicklaunch.jsx`
+  at tag `v2.11.0` (provider resolution order:
+  quicklaunch custom → named provider → search
+  widget fallback; `showSearchSuggestions`
+  inheritance):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/components/quicklaunch.jsx
+- [R6-S8] Homepage — `src/pages/api/search/searchSuggestion.js`
+  at tag `v2.11.0` (Custom provider resolved from
+  `widgets.yaml` first, quicklaunch fallback):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/pages/api/search/searchSuggestion.js
+- [R6-S9] SearXNG — Search API docs (`GET /` and
+  `GET /search`, required `q` parameter):
+  https://docs.searxng.org/dev/search_api.html
+- [R6-S10] SearXNG — `searx/webapp.py`,
+  `autocompleter()` route (`/autocompleter`,
+  reads only `q`; OpenSearch 5-tuple without
+  `X-Requested-With`):
+  https://github.com/searxng/searxng/blob/master/searx/webapp.py
+- [R6-S11] Homepage — `src/utils/proxy/http.js` at
+  tag `v2.11.0` (`cachedRequest` sends only
+  `User-Agent` + `Accept` headers):
+  https://raw.githubusercontent.com/gethomepage/homepage/v2.11.0/src/utils/proxy/http.js
+- [R6-S12] Homepage discussion #5847 "SearXNG
+  search engine Post support" (corroboration only:
+  user working config with `/search?q=` and
+  `/autocompleter?type=list&q=`; the `type=list`
+  form is not a SearXNG parameter):
+  https://github.com/gethomepage/homepage/discussions/5847
+- [R6-S13] Karakeep — `apps/web/app/page.tsx`
+  (root redirects to `/signin` when unauthenticated):
+  https://github.com/karakeep-app/karakeep/blob/main/apps/web/app/page.tsx
+- [R6-S14] Karakeep — `packages/api/middlewares/auth.ts`
+  (unauthenticated API requests → 401; admin-only
+  → 403 for a signed-in non-admin):
+  https://github.com/karakeep-app/karakeep/blob/main/packages/api/middlewares/auth.ts
+- [R6-S15] Karakeep — configuration / environment
+  variables docs (`NEXTAUTH_URL` builds the OAuth
+  redirect URL `<address>/api/auth/callback/custom`;
+  `DISABLE_PASSWORD_AUTH` / `OAUTH_AUTO_REDIRECT` /
+  `DISABLE_SIGNUPS`):
+  https://docs.karakeep.com/configuration/environment-variables
+- [R6-S16] Repo-local: `charts/homepage/templates/configmap-homepage.yaml:6-28`
+  (current `settings.yaml` / `widgets.yaml: []`),
+  `charts/homepage/values.yaml:14-15, 119-133`
+  (reloader, `subPath` mounts), `charts/searxng/templates/secret-searxng.yaml:28-38`
+  (lab SearXNG settings), `services/gpu/prod/values.yaml:611-614`
+  and `services/gpu/prod/templates/generic-ingress.yaml:40-137`
+  (public `searxng` host), `services/proxy-local/prod/values.yaml:71-77, 167-179, 315-352, 415-427`
+  (hub `proxy.middlewares`, searxng/bookmarks
+  entries, own-auth precedent comments),
+  `services/proxy-local/prod/templates/proxy/{proxy-service,proxy-ingress,proxy-ingress-local,proxy-middleware}.yaml`
+  (ExternalName hop, default `userAuth` chain,
+  403-only redirect middleware),
+  `services/home/prod/values.yaml:207-212, 994-1042`
+  and `services/home/prod/templates/{generic-ingress,secret-karakeep,secret-karakeep-sso}.yaml`
+  (bookmarks/karakeep ingresses, `NEXTAUTH_URL`,
+  `karakeep-sso` OIDC wiring),
+  `services/proxy-remote/prod/values.yaml:17-115`
+  (no `bookmarks`/`searxng` entry) and
+  `services/proxy-remote/prod/templates/proxy-ingress.yaml:1-54`
+  (map-only render, `enabled` unchecked,
+  `proxy-service:443` default).

@@ -168,14 +168,6 @@ proxy:
     # (target is the public host, not the cluster apex — same shape as
     # the bookmarks alias below). External: no in-cluster backend here.
     searxng:
-      homepageEnabled: "true"
-      homepageGroup: "Players"
-      homepageName: "Searxng"
-      homepageDescription: "SearXNG metasearch"
-      homepageIcon: "searxng.png"
-      homepageWeight: "5"
-      homepageHref: "https://searxng.spencerslab.com/"
-      homepageExternal: "true"
       target: searxng
 
     # Has SSO & companion app (and thus needs a redirect)
