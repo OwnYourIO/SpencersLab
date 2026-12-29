@@ -313,6 +313,21 @@ charts:
     namespace: default
     ServerSideApply: "false"
     chart: radiance
+  # [AD-519 (owner card 2026-12-27): the THIRD glimmer lane — Muse Glimmer 1.5
+  # spellbreak, GGUF rad-convert import FIRST. PARKED wiring only: the G-IMPORT
+  # verdict on record is import-unproven (RESEARCH.md, research_id
+  # 00f393be-8723-4146-abbf-1d95e651e801) and the owner/CI import-attempt leg
+  # is dispatched before Initial Deployment — this entry is inert until that
+  # leg lands the pack, never an import-passes claim. Key drift here silently
+  # strands the litellm lane row's api_base (gpu-radiance-glimmer-spellbreak-
+  # tp2), same law as every sibling above. `revision:` is authored from the
+  # start (this run's Initial-Deployment entry; never `version:` — that flips
+  # the source type, D17).]
+  radiance-glimmer-spellbreak-tp2:
+    namespace: default
+    ServerSideApply: "false"
+    chart: radiance
+    revision: ad-519-feat-glimmer-spellbreak-gguf-import
 
   # AD-252 C06: the scaffold release for the ticket's four namespaces. It applies
   # FROM `default` because its objects name their own target namespaces — the
@@ -4104,6 +4119,79 @@ radiance-glimmer-q8-tp2:
         # pinned curl image, the hash budget, the stage posture and the fetch
         # FORM it runs, identical bytes to every sibling's by construction, with
         # this lane's pack facts under radianceFetch above.
+
+# [AD-519 (owner card 2026-12-27): the spellbreak lane — Muse Glimmer 1.5 30B
+# (spellbreak attention-only edit) at TP2 on the two-card amd.com/gpu-r9700
+# pool, authored in the C27 FLEET FORM (q4's shape). PARKED at replicas 0:
+# the G-IMPORT verdict on record is import-unproven (RESEARCH.md, research_id
+# 00f393be-8723-4146-abbf-1d95e651e801 — no 2.13.0 rad-convert flag-surface
+# dump, no museglimmer GGUF-import example) and the owner/CI import-attempt
+# leg is dispatched before Initial Deployment, so this subtree is inert
+# wiring until that leg lands the pack and the owner flips the ramp — the
+# r9700 pool is pair-exclusive, and booting this lane evicts q4 (an owner
+# act, never a sync accident). CLAIM LAW: the r9700 pool ONLY (RDNA3 wall
+# history — any other pool claim is a boot-time failure class). i8 KV is the
+# Glimmer attention class (i4r KV was refused at boot on q4, ROUND 6); the
+# 1048576 window is the 1.5 base's TRAINED window (no rope-scaling knob);
+# drafter 15 (DFlash2-in-pack, every published measurement). STAGING GATE
+# (owner leg): the pack is NOT built — the model path, fetch url and lfsSha
+# carry the marked PLACEHOLDER holes (never a guessed digest or URL), the
+# owner builds and uploads OUTSIDE this ticket, and the pack-PVC space word
+# re-opens with the build. No RADIANCE_TP_WIRE (dense model), no
+# host-floor/scheduler knobs (C27 posture).]
+radiance-glimmer-spellbreak-tp2:
+  app-template:
+    models:
+      # Glimmer spellbreak: i8 KV, TP "2" equals this pod's claim pin, 1M
+      # trained window, drafter 15, measured-shape adds from the sibling
+      # glimmer lanes' tested configs. The served id is the repo-local best
+      # guess (coord ruling 5 — no published .rad id exists to correct it).
+      - RADIANCE_MODEL_PATH: "<PLACEHOLDER: built spellbreak .rad filename under /models/radiance — post-build>"
+        RADIANCE_SERVED_ID: muse-glimmer-30b-spellbreak
+        RADIANCE_TP: "2"
+        RADIANCE_MAX_MODEL_LEN: "1048576"
+        RADIANCE_KV_CACHE_DTYPE: "i8"
+        RADIANCE_MAX_NUM_SEQS: "8"
+        RADIANCE_NUM_SPECULATIVE_TOKENS: "15"
+        RADIANCE_MAX_NUM_BATCHED_TOKENS: "2048"
+        RADIANCE_PREFIX_CACHE_MIB: "4096"
+        RADIANCE_GPU_HEADROOM_MIB: "256"
+        pin: true
+        priority: 100
+        fetch:
+          lfsSha: "<PLACEHOLDER: built .rad lfsSha — post-build sha256>"
+          url: "<PLACEHOLDER: built spellbreak .rad URL — owner HF upload location>"
+          marker: /models/radiance/.staged-$LFS_SHA
+    controllers:
+      radiance:
+        # Parked: replicas 0 until the owner build leg lands the pack and the
+        # owner flips the ramp (the pair-exclusive eviction of q4 is the
+        # owner's act — a both-at-1 sync would leave this pod Pending).
+        replicas: 0
+        containers:
+          radiance:
+            # The lane's serving specifics live in the `models:` entry above
+            # (C27 fleet FORM); this container carries only resources.
+            # Absences stay contract — no RADIANCE_TP_WIRE (dense model) and
+            # no rope-scaling knob (1M is the trained window).
+            resources:
+              # cpu 8 and the r9700 claim stay EQUAL at "2" in both maps
+              # (kubelet rejects requests != limits for an extended resource,
+              # and an unquoted claim number PENDINGs the pod forever). The
+              # 40Gi/60Gi band mirrors the surviving r9700 TP2 siblings as a
+              # boot-print-adjudicated FIRST guess — the pack and the boot
+              # receipt replace it.
+              requests:
+                cpu: "8"
+                memory: "40Gi"
+                amd.com/gpu-r9700: "2"
+              limits:
+                cpu: "8"
+                memory: "60Gi"
+                amd.com/gpu-r9700: "2"
+        # No initContainers here (D35): the staging init is chart mechanism —
+        # identical bytes to every sibling's by construction, with this
+        # release's pack facts in the `models:` entry above.
 
 # Owner ask 2026-11-30 (cf-161, RULED 2026-12-01 D18): "update the radiance
 # and/or gpu monitoring scrape period from 1 min to 15s" — gpu now scrapes at

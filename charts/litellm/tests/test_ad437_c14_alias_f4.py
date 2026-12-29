@@ -134,8 +134,9 @@ def test_c14_route_rows_are_retired_everywhere():
     alias = (cfg().get("router_settings") or {}).get("model_group_alias") or {}
     assert not [k for k in alias if k.startswith("route:")], (
         f"route alias keys survive: {sorted(k for k in alias if k.startswith('route:'))}")
-    assert len(A.model_list(cfg())) == 27, (
-        f"model_list carries {len(A.model_list(cfg()))} rows, want the 27-row surface "
+    # AD-519: 27 -> 28 — the parked spellbreak lane row joins the census.
+    assert len(A.model_list(cfg())) == 28, (
+        f"model_list carries {len(A.model_list(cfg()))} rows, want the 28-row surface "
         f"({len(rows)} unique names — Medium ×3, Experiment ×2 and Speak ×2 "
         "collapse in the dict view)")
 
@@ -195,7 +196,8 @@ def test_c14_rendered_census_plain_shape():
     assert len(alias) == 4, f"rendered alias keys {len(alias)}, want the 4 trio renames (RQ8)"
     rows = [e for e in A.model_list(render)]
     names = {str(e.get("model_name")) for e in rows}
-    assert len(rows) == 27, f"render carries {len(rows)} rows, want the 27-row surface (AD-503 C03 Quick joins)"
+    # AD-519: 27 -> 28 — the parked spellbreak lane row joins the render census.
+    assert len(rows) == 28, f"render carries {len(rows)} rows, want the 28-row surface (AD-519 spellbreak lane joins)"
     assert not [n for n in names if re.match(r"^route[:_-]", n)], "render carries route:* groups"
     assert not [n for n in names if n.startswith(IMPL_PREFIX)], "impl class survives the render"
     assert len((render.get("router_settings") or {}).get("context_window_fallbacks") or {}) == 3, \

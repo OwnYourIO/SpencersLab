@@ -40,6 +40,9 @@ TIER_INVENTORY = {
     "radiance-swift-tp2": "32768",
     "radiance-glimmer-q4-tp2": "4096",
     "radiance-glimmer-q8-tp2": "4096",
+    # [AD-519, dated 2026-12-27: the spellbreak lane joins at the glimmer
+    # pair's measured 4096 — parked, same C27 fleet FORM, same tier byte.]
+    "radiance-glimmer-spellbreak-tp2": "4096",
 }
 
 

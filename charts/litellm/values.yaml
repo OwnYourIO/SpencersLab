@@ -685,6 +685,25 @@ config: &litellmConfig
       max_input_tokens: 1048576
       supports_reasoning: true
       reasoning_effort_levels: ["none", "low", "medium", "high", "xhigh"]
+  # [AD-519 (owner card 2026-12-27): the spellbreak lane row — the same D-P38
+  # grammar on the -1m rung, glimmer lane-row shape (five-word reasoning set).
+  # INERT until the lane boots: the G-IMPORT import is UNPROVEN (RESEARCH.md,
+  # research_id 00f393be…) and the pack is unbuilt
+  # (PLACEHOLDER fetch identity in the gpu subtree), so this row answers its
+  # connection failure — the parked-leg posture. No alias key, no
+  # fallback-chain membership, no route row; the served id is the repo-local
+  # best guess (coord ruling 5).]
+  - model_name: lane:glimmer-spellbreak-tp2-1m
+    litellm_params:
+      model: hosted_vllm/muse-glimmer-30b-spellbreak
+      api_base: http://gpu-radiance-glimmer-spellbreak-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+      reasoning_effort_levels: ["none", "low", "medium", "high", "xhigh"]
   # AD-441 (dated 2026-12-22): the 77 agent-based route:* rows that used
   # to sit here are removed — the tier surface above (Small/Medium/Large/
   # Experiment) replaces them. The bare rows below are unchanged.

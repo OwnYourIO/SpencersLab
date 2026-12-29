@@ -1,0 +1,182 @@
+{
+  "feature": "2026/2026-12-ad-519-feat-glimmer-spellbreak-gguf-import",
+  "plan_status": "complete",
+  "final_review": {
+    "verdict": "APPROVED",
+    "session": "ses_d40f0c1f3ffe5SnAvl2cmOs2Xr",
+    "head": "20012195af8beba69b06b946cca7e7b187017d3c",
+    "note": "Whole-plan review passed after C03 fix round 1 (c06 stray-scan allowlist). All chunks C01/C02/C03 approved; validations re-run; radiance pytest at recorded pre-existing baseline; CI read-back not verified in review (readonly-forgejo timing out, coord-owned leg)."
+  },
+  "plan_reapproved_c03": "coord 2026-12-28 — C03 container import script approved on recorded best guesses (Planning not a HITL stop); --arch museglimmer retry rides the container run leg after C03 review",
+  "plan_takeover": "2026-12-28 plan session superseded (RUN SUPERSEDED); owner answered 'may I continue anyway?' yes; re-registered, setId 91ea1e9d-4aa9-470e-9aa4-3e73267622a6; coord re-claimed 2026-12-28, setId ad0e58a9-b6c7-485e-bfbd-c1d5648469ca (plan session's claim was unauthorized; coord holds the registration)",
+  "plan_reapproved_c02": "coord 2026-12-28 — owner direction: import attempt runs in a workflow (C02), not an owner leg; failure is evidence, correct course after",
+  "import_attempt": {
+    "verdict": "import-failed (pack-as-is, arch name mismatch)",
+    "run": "Forgejo 3908 (job 23127), head 0df797c83",
+    "evidence": "rad-convert read the Q4_K_M GGUF (731 tensors, arch muse-glimmer, gguf_ftype_15) then failed: no architecture plugin claims 'muse-glimmer' (plugins named museglimmer). Next leg: retry with --arch museglimmer.",
+    "gguf_sha256": "5bc019a92110ad1773fd7864ead3852ff8275052b085cd35d4131d8e30482cde",
+    "gguf_bytes": 18430160000
+  },
+  "deploy_watch": {
+    "verdict": "PR open, merge human-owned — CI green on head 54f40aeed, PR body end-state blocks landed, mergeable true",
+    "session": "ses_d40ead843ffeKI8gwa3FaedkSx",
+    "head": "e922f847392f3888a60752f5db78d51fce1bd7f4",
+    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/637",
+    "ci": "GREEN on e922f847: build-containers run 3990 success, aislop run 3989 success, rulesync run 3991 success — all pull_request (pinned-curl fallback; readonly-forgejo timed out)",
+    "mergeable": true,
+    "base_current": true,
+    "content_landed_in_main": false,
+    "setback": "pending human merge of #637; then removal PR (removal, never revision: main)"
+  },
+  "final_review": {
+    "verdict": "APPROVED",
+    "session": "ses_d45aef793ffeBZQazjltmSHAi7",
+    "note": "Whole-plan review passed: all Commands re-run, zero new failures vs origin/main baseline; G-IMPORT import-unproven, pack PLACEHOLDER, replicas 0, no import-passes claim, no fallback artifacts; PR #637 CI green on head 12902f6."
+  },
+  "plan_reapproved": "coord 2026-12-27 after replan — G-IMPORT decoupled (import-unproven), C01 parked wiring only, owner/CI import-attempt leg dispatched before Initial Deployment",
+  "plan_approved_by": "coord — Planning is not a Human in the Loop stop on this card (checked: Research, Deployment only); approved on the plan's recorded best guesses, with the mandatory Post Plan Research round still gating Initial Deployment / G-IMPORT",
+  "research": {
+    "post_plan": {
+      "session": "ses_d460469aeffei9n4VRPfXnGz39",
+      "engine": "dev-researcher detailed_research (searxng/langgraph-agent, requested 10x5; engine metadata reported iterations_requested 1 / 5 performed — primary-source verification supplemented)",
+      "research_id": "00f393be-8723-4146-abbf-1d95e651e801",
+      "verdict": "G-IMPORT import-unproven (not import-ok, not import-failed); plan Q6 overturned",
+      "file": "RESEARCH.md"
+    }
+  },
+  "coord_session": "ses_d4616cc5fffetM8wGb0myxTPSP",
+  "test_session": null,
+  "current_wave": 2,
+  "updated_at": "2026-12-28T01:34:39-07:00",
+  "kickoff": {
+    "slug": "ad-519-feat-glimmer-spellbreak-gguf-import",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-519-feat-glimmer-spellbreak-gguf-import",
+    "branch": "ad-519-feat-glimmer-spellbreak-gguf-import",
+    "branch_base": "c1e823296079e3e4077b5e1ff32669b06846d3ff",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "local": true,
+    "lane": "pr",
+    "provider": "Local",
+    "session_model": "not-read",
+    "resolved_models": {
+      "route": "inherited",
+      "plan": "inherited",
+      "code": "inherited",
+      "context": null
+    },
+    "models": {
+      "plan": "inherit",
+      "code": "inherit"
+    },
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "interactive": "Async",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "claim": {
+      "set_id": "f9e8575d-8bb2-45ec-a836-3c2aebc5fa73",
+      "pipelines": null
+    },
+    "board_context": {
+      "preload": "coord claim-time read (stamps not relayed to plan session)",
+      "card_details": "coord claim-time read (stamps not relayed to plan session)"
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d45de4e97ffeWJ899EU5qmCJQ8",
+      "review_session": "ses_d45bdc2c3ffe2Q9YGs2Qw3Y3TD",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d45de4e97ffeWJ899EU5qmCJQ8",
+          "status": "DONE",
+          "commit": "12902f6588465761dc684c753b39a6d9b0f6f0f5",
+          "note": "Parked lane wiring + test pins landed. helm lint/template both charts pass; litellm pytest 121 pass; cf178-hop + base-appset-revision pass; aislop pass. radiance pytest 13 failed / 306 passed — dev claims FAILED set byte-identical to origin/main baseline (pre-existing, incl. c06 stray-scan, c15 fleet-pin, contract, renovate-ledger, resting_lanes, scrape-annotations); pipeline-models M1 and ai-router-trio c1 likewise pre-existing red on main, with M8-B/c2 subsets passing. Nine extra test files touched as mechanical census pins (dev deviation, in scope by the one-commit pin rule). Review must re-run Commands and independently verify baseline-red claims."
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d45bdc2c3ffe2Q9YGs2Qw3Y3TD",
+          "status": "APPROVED",
+          "note": "Review re-ran all Commands; radiance FAILED set byte-identical to origin/main baseline worktree (13/306/14 vs 13/300/15, +6 passed, zero new); M1/c1 first-failure identical on baseline, M8-B/c2 subsets pass on HEAD; all ACs verified by YAML parse; nine extra test files are mechanical census pins. Minor non-blocking nits only."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C02"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d40fc7b8dffePfQmUSREJnim3Y",
+      "review_session": "ses_d40fab306ffeTRRDw9z7d3mJMj",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d40fc7b8dffePfQmUSREJnim3Y",
+          "status": "DONE",
+          "commit": "d51a7887fe2bb7d64f8498893955d62bc7259e46",
+          "note": "Dockerfile + import.sh + image-contract test landed; C02 workflow deleted. sh -n pass, pytest 10 pass, aislop pass. docker build CI-deferred (no daemon)."
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d40fab306ffeTRRDw9z7d3mJMj",
+          "status": "APPROVED",
+          "note": "Review re-ran all C03 validations (sh -n, pytest 10 pass, Dockerfile greps, no stale workflow references, aislop pass). All acceptance criteria verified."
+        },
+        {
+          "role": "agent-dev",
+          "session": "ses_d40fc7b8dffePfQmUSREJnim3Y",
+          "status": "DONE",
+          "commit": "20012195af8beba69b06b946cca7e7b187017d3c",
+          "note": "Fix round 1: c06 stray-scan allowlist extended for containers/radiance-glimmer-import/. Single-test run 17 passed / 1 failed (pre-existing main strays only); full radiance suite unchanged at recorded baseline 13/306/14."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d442e9f02ffefkm8B6djIhMzpY",
+      "review_session": "ses_d441e6f90ffekihgx3b49m4rFe",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d442e9f02ffefkm8B6djIhMzpY",
+          "status": "DONE",
+          "commit": "67fce7b7a24364ed90cb16e2eea3679fd3f9135f",
+          "note": "Workflow file only (.forgejo/workflows/radiance-glimmer-import.yaml). Static validation all pass: YAML parse, single uses: actions/checkout@v7, ROLE guard, 6/6 run blocks + 3/3 inner blocks bash -n, aislop pass. No docker run, no dispatch."
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "prs": [
+    {
+      "number": 637,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/637",
+      "head": "ad-519-feat-glimmer-spellbreak-gguf-import",
+      "base": "main",
+      "head_sha": "12902f6588465761dc684c753b39a6d9b0f6f0f5",
+      "state": "open",
+      "initial_deployment": true,
+      "ci": "green on head 12902f6 (workflow runs 3762, 3763, pull_request, both success)"
+    }
+  ]
+}

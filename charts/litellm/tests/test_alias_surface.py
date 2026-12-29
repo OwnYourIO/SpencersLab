@@ -291,11 +291,13 @@ def check_timeouts_global(cfg) -> list[str]:
     return errs
 
 
-LANE_ROW_COUNT = 7   # [AD-437 C06, dated: 5 -> 7 — the two parked glimmer releases
+LANE_ROW_COUNT = 8   # [AD-437 C06, dated: 5 -> 7 — the two parked glimmer releases
                      # (lane:glimmer-q4-tp2-1m, lane:glimmer-q8-tp2-1m) join the
                      # radiance-only census (read from the shipped values). Era
                      # history: 9 -> 11 (cf-255 Swift PAIR) -> 13 (AD-401 breakouts)
-                     # -> 5 (the AD-437 C05 prune) -> 7 (the C06 glimmer pair).]
+                     # -> 5 (the AD-437 C05 prune) -> 7 (the C06 glimmer pair)
+                     # -> 8 (AD-519: the parked spellbreak lane row, unbuilt-pack
+                     # PLACEHOLDER wiring).]
                      # one lane deployment per gpu-radiance* release (EXPLORE §1 roster; names lane-*
                      # until C08, lane:* pipes after, + the cf-255 dash pair — 11 since main
                      # 8a8a846b7, rename-invariant through C13's three-slot era)
@@ -311,15 +313,16 @@ LANE_ROW_COUNT = 7   # [AD-437 C06, dated: 5 -> 7 — the two parked glimmer rel
 def check_radiance_only(cfg) -> list[str]:
     """D42a radiance-only truth, re-pinned by AD-441 C01 and AD-437
     C26/C29/C30/C31, and by AD-503 C03 (dated 2026-12-25): the router
-    serves exactly the 27-row tier surface — the AD-441 18 (7 lane
+    serves exactly the 28-row tier surface — the AD-441 18 (7 lane
     rows, Small ×1, Medium ×3, Large ×1, Experiment ×2, vision, 3
-    sanctioned bare rows) plus the four fleet bare rows, the
+    sanctioned bare rows) plus the AD-519 spellbreak lane row (the
+    8th lane), the four fleet bare rows, the
     Listen/Speak/Embedding groups, and the single Quick row — with
     ZERO route:* rows and no llama-swap-upstream rows beyond the
     sanctioned embedding/whisper identities. The census counts unique
-    names as 23 (27 rows minus the two extra Medium members, the
+    names as 24 (28 rows minus the two extra Medium members, the
     one extra Experiment member and the one extra Speak member)
-    and rows as 27."""
+    and rows as 28."""
     errs = []
     ml = A.model_list(cfg)
     sanctioned = lambda e: (A.is_c04_embedding(e) or A.is_ad403_whisper(e)
@@ -344,9 +347,9 @@ def check_radiance_only(cfg) -> list[str]:
     for name, want in want_counts.items():
         if names.count(name) != want:
             errs.append(f"{name} ×{names.count(name)}, want ×{want} (AD-441+C26/C31+AD-503 C03 27-row census)")
-    if len(ml) != 27 or len(set(names)) != 23:
+    if len(ml) != 28 or len(set(names)) != 24:
         errs.append(f"model_list is {len(ml)} rows / {len(set(names))} unique, want the "
-                    "27-row / 23-unique radiance-only census (7 lanes + 5 tiers incl. Quick + vision + "
+                    "28-row / 24-unique radiance-only census (8 lanes + 5 tiers incl. Quick + vision + "
                     "7 bare rows + Listen/Speak/Embedding groups)")
     if len(lanes) != LANE_ROW_COUNT or len(set(lanes)) != LANE_ROW_COUNT:
         errs.append(f"lane rows are {sorted(set(lanes))} — want the {LANE_ROW_COUNT} lane groups")

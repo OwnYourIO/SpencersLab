@@ -75,7 +75,10 @@ PRE_HOSTPAIRS_SHA=a59b7828e721e305a3a4e6d78d3c2d1ffa4762545a1523a1ff79b1b496ef38
 # radiance-swift-tp2 roster keys join the base — the count the owner named). The
 # pre-cf-255 25-key value dd882bc24693689e43a815c849d4971eef7d6da7ab67ba5071b939ad1e47f185
 # is kept above as the era record; the constant now pins the post-cf-255 set.
-PRE_CHARTKEYS_SHA=a689c709bee3ea55fc83f06259f0f8b9ed892f9189783daeac96d61c20331669  # AD-437 ROUND 6 re-freeze (2026-12-22): glimmer release keys re-spell to radiance-glimmer-* (same 32 keys, renamed)
+# [AD-519 re-freeze (2026-12-27): the spellbreak lane's roster key
+# radiance-glimmer-spellbreak-tp2 joins the set (33 keys minus litellm); the
+# pre-AD-519 drift from the ROUND 6 value is folded into this pin.]
+PRE_CHARTKEYS_SHA=0036038a5dccec6fb505512ea225c67de4ef87335ff481e73a264c549b696cc1
 PRE_GPUAI_SHA=0516cfa7f49659f5846a80196d993e272d34113dcb9dd4b2d42a47e1c51d7977  # AD-437 C22 re-freeze (2026-12-22): C04 all-peers-out emptied the gpu-ai peers map
 PRE_GPU_LLAMA_BLOCK_SHA=f62a04ad99434dbbbf9c7b7303ee6a7a8c6b434b0018a34b41f724a5d2b9e62e
 PRE_PL_LLAMA_BLOCK_SHA=82573a51e758d7f1744deadaddab81e54dcb87f76511b3792f6c0de224decae0
@@ -352,9 +355,11 @@ else:
         errs.append("the new entry carries chart/version/repository overrides — key == chart name, versionless git-path lane (D14)")
     # AD-437 C01 prune (dated): the 9 dropped radiance seats left the base;
     # the surviving seats are the 5 radiance lanes + the glimmer pair.
+    # [AD-519: the spellbreak seat joins the surviving set.]
     for fam in ("llama-swap", "radiance-flash-tp1", "radiance-flash-tp2",
                 "radiance-swift-tp1", "radiance-swift-tp2", "radiance-swift-flash-tp2",
-                "radiance-glimmer-q4-tp2", "radiance-glimmer-q8-tp2"):
+                "radiance-glimmer-q4-tp2", "radiance-glimmer-q8-tp2",
+                "radiance-glimmer-spellbreak-tp2"):
         if fam not in charts:
             errs.append(f"pre-existing charts entry {fam} vanished (AD-437 C22 re-freeze: the surviving radiance seats + glimmer pair)")
 print(";".join(errs) if errs else "charts-ok")
@@ -387,7 +392,8 @@ else:
 # the surviving seats are the 5 radiance lanes + the glimmer pair.
 KEEP = {f: ("default", "false") for f in ("llama-swap", "radiance-flash-tp1", "radiance-flash-tp2",
       "radiance-swift-tp1", "radiance-swift-tp2", "radiance-swift-flash-tp2",
-      "radiance-glimmer-q4-tp2", "radiance-glimmer-q8-tp2")}
+      "radiance-glimmer-q4-tp2", "radiance-glimmer-q8-tp2",
+      "radiance-glimmer-spellbreak-tp2")}  # AD-519: the spellbreak seat joins
 for fam, wantv in KEEP.items():
     got = by.get(fam)
     if got is None:

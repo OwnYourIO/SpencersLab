@@ -156,7 +156,8 @@ def test_ac4_census_is_the_18_row_tier_surface():
     max_input_tokens absent — the Q-V2 cloud shape and the C31
     id-only shape, not the bare-row shape."""
     names = [str(e.get("model_name")) for e in model_list_rows()]
-    assert len(names) == 27, f"model_list has {len(names)} rows, want 27 (AD-503 C03 Quick joins)"
+    # AD-519: 27 -> 28 — the parked spellbreak lane row joins the census.
+    assert len(names) == 28, f"model_list has {len(names)} rows, want 28 (AD-519 spellbreak lane joins)"
     assert not [n for n in names if n.startswith("route:")], \
         f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
     windowless = {(str(e.get("model_name")), e["model_info"].get("id"))

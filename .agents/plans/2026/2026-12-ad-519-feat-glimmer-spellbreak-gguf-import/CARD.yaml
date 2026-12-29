@@ -1,0 +1,124 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-27T17:00:51-07:00, from the coord's claim-time get_card_details read
+# writer: agent-plan (ad-519)   role: claimed card of this run
+# NOTE: the plan session received the coord's claim-time read as a launch-brief
+# summary, not the raw payload — raw keys not relayed (list_id, swimlane_id,
+# sort, parent_id, label_ids, checklist/comment ids, author stamps) render null
+# and are re-readable from the live card before any board write.
+id: gY4ekz6TcBwev2QWS
+card_number: 519
+title: "feat: Glimmer 1.5 spellbreak via GGUF rad-convert import"
+description: |
+  (digest relayed by the coord launch brief — the verbatim description was not
+  relayed; re-read the live card before quoting.)
+  GOAL: Add Muse Glimmer 1.5 with spellbreak as a Radiance .rad lane on the gpu
+  cluster (AMD R9700 TP2), GGUF-import approach FIRST.
+  APPROACH (owner-directed 2026-12-27): try rad-convert GGUF import of the
+  published spellbreak GGUF BEFORE regenerating an HF/BF16 checkpoint; fall back
+  only on evidence — (a) spellbreak/Muse-Glimmer-1.5-30B-uncensored BF16+PEFT
+  source if usable, (b) rad-convert --lora (Meta BF16 + lora-F16.gguf,
+  hypothesis only), (c) spellbreaker ship --peft regeneration onto Meta BF16 +
+  protection-aware museglimmer recipe.
+  ESTABLISHED FACTS (prior dev-researcher rounds 3bb85b3b-9790-4b5f-bb3a-f13d580c6f9e,
+  1602b5c0-0b99-484d-a02d-93edc97d159f): no prebuilt spellbreak .rad; GGUF-only
+  artifact spellbreak/Muse-Glimmer-1.5-30B-uncensored-GGUF (IQ3_XXS..Q8_0,
+  Q4_K_M 18.43 GB recommended, 208 edited attention tensors Q8_0-protected,
+  mmproj-BF16.gguf 3.85 GB, lora-F16.gguf 117.6 MB); museglimmer plugin i8 KV
+  only; GGUF drafter separate (~1.88 GB); no published Glimmer GGUF->.rad or
+  --lora conversion; rad-convert flag surface inferred, confirm in 2.13.0 image.
+  MANDATORY Post Plan Research: four follow-up questions (rad-convert 2.13.0
+  GGUF-import surface; any published conversion / 208-tensor --protect-edited
+  recipe; usable merged BF16/PEFT in the spellbreak repo; TP2/i8 KV behaviour +
+  fallback recipe choice eniga DynR9D vs gostar77 IQ4R-V4 vs Tangenius U5).
+list_id: null
+swimlane_id: null
+archived: false
+sort: null
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "PRs": null
+  "Variant": null
+  "Model Map": null
+  "Effort: Plan": null
+  "Effort: Code": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": "coord-board-pr"
+  "Priority": null
+  "Type": null
+  "Repo": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: null
+    title: "Services"
+    items:
+      - title: "gpu"
+        finished: true
+  - id: null
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+  - id: null
+    title: "Model(s)"
+    items: []
+  - id: null
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Post Plan Research"
+        finished: true
+      - title: "Initial Deployment"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+  - id: null
+    title: "Human in the Loop"
+    items:
+      - title: "Research"
+        finished: true
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: true
+dependencies: []
+comments:
+  items:
+    - id: null
+      comment: "(digest) claim comment from the coord run recording the intake: slug, coord mode coord-board-pr -> PR, provider Local (assume), models inherit, Interactive Async, Parallel Sessions effective 4, claim setId f9e8575d-8bb2-45ec-a836-3c2aebc5fa73."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable
+attachments: []

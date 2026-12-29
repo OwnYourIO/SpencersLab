@@ -285,7 +285,8 @@ def find_models(o):
 provs = find_models(doc) or {}
 declared = set(((provs.get("gpu-ai") or {}).get("models") or {}).keys())
 # breakout engines with no catalog trio row by design (AD-401 + the C06 glimmer packs)
-declared |= {"swift-flash-tp2", "muse-glimmer-30b-i4r", "muse-glimmer-30b-i8"}  # AD-437 C20: served id radiance-free
+declared |= {"swift-flash-tp2", "muse-glimmer-30b-i4r", "muse-glimmer-30b-i8",  # AD-437 C20: served id radiance-free
+             "muse-glimmer-30b-spellbreak"}  # AD-519: parked spellbreak lane (unbuilt pack)
 errs = []
 for lane, spec in svc.items():
     if not (isinstance(spec, dict) and isinstance(spec.get("app-template"), dict)):

@@ -41,6 +41,9 @@ SURVIVING = [
     "radiance-swift-flash-tp2",
     "radiance-glimmer-q4-tp2",
     "radiance-glimmer-q8-tp2",
+    # AD-519: the parked spellbreak lane joins the roster (revision: pinned
+    # from the start — never version:, D17).
+    "radiance-glimmer-spellbreak-tp2",
 ]
 # Q3 cascade targets (DECISIONS 2026-12-21 human Q3, the -tpN served-id law).
 SERVED_TARGETS = {

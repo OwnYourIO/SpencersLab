@@ -1516,6 +1516,7 @@ LANE_SERVED = {
     "radiance-swift-flash-tp2": "524288",
     "radiance-glimmer-q4-tp2": "1048576",
     "radiance-glimmer-q8-tp2": "1048576",
+    "radiance-glimmer-spellbreak-tp2": "1048576",  # AD-519
 }
 for lane, want in LANE_SERVED.items():
     block = ((svc.get(lane) or {}).get("app-template") or {})
@@ -1523,6 +1524,14 @@ for lane, want in LANE_SERVED.items():
     lanectr = ctrls.get("radiance") or {}
     env = {e.get("name"): e.get("value") for e in lanectr.get("env") or []}
     got = env.get("RADIANCE_MAX_MODEL_LEN")
+    if got is None:
+        # [AD-519: fleet lanes author the served scalar on the `models:`
+        # primary entry, not the container env list — the same dual read the
+        # c06 testlib's lane_env does (swift-tp1 and glimmer-q4 already ride
+        # that form).]
+        entries = block.get("models")
+        if isinstance(entries, list) and entries:
+            got = entries[0].get("RADIANCE_MAX_MODEL_LEN")
     assert got is not None and str(got) == want, (
         f"lane {lane}: RADIANCE_MAX_MODEL_LEN is {got!r}, want {want} — the pod's served "
         "admission ceiling (D43 env channel; the catalog row's limit.context stays the client "

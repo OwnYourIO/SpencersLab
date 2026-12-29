@@ -12,6 +12,10 @@
 # RDNA3 wall (RESEARCH §5, DECISIONS): both lanes claim amd.com/gpu-r9700
 # ONLY — a W7900 claim is a boot-time failure class until Radiance PRs
 # #1442/#1443 merge, so the no-W7900 arm is a real pin, not a style note.
+# [AD-519, dated 2026-12-27: the spellbreak lane joins the census parked at
+# replicas 0 with the unbuilt-pack PLACEHOLDER arms (pack: None) — the
+# G-IMPORT import is unproven; the oid pins arm once the owner build leg
+# grounds real oids.]
 
 from __future__ import annotations
 
@@ -42,6 +46,16 @@ LANES = {
         "kv": "i8",
         "pack": "Muse-Glimmer-1.5-30B-IQ8R",
         "litellm_row": "lane:glimmer-q8-tp2-1m",
+    },
+    # [AD-519, dated 2026-12-27: the spellbreak lane joins the census PARKED —
+    # pack: None marks the unbuilt pack whose fetch identity (url + lfsSha) and
+    # model path are the marked PLACEHOLDERs until the owner/CI import-attempt
+    # leg grounds real oids (never a guessed digest).]
+    "radiance-glimmer-spellbreak-tp2": {
+        "served": "muse-glimmer-30b-spellbreak",
+        "kv": "i8",
+        "pack": None,
+        "litellm_row": "lane:glimmer-spellbreak-tp2-1m",
     },
 }
 
@@ -133,8 +147,15 @@ def test_ac4_kv_dtype_and_served_id(lane):
     assert env["RADIANCE_NUM_SPECULATIVE_TOKENS"] == "15", \
         f"{lane} drafter {env['RADIANCE_NUM_SPECULATIVE_TOKENS']!r}, want 15 (RQ7, RESEARCH R2 [R11][R12])"
     fetch = lane_fetch(lane)
-    assert want["pack"] in fetch.get("url", "") + fetch.get("marker", ""), \
-        f"{lane} fetch does not ride the {want['pack']} pack"
+    if want["pack"] is None:
+        # [AD-519: unbuilt pack — the marked PLACEHOLDERs ARE the pin until the
+        # owner build leg grounds real oids (PLACEHOLDER-at-every-site law).]
+        assert "PLACEHOLDER" in fetch.get("url", "") \
+            and "PLACEHOLDER" in fetch.get("lfsSha", ""), \
+            f"{lane} fetch lost its PLACEHOLDER pack identity: {fetch}"
+    else:
+        assert want["pack"] in fetch.get("url", "") + fetch.get("marker", ""), \
+            f"{lane} fetch does not ride the {want['pack']} pack"
     if lane == "radiance-glimmer-q4-tp2":
         # [AD-437 C29, dated 2026-12-23: the fleet conversion preserves
         # every env byte as an entry field and makes seqs explicit at
@@ -154,13 +175,25 @@ def test_ac3_window_filled_everywhere_placeholder_only_lfs(lane):
     env = lane_env(lane)
     assert env["RADIANCE_MAX_MODEL_LEN"] == WINDOW, \
         f"{lane} window {env['RADIANCE_MAX_MODEL_LEN']} != {WINDOW} (Q1-filled)"
-    assert "PLACEHOLDER" not in yaml.safe_dump(
-        {k: v for k, v in env.items()}, default_flow_style=True), \
-        f"{lane} carries a placeholder outside the lfsSha leg"
+    if LANES[lane]["pack"] is None:
+        # [AD-519: the unbuilt pack's model path is a PLACEHOLDER site too —
+        # the ban lifts for exactly that one leg, never wider.]
+        assert "PLACEHOLDER" in env.get("RADIANCE_MODEL_PATH", ""), \
+            f"{lane} unbuilt-pack model path lost its PLACEHOLDER: {env['RADIANCE_MODEL_PATH']!r}"
+    else:
+        assert "PLACEHOLDER" not in yaml.safe_dump(
+            {k: v for k, v in env.items()}, default_flow_style=True), \
+            f"{lane} carries a placeholder outside the lfsSha leg"
     # [AD-437 C15/C16, dated: R2 re-grounded both oids against the HF tree API
     # ([R11][R12], triple-confirmed with results.json model_sha256) and C15
     # filled them — the marked hole retires to the REAL 64-hex, never a guess.]
     lfs = lane_fetch(lane).get("lfsSha", "")
+    if LANES[lane]["pack"] is None:
+        # [AD-519: the 64-hex oid arm applies once real hashes exist — the
+        # unbuilt pack pins the marked hole instead.]
+        assert lfs.startswith("<PLACEHOLDER"), \
+            f"{lane} lfsSha {lfs!r}, want the marked PLACEHOLDER (unbuilt pack)"
+        return
     EXPECT_OID = {
         "radiance-glimmer-q8-tp2": "1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48",
         "radiance-glimmer-q4-tp2": "ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09",
@@ -223,6 +256,9 @@ def test_ac1_glimmer_hits_are_the_new_surfaces_only():
         # [AD-437 C16, dated: the tier inventory map carries the glimmer pair's
         # R2 prefix-cache bytes — sanctioned, not strays]
         r"|charts/radiance/tests/test_cf269_prefix_cache_tier\.py"
+        # [AD-519 C03: the containerised import tool names the spellbreak
+        # glimmer lane — sanctioned, not strays]
+        r"|containers/radiance-glimmer-import/"
         r"|storm-runs/"
         r")")
     files = subprocess.run(

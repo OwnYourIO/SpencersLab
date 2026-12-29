@@ -1896,6 +1896,16 @@ GLIMMER_LANES = {
         "kv_dtype": "i8",
         "pack_repo": "Danielkgr/Muse-Glimmer-1.5-30B-IQ8R-Radiance",
     },
+    # [AD-519, dated 2026-12-27: the spellbreak lane joins the standalone pin
+    # (parked/owner-gated like its siblings, NOT a LANES/NEW_LANE_NAMES entry).
+    # The pack is UNBUILT — the G-IMPORT import is unproven and the owner/CI
+    # import-attempt leg owns the build — so pack_repo is the PLACEHOLDER-tolerant
+    # hole until the owner build leg grounds it (never a guessed repo/oid).]
+    "radiance-glimmer-spellbreak-tp2": {
+        "served_id": "muse-glimmer-30b-spellbreak",
+        "kv_dtype": "i8",
+        "pack_repo": "<PLACEHOLDER: built spellbreak .rad repo — owner HF upload location>",
+    },
 }
 
 # The roster's releases, in ladder order. `resting` lanes ship replicas 0 and

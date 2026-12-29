@@ -48,6 +48,8 @@ RUNG_1M_HOLDERS = {
     ("lane:swift-tp2-1m", None),
     ("lane:glimmer-q4-tp2-1m", None),
     ("lane:glimmer-q8-tp2-1m", None),
+    # AD-519: the spellbreak lane row renders the 1M rung (1.5-trained window).
+    ("lane:glimmer-spellbreak-tp2-1m", None),
     ("vision", None),
     ("Medium", "medium-glimmer-q4-tp2"),
     ("Experiment", "experiment-glimmer-q8-tp2"),

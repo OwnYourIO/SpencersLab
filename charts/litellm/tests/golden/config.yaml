@@ -292,6 +292,22 @@ model_list:
     supports_reasoning: true
   model_name: lane:glimmer-q8-tp2-1m
 - litellm_params:
+    api_base: http://gpu-radiance-glimmer-spellbreak-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/muse-glimmer-30b-spellbreak
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    supports_reasoning: true
+  model_name: lane:glimmer-spellbreak-tp2-1m
+- litellm_params:
     api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
     api_key: none
     model: openai/qwen3-embedding-0.6b

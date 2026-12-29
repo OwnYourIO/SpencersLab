@@ -275,6 +275,10 @@ LANE_RENAME: dict[str, tuple[str, str, str]] = {
     "lane:swift-flash-tp2-524k": ("lane:swift-flash-tp2-524k", "swift-flash-tp2",        "gpu-radiance-swift-flash-tp2"),
     "lane:glimmer-q4-tp2-1m":    ("lane:glimmer-q4-tp2-1m",    "muse-glimmer-30b-i4r",            "gpu-radiance-glimmer-q4-tp2"),
     "lane:glimmer-q8-tp2-1m":    ("lane:glimmer-q8-tp2-1m",    "muse-glimmer-30b-i8",             "gpu-radiance-glimmer-q8-tp2"),
+    # [AD-519, dated 2026-12-27: the parked spellbreak lane joins the shipped
+    # reality — unbuilt pack (PLACEHOLDER fetch identity in the gpu subtree),
+    # served id the repo-local best guess (coord ruling 5).]
+    "lane:glimmer-spellbreak-tp2-1m": ("lane:glimmer-spellbreak-tp2-1m", "muse-glimmer-30b-spellbreak", "gpu-radiance-glimmer-spellbreak-tp2"),
 }
 LANE_NAMES = {old: new for old, (new, _engine, _host) in LANE_RENAME.items()}
 # [AD-437 C07: the shipped lane engines that carry NO catalog trio row by
@@ -282,7 +286,9 @@ LANE_NAMES = {old: new for old, (new, _engine, _host) in LANE_RENAME.items()}
 # plus the two C06 glimmer packs. The c08 engine-column check reads
 # trio_ids | this set.]
 NO_CATALOG_TRIO_ENGINES = frozenset(
-    {"swift-flash-tp2", "muse-glimmer-30b-i4r", "muse-glimmer-30b-i8"})
+    {"swift-flash-tp2", "muse-glimmer-30b-i4r", "muse-glimmer-30b-i8",
+     # AD-519: the spellbreak pack has no catalog trio row (unbuilt, parked).
+     "muse-glimmer-30b-spellbreak"})
 # Every RETIRED spelling the lane surface has ever carried, oldest era first. The
 # rename and chain arms ban all of them, so a half-swept row or a stale-era chain
 # target reddens two eras after its own rename instead of quietly surviving the
@@ -916,6 +922,8 @@ REASONING_EFFORT_LEVELS: dict[tuple[str, str | None], tuple[str, ...]] = {
     ("lane:swift-flash-tp2-524k", None): ("none", "low", "medium", "xhigh"),
     ("lane:glimmer-q4-tp2-1m", None): ("none", "low", "medium", "high", "xhigh"),
     ("lane:glimmer-q8-tp2-1m", None): ("none", "low", "medium", "high", "xhigh"),
+    # AD-519: the spellbreak lane row carries the glimmer five-word set.
+    ("lane:glimmer-spellbreak-tp2-1m", None): ("none", "low", "medium", "high", "xhigh"),
     ("vision", None): ("none", "low", "high", "xhigh"),
     ("Experiment", "experiment-glimmer-q8-tp2"): ("none", "low", "medium", "high", "xhigh"),
     ("Experiment", "experiment-qwen3.8-27b"): ("none", "low", "medium", "xhigh"),
@@ -1124,6 +1132,9 @@ LANE_RUNG_RULINGS: dict[str, int] = {
     # exists for the glimmer engines, so the overlay is their rung source.
     "muse-glimmer-30b-i4r": 1048576,
     "muse-glimmer-30b-i8": 1048576,
+    # AD-519: the spellbreak lane serves its 1.5-trained 1048576 window; no
+    # catalog trio row exists for it, so the overlay is its rung source.
+    "muse-glimmer-30b-spellbreak": 1048576,
 }
 
 

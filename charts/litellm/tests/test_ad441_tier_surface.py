@@ -110,6 +110,8 @@ LANE_NAMES = {
     "lane:flash-tp1-524k", "lane:flash-tp2-524k", "lane:swift-tp1-1m",
     "lane:swift-tp2-1m", "lane:swift-flash-tp2-524k",
     "lane:glimmer-q4-tp2-1m", "lane:glimmer-q8-tp2-1m",
+    # AD-519: the parked spellbreak lane row joins the lane census (8th).
+    "lane:glimmer-spellbreak-tp2-1m",
 }
 
 
@@ -148,7 +150,8 @@ def test_census_is_18_rows_zero_routes():
     census re-pinned 18 -> 21 -> 26; AD-503 C03, dated 2026-12-25:
     26 -> 27.]"""
     names = [str(e.get("model_name")) for e in rows()]
-    assert len(names) == 27, f"model_list has {len(names)} rows, want 27: {names}"
+    # AD-519: 27 -> 28 — the parked spellbreak lane row joins the census.
+    assert len(names) == 28, f"model_list has {len(names)} rows, want 28: {names}"
     assert not [n for n in names if n.startswith("route:")], \
         f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
     counts = {n: names.count(n) for n in set(names)}
@@ -157,7 +160,7 @@ def test_census_is_18_rows_zero_routes():
     assert counts["Large"] == 1, f"Large ×{counts['Large']}, want ×1"
     assert counts["Experiment"] == 2, f"Experiment ×{counts['Experiment']}, want ×2"
     assert {n for n in names if n.startswith("lane:")} == LANE_NAMES, \
-        f"lane rows {sorted(n for n in names if n.startswith('lane:'))}, want the 7 lanes"
+        f"lane rows {sorted(n for n in names if n.startswith('lane:'))}, want the 8 lanes"
     for bare in ("qwen3-embedding-0.6b", "whisper-large-v3", "swift-spellbreaker-q6k",
                  "qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b", "breeze-tts-2"):
         assert counts.get(bare) == 1, f"bare row {bare} ×{counts.get(bare)}, want ×1"
@@ -383,7 +386,8 @@ def test_rendered_tier_surface():
     leaks no anchor syntax."""
     render = A.rendered_config()
     names = [str(e.get("model_name")) for e in A.model_list(render)]
-    assert len(names) == 27, f"render carries {len(names)} rows, want 27"
+    # AD-519: 27 -> 28 — the parked spellbreak lane row joins the render census.
+    assert len(names) == 28, f"render carries {len(names)} rows, want 28"
     for bare in ("qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b", "breeze-tts-2"):
         assert names.count(bare) == 1, f"render {bare} ×{names.count(bare)}, want ×1"
     assert not [n for n in names if n.startswith("route:")], "render carries route:* rows"
