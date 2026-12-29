@@ -1000,3 +1000,673 @@ read-only `subPath` mount works only when every file is supplied.
   `skills/cicd-helm-chart-creation/SKILL.md` (pinning, wrapper vs
   external, PVC idiom), `charts/litellm/values.yaml:954` /
   `charts/llama-swap/values.yaml:373` (docker-datasource idiom).
+
+## Round 3 — Icon and annotation data for the grouped dashboard
+
+Scope: the owner's re-specified grouping for the proxy-local Homepage
+population, verified entry by entry against the live
+`services/proxy-local/prod/values.yaml` in this checkout
+(`ad-521-feat-homepage-proxy-local`) and against upstream icon/widget
+sources. Repo facts are cited `path:line`; upstream facts are cited
+`[R3-S#]` against the Sources list at the end of this section. No code
+or values were changed. This round supersedes C04's icon rule
+(`<kebab-key>.png`, DECISIONS D13) and its core-6+`href` population
+shape for the 34 named services below; C04's verification gate
+(widget `.*` passthrough, monitor/`href`/`app`/`statusStyle`/`external`
+reading, `fields` JSON-string form) stands.
+
+### TL;DR
+
+- The live census is **54** active (uncommented) `proxy.subdomains`
+  entries, not 53 as the C04 reviews stated: **42** populated with
+  `homepage*` keys (weights `10`–`420`) + **12** unpopulated. The
+  one C04 missed is `library` (target only, no `homepage*` keys).
+  The owner's list names **34** services (the brief's "28" is a
+  miscount: 3+2+7+8+2+4+5+3), plus 6 `backup-*` removals and 14
+  other exclusions — 34+6+3+11 = 54. `library` is an **add**;
+  the other 33 named entries are already populated.
+- **Almost every `<key>.png` icon is wrong.** Only 2 of the 34
+  hub keys are correct as-is (`betanin`, `forgejo`); 2 more
+  resolve but are the wrong slug (`music` and `git` exist
+  generically — `lidarr`/`forgejo` are correct). 28 entries
+  need a different verified underlying-app slug and 4 have
+  **no upstream icon at all** (`library`, `training`, `forms`,
+  and `erp` in dashboard-icons — `sh-frappe-erpnext` exists
+  as a selfhst adjunct). A missing `.png` is not a graceful
+  fallback: `ResolvedIcon` has no `onError` branch and always
+  builds the CDN URL from the value, so a guessed slug renders
+  a broken image.
+- **No `widget.*` is grounded for any of the 34.** 13 entries
+  have an upstream Homepage widget (10 distinct types,
+  including `gitea` for Forgejo), but no widget
+  `url`/`key`/`username`/`password` is
+  present in repo values/charts: keys live in app `/config` PVCs
+  or Bitwarden, and the internal URLs live in owning-cluster
+  values that a proxy-local Homepage cannot reach. The one
+  Bitwarden-grounded key (`lidarr`, via `charts/explo`) cannot
+  ride an annotation (plaintext secret; no annotation
+  env-substitution). Populating `widget.type` alone would render
+  broken widgets.
+- **`siteMonitor`/`ping`/`statusStyle`/`external` are omitted for
+  all 34**, with one candidate to verify live (`streams` /
+  Pinchflat, the only resident with a grounded unauthenticated
+  probe path). Every public `href` is auth-gated at the hub or
+  by the app; the two LAN-only `ssoAllowedPaths` probe endpoints
+  (`/ping`, `/api/server/ping`) are `ClientIP`-gated and do not
+  prove a Homepage-pod monitor works. `app` is grounded (via
+  `nameOverride`) for 19 entries and matters only for the three
+  proxy-local residents, since discovery is single-cluster.
+- Display-name correction: the owner wrote **"Metanin"**; the
+  entry is `betanin` / **Betanin** everywhere in the repo (zero
+  `metanin` hits). `shows-4k`/`movies-4k` share the `shows`/
+  `movies` backend Service in the media ingress, so their
+  distinction is hub-level only.
+
+### 1. Census and grouping verification
+
+`proxy.subdomains` in `services/proxy-local/prod/values.yaml:78`
+contains 54 active keys (verified by an indentation-aware listing;
+commented-out `home`, `esphome`, `ai-llama-swap`, `slskd`,
+`ebooks`, `audiobooks` excluded). 42 carry exactly the 7 C04 keys
+(`homepageEnabled/group/name/description/icon/weight/href`); the
+12 unpopulated are `login`, `registration`, `help`, `scifi-farm`,
+`library`, `homepage`, `start`, `llama`, `ai-router`, `litellm`,
+`cluster`, `traefik`.
+
+Owner grouping, verified against the live keys (entry key in
+parentheses where display name differs):
+
+| Owner group | Entries (key) | Current state |
+|---|---|---|
+| Players | Player (`player`), Audiobook Player (`audiobook-player`), Music Player (`music-player`) | all populated |
+| Downloads | Library / Mediarium (`library`), Torrents (`torrents`) | `library` **unpopulated** (`target: mediarium` only, `values.yaml:578-579`); `torrents` populated |
+| Apps | Pictures (`pictures`), Documents (`documents`), Boards (`boards`), Posts (`posts`), Polls (`polls`), Labels (`labels`), Paste (`paste`) | all populated |
+| Video | Shows (`shows`), Shows 4k (`shows-4k`), TV (`tv`), Movies (`movies`), Movies 4K (`movies-4k`), Streams (`streams`), Stream (`stream`), Audiomuse (`audiomuse`) | all populated |
+| Music | Music (`music`), Betanin (`betanin` — owner wrote "Metanin") | all populated |
+| Farm | EDMS (`edms`), Training (`training`), ERP (`erp`), Forms (`forms`) | all populated |
+| Infra | Graphs (`graphs`), Git (`git`), Forgejo (`forgejo`), Draw (`draw`), SSH (`ssh`) | all populated |
+| Budgets | Budget (`budget`), Bri Budget (`bri-budget`), Wuulf Budget (`wuulf-budget`) | all populated |
+
+All 9 group names above are the owner's, used verbatim. The
+current values use the old groups (`Infrastructure`/`Home`/
+`Media`/`AI & Development`, weights `10`–`420` in hub order);
+the rework must reassign both group and weight (sequential
+`10`, `20`, … in owner-group order, `10`–`340`).
+
+### 2. Icon method
+
+Homepage resolves a bare `*.png` icon through `ResolvedIcon` to
+`https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/<name>.png`
+(the `svg`/`webp` forms use the same repo's `svg/`/`webp/` dirs)
+[R3-S1][R3-S2]. The icon set is **homarr-labs/dashboard-icons**
+(3,400+ icons; the old `walkxcode`/`gethomepage` repos are
+superseded — the `gethomepage` org now holds only `homepage` and
+`.github` [R3-S3]). Every slug below was checked against the
+repo's `main` git tree via the GitHub API (4,988 `png/` files,
+`truncated: false`) and, for every resolved slug and every
+hub-key slug tested, by a `HEAD` request to the jsDelivr CDN
+URL `ResolvedIcon` actually builds (200 `image/png` vs 404).
+Substring searches over the same tree ruled out near-miss
+variants (`ilias`, `erpnext`, `frappe`, `odk`, `mediarium`,
+`audiomuse`, `ptouch`, `actualbudget` …). The selfhst set
+(`sh-` prefix, `selfhst/icons@main/png/<name>.png` [R3-S1])
+was checked only as an adjunct for slugs missing from
+dashboard-icons; it adds exactly one hit (`frappe-erpnext`).
+
+`ResolvedIcon` has no `onError` handler and no fallback icon —
+the "fallback" is a broken image on a 404 [R3-S1]. Therefore:
+a verified slug is used, or the icon is omitted / replaced by a
+local `/icons/` file; never a guessed `<key>.png`.
+
+### 3. Per-service findings (owner group order)
+
+Annotation shorthand: **omit** means no `homepage*` key for that
+field. `app` = grounded `app.kubernetes.io/name` value (see §4
+for the derivation caveat). Monitor auth shape is the hub
+chain from the live entry: `default userAuth` (no
+`middlewares`/`ssoRedirectPath`), `ssoRedirectPath` (app OIDC),
+or `crowdsec-only` (explicit `middlewares`, no `userAuth`).
+
+#### Players
+
+- **`player`** — Player; "Jellyfin media player" (grounded:
+  `jellyfin/jellyfin` 10.11.11, `media-jellyfin:8096`,
+  `services/media/prod/values.yaml:206-208,228-229,83-84`).
+  Icon: `player.png` **404** → **`jellyfin.png`** (200).
+  `app: jellyfin` (nameOverride). Monitor/statusStyle/external:
+  omit — `ssoRedirectPath` (app OIDC), public `href` auth-gated,
+  no internal unauthenticated URL grounded. Widget: `jellyfin`
+  exists (`url`, `key`, `version`, … [R3-S4]) but no API key
+  exists in the repo (`charts/jellyfin/values.yaml:1-2`: no
+  `bitwardenIds`, own user DB on PVC) and the internal URL is
+  media-cluster only. Omit.
+- **`audiobook-player`** — Audiobook Player; "Audiobookshelf
+  audiobooks" (`ghcr.io/advplyr/audiobookshelf` 3.0.1,
+  `media-audiobookshelf:8080`, `services/media/prod/values.yaml:429-431,446-447`).
+  Icon: `audiobook-player.png` **404** → **`audiobookshelf.png`**
+  (200). `app: audiobookshelf`. Monitor: omit — `ssoRedirectPath`;
+  the `ssoAllowedPaths` `/ping` etc. (`values.yaml:187-192`) are
+  LAN-only (`ClientIP(10.0.0.0/16, 192.168.0.0/16)`, priority
+  150, `proxy-ingress-local.yaml`) — candidate only, Homepage-pod
+  ClientIP unproven. Widget: `audiobookshelf` exists (`url` +
+  admin-account token [R3-S4]); no token in repo, cross-cluster
+  URL. Omit.
+- **`music-player`** — Music Player; "Logitech Media Server
+  (Squeezebox)" — `home-logitech-media-server:9000`,
+  `serviceName: lms`, `services/home/prod/values.yaml:172-175`;
+  chart `toertel/logitech-media-server` with the
+  `squeezeboxserver` user (`charts/logitech-media-server/values.yaml:27-32`).
+  The `music-assistant` entry is commented out in the home
+  ingress, so `music-assistant.png` would be the **wrong**
+  backend. Icon: `music-player.png` **404** →
+  **`squeezebox-server.png`** (200). `app: logitech-media-server`
+  (chart `global.nameOverride`). Monitor/statusStyle/external:
+  omit — default `userAuth`, public `href` auth-gated. Widget:
+  none upstream (no logitech-media-server/squeezebox doc in
+  the 165 service widgets [R3-S5]). Omit.
+
+#### Downloads
+
+- **`library`** — Library / Mediarium; "Mediarium media
+  manager — search, download and organise movies, TV, music,
+  ebooks and audiobooks" (`ghcr.io/rdborg/mediarium` 4.2.2,
+  `media-mediarium:8264`, probes `/api/version`,
+  `charts/mediarium/values.yaml:78,102-110`; upstream
+  self-description [R3-S6]). **No `homepage*` keys exist yet.**
+  Icon: `library.png` and `mediarium.png` both **404**, no
+  variant in dashboard-icons or selfhst — **no upstream
+  icon**. `app: mediarium` (chart nameOverride). Monitor:
+  omit — default `userAuth`; `/api/version` is a media-cluster
+  internal probe. Widget: none upstream. Omit.
+- **`torrents`** — Torrents; "qBittorrent downloads" (resident:
+  `proxy-local-qbittorrent-main:8080`, `ghcr.io/onedr0p/qbittorrent`
+  5.0.4, `values.yaml:802-804,825-826`). Icon:
+  `torrents.png` **404** → **`qbittorrent.png`** (200).
+  `app: qbittorrent` — one of the three residents whose status
+  lookup can actually run in proxy-local. Monitor: omit —
+  internal `service`+`port` is grounded, but the WebUI root
+  requires WebUI credentials kept in the config PVC
+  (`charts/qbittorrent/values.yaml:1-2`), no unauthenticated
+  endpoint grounded. Widget: `qbittorrent` exists
+  (`username`/`password`, or `key` for ≥ v5.2 [R3-S4]); this
+  repo pins 5.0.4 and grounds no credential. Omit.
+
+#### Apps
+
+- **`pictures`** — Pictures; "Immich photo library"
+  (`ghcr.io/immich-app/immich-server` v4.0.1,
+  `home-immich-server:2283`, `charts/immich/values.yaml:12-13`,
+  `services/home/prod/values.yaml:155-157`). Icon:
+  `pictures.png` **404** → **`immich.png`** (200).
+  `app`: not grounded (upstream-style Immich chart, no
+  `nameOverride` in repo). Monitor: omit — `ssoRedirectPath`;
+  `ssoAllowedPaths` `/api/server/ping` is LAN-only (above).
+  Widget: `immich` exists (`url` + `server.statistics` API
+  key [R3-S4]); the repo's Immich keys belong to
+  `immich-analyze`/`pictaria` consumers, neither grounded as a
+  Homepage widget key. Omit.
+- **`documents`** — Documents; "Paperless-ngx document
+  management" (`ghcr.io/paperless-ngx/paperless-ngx` 3.6.3,
+  `home-paperless-main:8000`, `nameOverride: paperless`,
+  `services/home/prod/values.yaml:630,636-637`).
+  Icon: `documents.png` **404** → **`paperless-ngx.png`**
+  (200). `app: paperless`. Monitor/statusStyle/external:
+  omit — default `userAuth` and SSO-only
+  (`PAPERLESS_DISABLE_REGULAR_LOGIN`, `services/home/prod/values.yaml:664-666`).
+  Widget: `paperlessngx` exists (`username`/`password` or
+  `key` [R3-S4]); admin creds live in `paperless-secrets`,
+  regular login disabled. Omit.
+- **`boards`** — Boards; "WeKan boards" (external WeKan chart,
+  two instances `wekan` + `boards`, `home-wekan`/`home-boards:8080`,
+  `services/home/prod/values.yaml:283,136-138`). Icon:
+  `boards.png` **404** → **`wekan.png`** (200).
+  `app`: not grounded (only `wekan-mongodb` nameOverride, for
+  the MongoDB subchart). Monitor: omit — `ssoRedirectPath`.
+  Widget: none upstream. Omit.
+- **`posts`** — Posts; "Postiz social posting"
+  (`ghcr.io/gitroomhq/postiz-app` v2.31.0, `home-postiz:5000`,
+  `nameOverride: postiz`, `charts/postiz/values.yaml:14,25-26`).
+  Icon: `posts.png` **404** → **`postiz.png`** (200).
+  `app: postiz`. Monitor: omit — `ssoRedirectPath`. Widget:
+  none upstream. Omit.
+- **`polls`** — Polls; "Rallly polls" (`lukevella/rallly`
+  4.18.0, `home-rallly:3000`, `nameOverride: rallly`,
+  `charts/rallly/values.yaml:11,24-25`). Icon:
+  `polls.png` **404** → **`rallly.png`** (200).
+  `app: rallly`. Monitor: omit — `ssoRedirectPath`; the
+  `ssoAllowedPaths` list is asset/`get-session` routes, not a
+  health probe. Widget: none upstream. Omit.
+- **`labels`** — Labels; "Brother PT-750 label printing"
+  (`ghcr.io/rpedde/pt750`, `home-pt750:5000`,
+  `nameOverride: pt750`, `L_PRINTERS` from Bitwarden,
+  `charts/pt750/values.yaml:15,31-35`). Icon:
+  `labels.png` **404** → **`brother.png`** (200) — the only
+  dashboard-icons hit; no `ptouch`/`pt-750`/`brother-ptouch`
+  variant exists. `app: pt750`. Monitor: omit — default
+  `userAuth`; the `/` probe is home-cluster internal.
+  Widget: none upstream. Omit.
+- **`paste`** — Paste; "PrivateBin paste sharing"
+  (`privatebin/nginx-fpm-alpine` 2.1.1, `home-privatebin:8080`,
+  `name = "SpencersLab Paste"`,
+  `charts/privatebin/values.yaml:9-10,25-28`). Icon:
+  `paste.png` **404** → **`privatebin.png`** (200).
+  `app`: not grounded (upstream `privatebin` subchart, no
+  `nameOverride` in the wrapper). Monitor: omit — hub is
+  crowdsec-only, so the public `href` is hub-unauthenticated,
+  but a HEAD/GET measures the paste form, not service health;
+  no internal unauthenticated URL is grounded. Widget: none
+  upstream. Omit.
+
+#### Video
+
+- **`shows`** — Shows; "Sonarr TV management" (`media-sonarr:8989`
+  via the mediamanager umbrella, `services/media/prod/values.yaml:135-138`).
+  Icon: `shows.png` **404** → **`sonarr.png`** (200).
+  `app`: not grounded per-app (mediamanager chart
+  `nameOverride: mediamanager`; the `*arr` Deployments are
+  rendered by `services/media/prod/templates/_deployment.yaml`
+  with no per-app `nameOverride`). Monitor: omit — default
+  `userAuth`; the `/ping` liveness/readiness probe is
+  media-cluster internal (`_deployment.yaml:54-64`). Widget:
+  `sonarr` exists (`url` + `Settings > General` key [R3-S4]);
+  no key in repo (the `api-key` Secret generation is
+  commented out, `_deployment.yaml:38-43`). Omit.
+- **`shows-4k`** — Shows 4k; "Sonarr 4K TV management".
+  **Backend is `media-sonarr` (same as `shows`)** —
+  `media-sonarr-4k` is commented out
+  (`services/media/prod/values.yaml:139-143`). Icon:
+  `shows-4k.png` **404** → **`sonarr-4k.png`** (200, distinct
+  upstream variant). `app`/monitor/widget: as `shows` — a
+  widget would duplicate the same backend. Omit.
+- **`tv`** — TV; "TVHeadend TV" (`lscr.io/linuxserver/tvheadend`,
+  `media-tvheadend:9981`, `nameOverride: tvheadend`,
+  `charts/tvheadend/values.yaml:8,28-29`). Icon:
+  `tv.png` **404** → **`tvheadend.png`** (200).
+  `app: tvheadend`. Monitor: omit — default `userAuth`.
+  Widget: none upstream. Omit.
+- **`movies`** — Movies; "Radarr movie management"
+  (`media-radarr:7878`, `services/media/prod/values.yaml:109-112`).
+  Icon: `movies.png` **404** → **`radarr.png`** (200).
+  `app`: not grounded (as `shows`). Monitor/widget: as
+  `shows` (`radarr` widget exists, no key grounded). Omit.
+- **`movies-4k`** — Movies 4K; "Radarr 4K movie management".
+  **Backend is `media-radarr` (same as `movies`)** —
+  `media-radarr-4k` is commented out
+  (`services/media/prod/values.yaml:115-119`). Icon:
+  `movies-4k.png` **404** → **`radarr-4k.png`** (200).
+  `app`/monitor/widget: as `movies`. Omit.
+- **`streams`** — Streams; "Pinchflat streams" (resident:
+  `proxy-local-pinchflat:80`, `ghcr.io/kieraneglin/pinchflat`,
+  `values.yaml:979-981,987-998`). Icon:
+  `streams.png` **404** → **`pinchflat.png`** (200; png/webp,
+  no svg). `app: pinchflat` (resident). Monitor: **the one
+  candidate** — internal `service`+`port` and the
+  unauthenticated `/healthcheck` probe are both grounded in
+  hub values (`values.yaml:998-1011`), so
+  `http://proxy-local-pinchflat.default.svc.cluster.local:80/healthcheck`
+  is the only internal monitor URL this round can even
+  propose; **verify live (HEAD/GET 200 from the Homepage
+  pod) before populating**. StatusStyle only if that monitor
+  lands. Widget: none upstream. Omit widget.
+- **`stream`** — Stream; "MeTube stream downloads" (resident:
+  `proxy-local-metube:8081`, `ghcr.io/alexta69/metube`
+  2024-05-28, `values.yaml:1066-1068,1078-1079`). Icon:
+  `stream.png` **404** → **`metube.png`** (200).
+  `app: metube` (resident). Monitor: omit — internal
+  `service`+`port` grounded, but no probe/auth endpoint is.
+  Widget: none upstream. Omit.
+- **`audiomuse`** — Audiomuse; "AudioMuse-AI (Jellyfin
+  media-server type, AI)" (upstream `audiomuse-ai` chart,
+  `neptunehub/audiomuse-ai` 1.1.6,
+  `media-audiomuse-ai-flask-service:8000`,
+  `charts/audiomuse-ai/values.yaml:8-15`,
+  `services/media/prod/values.yaml:184-189`). Icon:
+  `audiomuse.png` **404** → **`audiomuse-ai.png`** (200).
+  `app`: not grounded (wrapper around the upstream chart, no
+  `nameOverride`). Monitor: omit — default `userAuth`. Widget:
+  none upstream. Omit.
+
+#### Music
+
+- **`music`** — Music; "Lidarr music management"
+  (`media-lidarr:8686`, `lscr.io/linuxserver/lidarr` nightly,
+  `services/media/prod/values.yaml:98-101,279-281`). Icon:
+  `music.png` **exists but is generic** → **`lidarr.png`**
+  (200) is the correct app slug. `app`: not grounded (as
+  `shows`). Monitor: omit — default `userAuth`. Widget:
+  `lidarr` exists (`url` + key [R3-S4]) and — uniquely in
+  this set — a key **does** exist in Bitwarden: the `lidarr`
+  item's password field, consumed only by
+  `charts/explo/templates/secret-explo.yaml:74-76`. It still
+  cannot ride an annotation (plaintext secret in GitOps
+  values; Homepage substitutes `HOMEPAGE_VAR_*` only for
+  Docker labels, not Kubernetes annotations [R3-S7]), and
+  the URL is cross-cluster. Omit.
+- **`betanin`** — Betanin; "betanin + beets write-only music
+  tagging pipeline" (`docker.io/sentriz/betanin` v0.6.3,
+  `media-betanin:9393`, `nameOverride: betanin`,
+  `charts/betanin/Chart.yaml:3`, `values.yaml:12,37-38`).
+  The owner wrote "Metanin": zero `metanin` hits repo-wide;
+  key and display name are `betanin`/`Betanin`. Icon:
+  **`betanin.png` (200)** — the only hub-key icon in the
+  whole population that is correct as-is; `metanin.png`
+  is 404. `app: betanin`. Monitor: omit — default
+  `userAuth`. Widget: none upstream. Omit.
+
+#### Farm
+
+- **`edms`** — EDMS; "Mayan EDMS document management"
+  ("free open source electronic document management system",
+  `charts/mayan-edms/Chart.yaml:3`, 4.12.1,
+  `grow-mayan-edms:8000`, `nameOverride: mayan-edms`,
+  `services/grow/prod/values.yaml:99-102`). Icon:
+  `edms.png` **404** → **`mayan-edms.png`** (200).
+  `app: mayan-edms`. Monitor: omit — default `userAuth` and
+  own Mayan admin login. Widget: none upstream. Omit.
+- **`training`** — Training; "ILIAS learning platform"
+  (`srsolutions/ilias` 11.8, `grow-ilias:80`,
+  `nameOverride: ilias`, `charts/ilias/values.yaml:16,37-38`).
+  Icon: `training.png` and `ilias.png` both **404**, no
+  variant in dashboard-icons or selfhst — **no upstream
+  icon**. `app: ilias` — the only entry with an explicit
+  `app.kubernetes.io/name: *chartName` selector in repo
+  values (`charts/ilias/values.yaml:113`). Monitor: omit —
+  default `userAuth` and ILIAS login. Widget: none upstream.
+  Omit.
+- **`erp`** — ERP; "ERPNext ERP" (wrapper around the official
+  `frappe/erpnext` chart, `frappe/erpnext` v16.64.1,
+  `erp-next:8080`, `charts/erp-next/values.yaml:11-17`).
+  Icon: `erp.png` and `erpnext.png` both **404** in
+  dashboard-icons — **no dashboard-icons icon**; adjunct
+  only: `sh-frappe-erpnext` exists in selfhst/icons.
+  `app`: not grounded as `app.kubernetes.io/name` (the
+  subchart sets `fullnameOverride: erp-next`, not a
+  `nameOverride`). Monitor: omit — default `userAuth` and
+  Frappe auth. Widget: none upstream. Omit.
+- **`forms`** — Forms; "ODK Central forms" (`ghcr.io/getodk/central-nginx`
+  v2026.4.1 + `central-service`, `grow-okd:80`,
+  `nameOverride: okd`, hub comment `values.yaml:112-116`:
+  the grow cluster keeps the internal name `okd` and
+  accepts both hosts). Icon: `forms.png`, `odk-central.png`
+  and `odk.png` all **404**, no variant — **no upstream
+  icon**. `app: okd`. Monitor: omit — crowdsec-only hub
+  chain, ODK's own auth. Widget: none upstream. Omit.
+
+#### Infra
+
+- **`graphs`** — Graphs; "Grafana dashboards" (upstream
+  `grafana` chart 10.5.15, `monitoring-grafana:80`,
+  Keycloak OAuth `GF_AUTH_GENERIC_OAUTH_ENABLED`,
+  `services/monitoring/prod/values.yaml:25-27,132-140`).
+  Icon: `graphs.png` **404** → **`grafana.png`** (200).
+  `app`: not grounded (upstream chart, no `nameOverride` in
+  repo). Monitor: omit — `ssoRedirectPath`. Widget:
+  `grafana` exists (`url`, `username`/`password`, `version`,
+  `alerts` [R3-S4]); the repo grounds only MCP
+  service-account tokens (`services/gpu/prod/values.yaml:49-50`),
+  no basic-auth creds, and the URL is cross-cluster. Omit.
+- **`git`** — Git; "Forgejo git hosting" (infra Forgejo,
+  `infra-forgejo-http:3000`, the canonical host; hub comment
+  `values.yaml:131-136`). Icon: `git.png` **exists but is
+  generic** → **`forgejo.png`** (200) is the correct app
+  slug. `app`: not grounded (official Forgejo OCI subchart).
+  Monitor: omit — crowdsec-only hub chain, Forgejo auth.
+  Widget: the `gitea` widget explicitly notes "Forgejo is
+  compatible" [R3-S4], but no API token is grounded in the
+  repo. Omit.
+- **`forgejo`** — Forgejo; "Forgejo code hosting"
+  (`infra-forgejo-http:3000`, same instance as `git`,
+  `services/infra/prod/values.yaml:104-106`). Icon:
+  **`forgejo.png` (200)** — hub key correct as-is.
+  `app`/monitor/widget: as `git`. Omit.
+- **`draw`** — Draw; "Draw.io diagrams" (`jgraph/drawio`
+  33.0.9, `gpu-drawio:8080`, `nameOverride: drawio`,
+  `charts/drawio/values.yaml:2,15-16`). Icon:
+  `draw.png`, `drawio.png` and `diagrams.net` all **404** →
+  **`diagrams-net.png`** (200). `app: drawio`. Monitor:
+  omit — default `userAuth` (hub comment: "Has no auth
+  (Use Keycloak's middleware)"). Widget: none upstream.
+  Omit.
+- **`ssh`** — SSH; "Warpgate SSH admin front door"
+  (`gpu-warpgate-admin:8888`, `clusterBase: true`,
+  Warpgate's own Keycloak login, crowdsec +
+  `user-allowlist-remote`, no `ssoRedirectPath`,
+  `services/gpu/prod/values.yaml:680-684`,
+  `values.yaml:676-698`). Icon: `ssh.png` **404** →
+  **`warpgate.png`** (200). `app`: not grounded (the chart
+  explicitly does **not** set `global.nameOverride`,
+  `charts/warpgate/values.yaml:903-906`). Monitor:
+  omit — Warpgate login and IP allowlist. Widget: none
+  upstream. Omit.
+
+#### Budgets
+
+- **`budget`** — Budget; "Actual Budget" (`ghcr.io/actualbudget/actual-server`
+  26.12.0, `home-actualbudget:5006`, `nameOverride: actualbudget`,
+  multiuser, OIDC, `services/home/prod/values.yaml:894,901-902`).
+  Icon: `budget.png` and `actualbudget.png` both **404** →
+  **`actual-budget.png`** (200). `app: actualbudget`.
+  Monitor: omit — `ssoRedirectPath`. Widget: none upstream.
+  Omit.
+- **`bri-budget`** — Bri Budget; "Actual Budget (Brianna's
+  budget)" (second instance, chart `actualbudget`,
+  `nameOverride: bri-budget`, `home-bri-budget:5006`,
+  `services/home/prod/values.yaml:961-965,200-202`). Icon:
+  `bri-budget.png` **404** → **`actual-budget.png`** (200).
+  `app: bri-budget`. Monitor: omit — `ssoRedirectPath`.
+  Widget: none upstream. Omit.
+- **`wuulf-budget`** — Wuulf Budget; "Actual Budget (wuulf's
+  budget)" (third instance, `nameOverride: wuulf-budget`,
+  `home-wuulf-budget:5006`,
+  `services/home/prod/values.yaml:971-974,203-205`). Icon:
+  `wuulf-budget.png` **404** → **`actual-budget.png`**
+  (200). `app: wuulf-budget`. Monitor: omit —
+  `ssoRedirectPath`. Widget: none upstream. Omit.
+
+### 4. `app`, `siteMonitor`/`ping`, `statusStyle`, `external` — why the verdicts
+
+**`app`.** Homepage defaults `app` to the Ingress resource
+name and uses it only to select pods by
+`app.kubernetes.io/name=<app>` for status/stats
+[R1-S13][R3-S7]. In this repo the grounded derivation is
+`app-template` `global.nameOverride` (chart or service
+values) where present; 20 of the 34 entries carry one
+(§3). The rest are upstream charts/wrappers with no
+`nameOverride` in the repo (Immich, WeKan, PrivateBin,
+Grafana, Forgejo, ERPNext subchart, AudioMuse-AI, Warpgate)
+and their `app` value is **not asserted** here. Crucially,
+discovery and pod status are single-cluster (Round 1 §2):
+a proxy-local Homepage can only ever see proxy-local pods,
+so `app` is actionable only for the three residents
+(`torrents` → `qbittorrent`, `streams` → `pinchflat`,
+`stream` → `metube`). For the other 31, populating the
+grounded `nameOverride` is harmless but buys nothing;
+omitting it is equally defensible. The dev may populate
+all grounded values; no value in §3 is invented.
+
+**`siteMonitor`/`ping`.** `siteMonitor` is a HEAD/GET that
+"will not, for example, login if the URL requires auth"
+and "usually requires the use of an 'internal' URL"
+[R3-S2]; `ping` is an ICMP ping on the Homepage host
+[R3-S2]. Every named entry's public `href` is auth-gated
+at the hub (`userAuth` or `ssoRedirectPath`) or by the app
+itself (crowdsec-only entries: `forms`, `git`, `forgejo`,
+`paste`), so no public-href monitor is usable. The two
+candidate probe paths (`audiobook-player` `/ping`,
+`pictures` `/api/server/ping`) are `ssoAllowedPaths`,
+rendered only on the LAN `IngressRoute` with a `ClientIP`
+condition (`proxy-ingress-local.yaml`) — they do not prove
+a Homepage-pod monitor works, so they stay omitted pending
+a live check. The only fully internal, in-cluster candidate
+is `streams` (above). `statusStyle` (`dot`/`basic`) is only
+meaningful beside a monitor/status [R3-S8], so it is
+omitted everywhere with the monitor.
+
+**`external`.** Defaults to `false`; only the exact string
+`"true"` parses [R3-S7]. All 34 are hub-routed internal
+services, so `external` is omitted everywhere.
+
+**`widget.*`.** The upstream service-widget list contains
+165 docs [R3-S5]. Exactly 13 of the 34 entries map to one
+(`jellyfin`, `audiobookshelf`, `immich`, `paperlessngx`,
+`grafana`, `sonarr` ×2, `radarr` ×2, `qbittorrent`,
+`lidarr`, `gitea` for `git`+`forgejo`); the other 21 have
+no widget at all. For the 12, every parameter is
+ungrounded in repo values/charts: internal URLs are
+owning-cluster `service`+`port` pairs (media/home/grow/
+monitoring) that a proxy-local Homepage cannot reach, and
+keys/credentials live in app `/config` PVCs (Jellyfin,
+`*arr`, qBittorrent, Immich, Paperless, Grafana) or in
+Bitwarden items consumed by other components (only Lidarr,
+via `charts/explo`). Putting a key into a
+`gethomepage.dev/widget.key` annotation would publish a
+plaintext secret in GitOps values, and Homepage substitutes
+`HOMEPAGE_VAR_*` only for Docker labels, not Kubernetes
+annotations [R3-S7]. Verdict: **omit `widget.*` for all
+34** — a grounded omission, not a gap. `widget.fields`
+(JSON-array string form) and `widget.headers.*` /
+`widget.<extra>` remain available through the C02 emitter
+if a future round grounds a parameter; `widget.options.*`
+stays dropped (C04 review).
+
+### 5. Exclusion audit (20 entries — new population is the 34 only)
+
+**Removed — `backup-*` (6, owner-directed, all populated
+today):** `backup-gpu-torrents` (proxy-local resident
+`proxy-local-backup-gpu-qbittorrent-main:8080`), and the
+five `target: proxy-backup` duplicates `backup-torrents`,
+`backup-player`, `backup-stream`, `backup-streams`,
+`backup-prowlarr` — backup-cluster copies of named
+services, out of the new population.
+
+**Not named by the owner (3, populated today):**
+`requests` — hub `target: requestarr`, but the media
+ingress entry is disabled (2026-10-06, Jellyseerr chart
+removed, `services/media/prod/values.yaml:91-96`): stale,
+and `jellyseerr.png` must not be guessed for a Requestarr
+backend; `sms` — PlaySMS (`home-playsms:80`), a real
+user-facing app the owner did not name; `pictaria` —
+Pictaria web app (`home-pictaria:4080`, own `APP_PASSWORD`,
+hub comment `values.yaml:296-297`), also not named.
+Exclusion is by the owner's population, not by app type.
+
+**Unpopulated, correctly excluded (11):** `login` —
+Keycloak identity host; `registration` — Keycloak
+registration redirect (`target: login`); `help` — Hugo
+help site whose home backend was disabled 2026-09-07
+(dangling); `scifi-farm` — `scifi.farm` Hugo site, chart
+disabled 2026-09-07; `homepage` — the dashboard itself;
+`start` — alias of `homepage` (same
+`proxy-local-homepage:3000`); `llama` — llama-swap
+inference API+UI on gpu; `ai-router` — LiteLLM front,
+API-only (no `/ui` surface); `litellm` — LiteLLM alias,
+API-only; `cluster` — ArgoCD (`clusterBase: true`);
+`traefik` — Traefik dashboard in `kube-system`
+(`clusterBase: true`).
+
+### 6. Implications for the plan
+
+1. **Icons:** replace `<key>.png` with the verified slug
+   in §3 for 28 entries; keep `betanin.png` and
+   `forgejo.png` (the generic `git.png` / `music.png`
+   resolve but mislabel the app — use `forgejo.png` for
+   `git` and `lidarr.png` for `music`). For the
+   four no-icon entries (`library`, `training`, `forms`,
+   `erp` in dashboard-icons) omit `homepageIcon` — do not
+   keep the guessed `.png` (broken image, §2) — or add a
+   local `/icons/` file; `erp` may use `sh-frappe-erpnext`
+   if the selfhst set is acceptable.
+2. **Groups/weights:** reassign to the owner's 9 groups
+   with sequential weights `10`–`340` in owner-group
+   order; add `library` (Downloads) with the full grounded
+   core set; remove the 6 `backup-*` and 3 un-named
+   populated entries (`requests`, `sms`, `pictaria`).
+3. **Annotations beyond core-6+`href`:** populate
+   `homepageApp` only where grounded (§3) — residents are
+   the only ones with status value; omit
+   `siteMonitor`/`ping`/`statusStyle`/`external` and all
+   `widget.*` for all 34, except verify the `streams`
+   `/healthcheck` candidate live before populating it.
+4. **Descriptions:** use the grounded one-liners in §3
+   (they replace the current generic guesses, e.g.
+   Betanin's "Betanin web app", Audiomuse's "Audiomuse
+   web app", Mediarium's missing entry). `shows-4k` /
+   `movies-4k` descriptions stay 4K-flavoured but the
+   backend is the un-suffixed instance — do not claim
+   separate instances.
+5. **Display names:** `Betanin` (not "Metanin"); all other
+   owner display names match the live `homepageName`
+   values except `library` ("Library / Mediarium", new).
+
+### Open questions
+
+1. `streams` monitor: does
+   `http://proxy-local-pinchflat.default.svc.cluster.local:80/healthcheck`
+   return 200 unauthenticated from the Homepage pod? (Live
+   check before populating `homepageSiteMonitor`.)
+2. `audiobook-player` `/ping` and `pictures`
+   `/api/server/ping`: is the Homepage pod's source IP
+   inside `10.0.0.0/16` for the LAN `IngressRoute`
+   `ClientIP` condition? (Unproven — do not populate on
+   the `ssoAllowedPaths` evidence alone.)
+3. No-icon entries (`library`, `training`, `forms`, `erp`):
+   local `/icons/` files, `sh-` adjuncts, or omitted
+   icons? (Owner/dev decision; this round only proves no
+   dashboard-icons slug exists.)
+4. `app` population for non-resident entries: populate all
+   grounded `nameOverride` values, or residents only?
+   (Both are defensible; §4 explains why residents are the
+   only actionable ones.)
+
+### Sources
+
+- [R3-S1] Homepage — `src/components/resolvedicon.jsx`
+  (CDN URL construction per icon set; no `onError`
+  fallback) and Services docs, Icons section (dashboard-icons
+  / `mdi-` / `si-` / `sh-` prefixes):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/src/components/resolvedicon.jsx
+  and
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/docs/configs/services.md
+- [R3-S2] Homepage — Services docs, Ping and Site Monitor
+  sections (ICMP `ping`; `siteMonitor` HEAD/GET, no login,
+  internal URL required behind auth):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/docs/configs/services.md
+- [R3-S3] GitHub API — `homarr-labs/dashboard-icons`
+  (repo metadata, default branch `main`), its recursive
+  `main` git tree (`png/` 4,988 files, `truncated: false`),
+  and the `gethomepage` org repos (only `homepage` +
+  `.github`):
+  https://api.github.com/repos/homarr-labs/dashboard-icons
+  and
+  https://api.github.com/repos/homarr-labs/dashboard-icons/git/trees/main?recursive=1
+- [R3-S4] Homepage — service widget docs (parameter
+  shapes, key provenance, `gitea` Forgejo compatibility
+  note): `docs/widgets/services/{jellyfin,audiobookshelf,immich,paperlessngx,grafana,lidarr,radarr,sonarr,qbittorrent,gitea}.md`:
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/docs/widgets/services/jellyfin.md
+  (and the same path for the other nine)
+- [R3-S5] GitHub API — `docs/widgets/services` contents
+  (165 widget docs; presence/absence per service):
+  https://api.github.com/repos/gethomepage/homepage/contents/docs/widgets/services?ref=dev
+- [R3-S6] Mediarium upstream — self-description (self-hosted
+  media manager for movies, TV, music, ebooks and
+  audiobooks) and release 4.2.2 (`ghcr.io/rdborg/mediarium`):
+  https://github.com/rdborg/Mediarium
+  and
+  https://github.com/rdborg/Mediarium/releases/latest
+- [R3-S7] Homepage — `src/utils/kubernetes/resource-helpers.js`
+  (`constructedServiceFromResource`: `app` default,
+  `external` only `"true"`, `ping`/`siteMonitor`/
+  `statusStyle` reads) and `src/utils/config/service-helpers.js`
+  (`HOMEPAGE_VAR_*` substitution only for Docker labels):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/src/utils/kubernetes/resource-helpers.js
+  and
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/src/utils/config/service-helpers.js
+- [R3-S8] Homepage — Settings docs, Status Style section
+  (`dot`/`basic`, only beside monitor/ping/status):
+  https://raw.githubusercontent.com/gethomepage/homepage/dev/docs/configs/settings.md
+- [R3-S9] jsDelivr CDN `HEAD` checks on
+  `https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/<slug>.png`
+  for every resolved slug (200 `image/png`) and every
+  hub-key slug tested (404) — performed live for this
+  round; repo-local evidence cited inline as
+  `path:line` in §3.

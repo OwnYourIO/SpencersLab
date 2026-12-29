@@ -116,12 +116,12 @@ proxy:
     # (grow.<domain> resolves to it); the hub preserves the Host header.
     forms:
       homepageEnabled: "true"
-      homepageGroup: "Infrastructure"
+      homepageGroup: "Farm"
       homepageName: "Forms"
       homepageDescription: "ODK Central forms"
-      homepageIcon: "forms.png"
-      homepageWeight: "10"
+      homepageWeight: "260"
       homepageHref: "https://forms.spencerslab.com/"
+      homepageApp: "okd"
       target: grow
       middlewares: "kube-system-crowdsec@kubernetescrd"
       ingressRoute:
@@ -136,11 +136,11 @@ proxy:
     # the public records are published by external-dns from these entries.
     git:
       homepageEnabled: "true"
-      homepageGroup: "Infrastructure"
+      homepageGroup: "Infra"
       homepageName: "Git"
       homepageDescription: "Forgejo git hosting"
-      homepageIcon: "git.png"
-      homepageWeight: "20"
+      homepageIcon: "forgejo.png"
+      homepageWeight: "280"
       homepageHref: "https://git.spencerslab.com/"
       target: infra
       middlewares: "kube-system-crowdsec@kubernetescrd"
@@ -149,11 +149,11 @@ proxy:
           - "kube-system-crowdsec@kubernetescrd"
     forgejo:
       homepageEnabled: "true"
-      homepageGroup: "Infrastructure"
+      homepageGroup: "Infra"
       homepageName: "Forgejo"
       homepageDescription: "Forgejo code hosting"
       homepageIcon: "forgejo.png"
-      homepageWeight: "30"
+      homepageWeight: "290"
       homepageHref: "https://forgejo.spencerslab.com/"
       target: infra
       middlewares: "kube-system-crowdsec@kubernetescrd"
@@ -164,22 +164,24 @@ proxy:
     # Has SSO & companion app (and thus needs a redirect)
     player:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Players"
       homepageName: "Player"
       homepageDescription: "Jellyfin media player"
-      homepageIcon: "player.png"
-      homepageWeight: "40"
+      homepageIcon: "jellyfin.png"
+      homepageWeight: "10"
       homepageHref: "https://player.spencerslab.com/"
+      homepageApp: "jellyfin"
       target: jellyfin
       ssoRedirectPath: "/sso/OID/start/login.$.Values.domain"
     audiobook-player:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Players"
       homepageName: "Audiobook Player"
       homepageDescription: "Audiobookshelf audiobooks"
-      homepageIcon: "audiobook-player.png"
-      homepageWeight: "50"
+      homepageIcon: "audiobookshelf.png"
+      homepageWeight: "20"
       homepageHref: "https://audiobook-player.spencerslab.com/"
+      homepageApp: "audiobookshelf"
       target: audiobookshelf
       #ssoRedirectPath: "/audiobookshelf/auth/openid?callback=https://audiobook-player.$.Values.domain/audiobookshelf/login/"
       ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=audiobookshelf&response_type=code&redirect_uri=https://audiobook-player.$.Values.domain/audiobookshelf/login/"
@@ -192,10 +194,10 @@ proxy:
         - "/ping"
     pictures:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Apps"
       homepageName: "Pictures"
       homepageDescription: "Immich photo library"
-      homepageIcon: "pictures.png"
+      homepageIcon: "immich.png"
       homepageWeight: "60"
       homepageHref: "https://pictures.spencerslab.com/"
       target: immich
@@ -205,21 +207,23 @@ proxy:
         - "/api/server/ping"
     documents:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Apps"
       homepageName: "Documents"
-      homepageDescription: "Paperless document management"
-      homepageIcon: "documents.png"
+      homepageDescription: "Paperless-ngx document management"
+      homepageIcon: "paperless-ngx.png"
       homepageWeight: "70"
       homepageHref: "https://documents.spencerslab.com/"
+      homepageApp: "paperless"
       target: paperless
     music-player:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Players"
       homepageName: "Music Player"
-      homepageDescription: "LMS music player"
-      homepageIcon: "music-player.png"
-      homepageWeight: "80"
+      homepageDescription: "Logitech Media Server (Squeezebox)"
+      homepageIcon: "squeezebox-server.png"
+      homepageWeight: "30"
       homepageHref: "https://music-player.spencerslab.com/"
+      homepageApp: "logitech-media-server"
       target: lms
       #target: music-assistant
     #home:
@@ -228,45 +232,47 @@ proxy:
     # Has just SSO
     boards:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Apps"
       homepageName: "Boards"
       homepageDescription: "WeKan boards"
-      homepageIcon: "boards.png"
-      homepageWeight: "90"
+      homepageIcon: "wekan.png"
+      homepageWeight: "80"
       homepageHref: "https://boards.spencerslab.com/"
       target: wekan
       ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=wekan&response_type=code&redirect_uri=https://boards.$.Values.domain/sign-in/"
       loginSubDomain: "login"
     graphs:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Infra"
       homepageName: "Graphs"
       homepageDescription: "Grafana dashboards"
-      homepageIcon: "graphs.png"
-      homepageWeight: "100"
+      homepageIcon: "grafana.png"
+      homepageWeight: "270"
       homepageHref: "https://graphs.spencerslab.com/"
       target: grafana
       ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=grafana&response_type=code&redirect_uri=https://graphs.$.Values.domain/"
       loginSubDomain: "login"
     posts:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Apps"
       homepageName: "Posts"
       homepageDescription: "Postiz social posting"
-      homepageIcon: "posts.png"
-      homepageWeight: "110"
+      homepageIcon: "postiz.png"
+      homepageWeight: "90"
       homepageHref: "https://posts.spencerslab.com/"
+      homepageApp: "postiz"
       target: postiz
       ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=postiz&response_type=code&redirect_uri=https://posts.$.Values.domain/"
       loginSubDomain: "login"
     polls:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Apps"
       homepageName: "Polls"
       homepageDescription: "Rallly polls"
-      homepageIcon: "polls.png"
-      homepageWeight: "120"
+      homepageIcon: "rallly.png"
+      homepageWeight: "100"
       homepageHref: "https://polls.spencerslab.com/"
+      homepageApp: "rallly"
       target: rallly
       ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=rallly&response_type=code&redirect_uri=https://polls.$.Values.domain/"
       ssoAllowedPaths:
@@ -285,43 +291,30 @@ proxy:
         - '/api/better-auth/sign-in/anonymous'
       loginSubDomain: "login"
     sms:
-      homepageEnabled: "true"
-      homepageGroup: "Home"
-      homepageName: "SMS"
-      homepageDescription: "PlaySMS messaging"
-      homepageIcon: "sms.png"
-      homepageWeight: "130"
-      homepageHref: "https://sms.spencerslab.com/"
       target: playsms
     # Own auth (APP_PASSWORD) + hub Keycloak forward-auth (default userAuth).
     pictaria:
-      homepageEnabled: "true"
-      homepageGroup: "Home"
-      homepageName: "Pictaria"
-      homepageDescription: "Pictaria web app"
-      homepageIcon: "pictaria.png"
-      homepageWeight: "140"
-      homepageHref: "https://pictaria.spencerslab.com/"
       target: pictaria
     # Own auth (Mayan admin login) + hub Keycloak forward-auth (default userAuth).
     edms:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Farm"
       homepageName: "EDMS"
       homepageDescription: "Mayan EDMS document management"
-      homepageIcon: "edms.png"
-      homepageWeight: "150"
+      homepageIcon: "mayan-edms.png"
+      homepageWeight: "230"
       homepageHref: "https://edms.spencerslab.com/"
+      homepageApp: "mayan-edms"
       target: mayan-edms
     # Own auth (ILIAS login) + hub Keycloak forward-auth (default userAuth).
     training:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Farm"
       homepageName: "Training"
       homepageDescription: "ILIAS learning platform"
-      homepageIcon: "training.png"
-      homepageWeight: "160"
+      homepageWeight: "240"
       homepageHref: "https://training.spencerslab.com/"
+      homepageApp: "ilias"
       target: ilias
     # ERPNext own auth (Frappe Administrator/users) + hub Keycloak
     # forward-auth (default userAuth). Accepts erp.<domain>, forwards to
@@ -330,63 +323,66 @@ proxy:
     # `paste` pattern if API/mobile access is needed.
     erp:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Farm"
       homepageName: "ERP"
       homepageDescription: "ERPNext ERP"
-      homepageIcon: "erp.png"
-      homepageWeight: "170"
+      homepageWeight: "250"
       homepageHref: "https://erp.spencerslab.com/"
       target: erp-next
     bri-budget:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Budgets"
       homepageName: "Bri Budget"
-      homepageDescription: "Actual Budget (Bri)"
-      homepageIcon: "bri-budget.png"
-      homepageWeight: "180"
+      homepageDescription: "Actual Budget (Brianna's budget)"
+      homepageIcon: "actual-budget.png"
+      homepageWeight: "330"
       homepageHref: "https://bri-budget.spencerslab.com/"
+      homepageApp: "bri-budget"
       target: bri-budget
       ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=actualbudget&response_type=code&redirect_uri=https://bri-budget.$.Values.domain/account/login"
       loginSubDomain: "login"
     wuulf-budget:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Budgets"
       homepageName: "Wuulf Budget"
-      homepageDescription: "Actual Budget (Wuulf)"
-      homepageIcon: "wuulf-budget.png"
-      homepageWeight: "190"
+      homepageDescription: "Actual Budget (wuulf's budget)"
+      homepageIcon: "actual-budget.png"
+      homepageWeight: "340"
       homepageHref: "https://wuulf-budget.spencerslab.com/"
+      homepageApp: "wuulf-budget"
       target: wuulf-budget
       ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=actualbudget&response_type=code&redirect_uri=https://wuulf-budget.$.Values.domain/account/login"
       loginSubDomain: "login"
     budget:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Budgets"
       homepageName: "Budget"
       homepageDescription: "Actual Budget"
-      homepageIcon: "budget.png"
-      homepageWeight: "200"
+      homepageIcon: "actual-budget.png"
+      homepageWeight: "320"
       homepageHref: "https://budget.spencerslab.com/"
+      homepageApp: "actualbudget"
       target: budget
       ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=actualbudget&response_type=code&redirect_uri=https://budget.$.Values.domain/account/login"
       loginSubDomain: "login"
     labels:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Apps"
       homepageName: "Labels"
-      homepageDescription: "PT-750 label printing"
-      homepageIcon: "labels.png"
-      homepageWeight: "210"
+      homepageDescription: "Brother PT-750 label printing"
+      homepageIcon: "brother.png"
+      homepageWeight: "110"
       homepageHref: "https://labels.spencerslab.com/"
+      homepageApp: "pt750"
       target: pt750
 
     paste:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Apps"
       homepageName: "Paste"
       homepageDescription: "PrivateBin paste sharing"
-      homepageIcon: "paste.png"
-      homepageWeight: "220"
+      homepageIcon: "privatebin.png"
+      homepageWeight: "120"
       homepageHref: "https://paste.spencerslab.com/"
       target: privatebin
       middlewares: "kube-system-crowdsec@kubernetescrd"
@@ -397,31 +393,26 @@ proxy:
     # Has no auth (Use Keycloak's middleware)
     draw:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Infra"
       homepageName: "Draw"
       homepageDescription: "Draw.io diagrams"
-      homepageIcon: "draw.png"
-      homepageWeight: "230"
+      homepageIcon: "diagrams-net.png"
+      homepageWeight: "300"
       homepageHref: "https://draw.spencerslab.com/"
+      homepageApp: "drawio"
       target: drawio
     torrents:
       homepageEnabled: "true"
-      homepageGroup: "Home"
+      homepageGroup: "Downloads"
       homepageName: "Torrents"
       homepageDescription: "qBittorrent downloads"
-      homepageIcon: "torrents.png"
-      homepageWeight: "240"
+      homepageIcon: "qbittorrent.png"
+      homepageWeight: "50"
       homepageHref: "https://torrents.spencerslab.com/"
+      homepageApp: "qbittorrent"
       service: proxy-local-qbittorrent-main 
       port: 8080
     backup-gpu-torrents:
-      homepageEnabled: "true"
-      homepageGroup: "Home"
-      homepageName: "Backup GPU Torrents"
-      homepageDescription: "qBittorrent (backup GPU)"
-      homepageIcon: "backup-gpu-torrents.png"
-      homepageWeight: "250"
-      homepageHref: "https://backup-gpu-torrents.spencerslab.com/"
       service: proxy-local-backup-gpu-qbittorrent-main
       port: 8080
 
@@ -436,76 +427,35 @@ proxy:
     # proxy-backup cluster (hub → proxy-backup.<domain> → proxy-backup
     # cluster traefik). Auth: default crowdsec + Keycloak forward-auth.
     backup-torrents:
-      homepageEnabled: "true"
-      homepageGroup: "Media"
-      homepageName: "Backup Torrents"
-      homepageDescription: "qBittorrent (proxy-backup)"
-      homepageIcon: "backup-torrents.png"
-      homepageWeight: "260"
-      homepageHref: "https://backup-torrents.spencerslab.com/"
       target: proxy-backup
     backup-player:
-      homepageEnabled: "true"
-      homepageGroup: "Media"
-      homepageName: "Backup Player"
-      homepageDescription: "Media player (proxy-backup)"
-      homepageIcon: "backup-player.png"
-      homepageWeight: "270"
-      homepageHref: "https://backup-player.spencerslab.com/"
       target: proxy-backup
     backup-stream:
-      homepageEnabled: "true"
-      homepageGroup: "Media"
-      homepageName: "Backup Stream"
-      homepageDescription: "Stream (proxy-backup)"
-      homepageIcon: "backup-stream.png"
-      homepageWeight: "280"
-      homepageHref: "https://backup-stream.spencerslab.com/"
       target: proxy-backup
     backup-streams:
-      homepageEnabled: "true"
-      homepageGroup: "Media"
-      homepageName: "Backup Streams"
-      homepageDescription: "Streams (proxy-backup)"
-      homepageIcon: "backup-streams.png"
-      homepageWeight: "290"
-      homepageHref: "https://backup-streams.spencerslab.com/"
       target: proxy-backup
     backup-prowlarr:
-      homepageEnabled: "true"
-      homepageGroup: "Media"
-      homepageName: "Backup Prowlarr"
-      homepageDescription: "Prowlarr (proxy-backup)"
-      homepageIcon: "backup-prowlarr.png"
-      homepageWeight: "300"
-      homepageHref: "https://backup-prowlarr.spencerslab.com/"
       target: proxy-backup
     requests:
-      homepageEnabled: "true"
-      homepageGroup: "Media"
-      homepageName: "Requests"
-      homepageDescription: "Requestarr media requests"
-      homepageIcon: "requests.png"
-      homepageWeight: "310"
-      homepageHref: "https://requests.spencerslab.com/"
       target: requestarr
     music:
       homepageEnabled: "true"
-      homepageGroup: "Media"
+      homepageGroup: "Music"
       homepageName: "Music"
       homepageDescription: "Lidarr music management"
-      homepageIcon: "music.png"
-      homepageWeight: "320"
+      homepageIcon: "lidarr.png"
+      homepageWeight: "210"
       homepageHref: "https://music.spencerslab.com/"
       target: lidarr
     betanin:
       homepageEnabled: "true"
-      homepageGroup: "Media"
+      homepageGroup: "Music"
       homepageName: "Betanin"
-      homepageDescription: "Betanin web app"
+      homepageDescription: "betanin + beets write-only music tagging pipeline"
       homepageIcon: "betanin.png"
-      homepageWeight: "330"
+      homepageWeight: "220"
       homepageHref: "https://betanin.spencerslab.com/"
+      homepageApp: "betanin"
       target: betanin
     # Disabled 2026-12-20 (AD-403 C04): the slskd hub route was never enabled
     # at the proxy-remote edge (no `slskd: enabled` entry there), so the edge
@@ -523,59 +473,67 @@ proxy:
     #  target: slskd
     audiomuse:
       homepageEnabled: "true"
-      homepageGroup: "Media"
+      homepageGroup: "Video"
       homepageName: "Audiomuse"
-      homepageDescription: "Audiomuse web app"
-      homepageIcon: "audiomuse.png"
-      homepageWeight: "340"
+      homepageDescription: "AudioMuse-AI (Jellyfin media-server type, AI)"
+      homepageIcon: "audiomuse-ai.png"
+      homepageWeight: "200"
       homepageHref: "https://audiomuse.spencerslab.com/"
       target: audiomuse
     shows:
       homepageEnabled: "true"
-      homepageGroup: "Media"
+      homepageGroup: "Video"
       homepageName: "Shows"
       homepageDescription: "Sonarr TV management"
-      homepageIcon: "shows.png"
-      homepageWeight: "350"
+      homepageIcon: "sonarr.png"
+      homepageWeight: "130"
       homepageHref: "https://shows.spencerslab.com/"
       target: sonarr
     shows-4k:
       homepageEnabled: "true"
-      homepageGroup: "Media"
-      homepageName: "Shows 4K"
+      homepageGroup: "Video"
+      homepageName: "Shows 4k"
       homepageDescription: "Sonarr 4K TV management"
-      homepageIcon: "shows-4k.png"
-      homepageWeight: "360"
+      homepageIcon: "sonarr-4k.png"
+      homepageWeight: "140"
       homepageHref: "https://shows-4k.spencerslab.com/"
       target: sonarr-4k
     tv:
       homepageEnabled: "true"
-      homepageGroup: "Media"
+      homepageGroup: "Video"
       homepageName: "TV"
       homepageDescription: "TVHeadend TV"
-      homepageIcon: "tv.png"
-      homepageWeight: "370"
+      homepageIcon: "tvheadend.png"
+      homepageWeight: "150"
       homepageHref: "https://tv.spencerslab.com/"
+      homepageApp: "tvheadend"
       target: tvheadend
     movies:
       homepageEnabled: "true"
-      homepageGroup: "Media"
+      homepageGroup: "Video"
       homepageName: "Movies"
       homepageDescription: "Radarr movie management"
-      homepageIcon: "movies.png"
-      homepageWeight: "380"
+      homepageIcon: "radarr.png"
+      homepageWeight: "160"
       homepageHref: "https://movies.spencerslab.com/"
       target: radarr
     movies-4k:
       homepageEnabled: "true"
-      homepageGroup: "Media"
+      homepageGroup: "Video"
       homepageName: "Movies 4K"
       homepageDescription: "Radarr 4K movie management"
-      homepageIcon: "movies-4k.png"
-      homepageWeight: "390"
+      homepageIcon: "radarr-4k.png"
+      homepageWeight: "170"
       homepageHref: "https://movies-4k.spencerslab.com/"
       target: radarr-4k
     library:
+      homepageEnabled: "true"
+      homepageGroup: "Downloads"
+      homepageName: "Library / Mediarium"
+      homepageDescription: "Mediarium media manager — search, download and organise movies, TV, music, ebooks and audiobooks"
+      homepageWeight: "40"
+      homepageHref: "https://library.spencerslab.com/"
+      homepageApp: "mediarium"
       target: mediarium
     # Disabled 2026-10-06 with the readarr chart (media no longer serves
     # readarr.spencerslab.com / readarr-audio.spencerslab.com).
@@ -585,22 +543,24 @@ proxy:
     #  target: readarr-audio
     streams:
       homepageEnabled: "true"
-      homepageGroup: "Media"
+      homepageGroup: "Video"
       homepageName: "Streams"
       homepageDescription: "Pinchflat streams"
-      homepageIcon: "streams.png"
-      homepageWeight: "400"
+      homepageIcon: "pinchflat.png"
+      homepageWeight: "180"
       homepageHref: "https://streams.spencerslab.com/"
+      homepageApp: "pinchflat"
       service: proxy-local-pinchflat 
       port: 80
     stream:
       homepageEnabled: "true"
-      homepageGroup: "Media"
+      homepageGroup: "Video"
       homepageName: "Stream"
       homepageDescription: "MeTube stream downloads"
-      homepageIcon: "stream.png"
-      homepageWeight: "410"
+      homepageIcon: "metube.png"
+      homepageWeight: "190"
       homepageHref: "https://stream.spencerslab.com/"
+      homepageApp: "metube"
       service: proxy-local-metube
       port: 8081
     homepage:
@@ -683,11 +643,11 @@ proxy:
     # the llama/ai-router/litellm rows do.
     ssh:
       homepageEnabled: "true"
-      homepageGroup: "AI & Development"
+      homepageGroup: "Infra"
       homepageName: "SSH"
       homepageDescription: "Warpgate SSH admin front door"
-      homepageIcon: "ssh.png"
-      homepageWeight: "420"
+      homepageIcon: "warpgate.png"
+      homepageWeight: "310"
       homepageHref: "https://ssh.spencerslab.com/"
       target: gpu
       middlewares: "kube-system-crowdsec@kubernetescrd,user-allowlist-remote@file"
