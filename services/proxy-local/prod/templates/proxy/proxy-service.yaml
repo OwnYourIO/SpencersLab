@@ -1,4 +1,5 @@
 {{- range $name, $config := .Values.proxy.subdomains }}
+{{- if not (hasKey $config "service") }}
 ---
 apiVersion: v1
 kind: Service
@@ -7,9 +8,10 @@ metadata:
   namespace: default
 spec:
   type: ExternalName
-  # This is the destination of the proxy. 
+  # This is the destination of the proxy.
   # By convention it should be the application name while the incoming traffic should be from a generic URL
   externalName: "{{ $config.target | default $name }}.{{ $.Values.domain }}"
   ports:
     - port: 443
+{{- end }}
 {{- end }}

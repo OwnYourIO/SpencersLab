@@ -607,7 +607,8 @@ proxy:
       service: proxy-local-homepage
       port: 3000
     start:
-      target: homepage
+      service: proxy-local-homepage
+      port: 3000
     llama:
       # 2026-10-09: rerouted from the gpu cluster (llama-cpp) to gpu-ai —
       # llama.<domain> now lands on the gpu-ai cluster's traefik, which
