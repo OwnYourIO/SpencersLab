@@ -1,7 +1,7 @@
 apiVersion: v2
 name: mediarium
 # initial only — build-charts.yaml auto-bumps the calendar version on merge to main
-version: 2026.12.3
+version: 2026.12.4
 appVersion: "4.2.2"
 dependencies:
 - name: app-template
