@@ -171,6 +171,11 @@ ingress:
     mediarium:
       service: media-mediarium
       port: 8264
+    # Hub hop preserves the Host header, so media traefik needs a
+    # library rule of its own; mesh-only, no serviceName.
+    library:
+      service: media-mediarium
+      port: 8264
     betanin:
       serviceName: betanin
       service: media-betanin

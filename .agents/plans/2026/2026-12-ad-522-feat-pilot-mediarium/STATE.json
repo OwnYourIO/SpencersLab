@@ -42,8 +42,8 @@
       "class": "default"
     },
     "claim": {
-      "setId": "82ed43ef-cc0d-4d88-af99-c8f35c4dcd09",
-      "note": "RUN SUPERSEDED takeover 2026-12-28 (second): fresh re-registration after the sanctioned continue-anyway answer; supersedes setId 88057add-0683-45b7-ac5a-bd0fccd0834d (which superseded 70d7ed5d-274f-4847-b660-2cb02944d81e)"
+      "setId": "4cd4b992-f5ce-4434-868c-c9c1961d06f6",
+      "note": "RUN SUPERSEDED takeover 2026-12-28 (third): the C07 dev session re-registered (a1352fba) after its own continue-anyway answer; coord re-registered fresh after its own sanctioned continue-anyway answer, superseding the dev session's row"
     },
     "preload": {
       "at": "this run",
@@ -142,7 +142,8 @@
       "last_verdict": "BLOCKED (live read-back only; code portion APPROVED)",
       "handoffs": [
         "dev code DONE commit 377c28c67e05faff157ab6fe7b64fc1cca178ebe (proxy-local library: target: mediarium only)",
-        "review APPROVED (code portion) (ses_d4093db09ffeEQJtjzEKdbpFJq). Live read-back (AC5) blocked: branch unpushed, proxy-local OutOfSync — needs push, sync, and re-read."
+        "review APPROVED (code portion) (ses_d4093db09ffeEQJtjzEKdbpFJq). Live read-back (AC5) blocked: branch unpushed, proxy-local OutOfSync — needs push, sync, and re-read.",
+        "fix round: media-side library ingress entry added (hub preserves Host, no rewrite middleware), commit 3839323, review APPROVED (ses_d3fb62755ffePjd5dDXRrB8d4q)"
       ]
     }
   },
