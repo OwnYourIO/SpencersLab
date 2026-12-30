@@ -242,7 +242,7 @@ def test_safetensors_form_renders_stage_with_pinned_facts():
         'cp "$RECIPE_SRC" "$STAGE.recipe"',
         'rad-convert --arch "$ARCH" --recipe "$STAGE.recipe"'
         ' --kv-cache-dtype "$KV_DTYPE" --max-ctx "$MAX_CTX"'
-        ' -o "$OUTPUT" "$STAGE"',
+        ' --gpus 0,1 -o "$OUTPUT" "$STAGE"',
         'rad-info "$OUTPUT"', 'touch "$MARKER"',
         'rm -rf "$STAGE" "$STAGE.recipe" "$LOG"',
         'if [ ! -f "$STAGE/model.safetensors.index.json" ]; then',
@@ -392,7 +392,8 @@ def test_spellbreak_render_build_init_and_safetensors():
     assert init["image"] == "docker.io/stilldeadcode/radiance:2.13.0", init["image"]
     assert init["command"] == ["sh", "/scripts/build.sh"], init["command"]
     assert init["resources"]["requests"] == init["resources"]["limits"] == {
-        "cpu": "2000m", "memory": "8Gi"}, init["resources"]
+        "cpu": "2000m", "memory": "8Gi",
+        "amd.com/gpu-r9700": "2"}, init["resources"]
     assert init["securityContext"]["allowPrivilegeEscalation"] is False
     assert init["securityContext"]["capabilities"]["drop"] == ["ALL"]
     mounts = {m["mountPath"]: m for m in init["volumeMounts"]}

@@ -4207,6 +4207,20 @@ radiance-glimmer-spellbreak-tp2:
         initContainers:
           radiance-build:
             enabled: true
+            resources:
+              # The build runs before the serve container, on the same two
+              # cards: init-container extended-resource requests are maxed,
+              # not summed, against the serve container's identical "2"
+              # claim below. Equal in both maps, as an extended resource
+              # requires; cpu/memory stay at the chart default.
+              requests:
+                cpu: 2000m
+                memory: 8Gi
+                amd.com/gpu-r9700: "2"
+              limits:
+                cpu: 2000m
+                memory: 8Gi
+                amd.com/gpu-r9700: "2"
         containers:
           radiance:
             # The lane's serving specifics live in the `models:` entry above

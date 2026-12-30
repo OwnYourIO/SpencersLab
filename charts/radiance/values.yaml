@@ -388,7 +388,7 @@ app-template:
             echo "radiance build: convert ($ARCH, recipe $RECIPE_SRC) -> $OUTPUT"
             LOG="$OUTPUT.convert.log"
             rc=0
-            rad-convert --arch "$ARCH" --recipe "$STAGE.recipe" --kv-cache-dtype "$KV_DTYPE" --max-ctx "$MAX_CTX" -o "$OUTPUT" "$STAGE" >"$LOG" 2>&1 || rc=$?
+            rad-convert --arch "$ARCH" --recipe "$STAGE.recipe" --kv-cache-dtype "$KV_DTYPE" --max-ctx "$MAX_CTX" --gpus 0,1 -o "$OUTPUT" "$STAGE" >"$LOG" 2>&1 || rc=$?
             if [ "$rc" -ne 0 ]; then
               # Keep $STAGE on failure: the 59 GB checkpoint is the
               # diagnosis evidence, and a failed convert must not

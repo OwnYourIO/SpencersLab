@@ -208,7 +208,8 @@ def test_spellbreak_render_build_init_and_no_placeholder():
     assert init["image"] == "docker.io/stilldeadcode/radiance:2.13.0", init["image"]
     assert init["command"] == ["sh", "/scripts/build.sh"], init["command"]
     assert init["resources"]["requests"] == init["resources"]["limits"] == {
-        "cpu": "2000m", "memory": "8Gi"}, init["resources"]
+        "cpu": "2000m", "memory": "8Gi",
+        "amd.com/gpu-r9700": "2"}, init["resources"]
     assert init["securityContext"]["allowPrivilegeEscalation"] is False
     assert init["securityContext"]["capabilities"]["drop"] == ["ALL"]
     mounts = {m["mountPath"]: m for m in init["volumeMounts"]}
