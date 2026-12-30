@@ -168,6 +168,58 @@
         }
       ]
     },
+    "C07": {
+      "status": "done",
+      "wave": 7,
+      "depends_on": ["C05"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d374cb47effefIGTr3YxWctqru",
+      "review_session": "ses_d37405d6cffeyYMr9hDmePZrsU",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d374cb47effefIGTr3YxWctqru",
+          "status": "DONE",
+          "commit": "7dccce1167b2e8b86b665cbea7406043f3125a43",
+          "branch": "ad-519-spellbreak-medium-seat",
+          "note": "Owner direction 2026-12-30: seat muse-glimmer-30b-spellbreak in the litellm Medium group at order 4 (failover tail; parked lane must not pay a refused connect before a live member). model/api_base bytes byte-identical to the untouched lane:glimmer-spellbreak-tp2-1m row. litellm 121 passed, radiance baseline 13, rulesync check green, aislop 100."
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d37405d6cffeyYMr9hDmePZrsU",
+          "status": "APPROVED",
+          "note": "Byte-parity, 13 mechanical census-pin updates (no loosening; uniqueness teeth now plants a 5th member), golden +18/-0 byte-equal to a fresh render, docs/rulesync current, zero diff outside charts/litellm. All reds identical to origin/main baseline."
+        }
+      ]
+    },
+    "C06": {
+      "status": "done",
+      "wave": 6,
+      "depends_on": ["C05"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d38a005dbffea7J1QEN2kfnR7U",
+      "review_session": "ses_d3898c547ffenjLBB6YIf0DKUZ",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d38a005dbffea7J1QEN2kfnR7U",
+          "status": "DONE",
+          "commit": "8d3125324fb8fcf4ab02537b848f70ce4012299b",
+          "branch": "ad-519-build-gpu-claim",
+          "note": "CPU-only build confirmed by config (no GPU claim on radiance-build, no --gpus): amd.com/gpu-r9700 \"2\" added to both requests and limits on the spellbreak build-init override + --gpus 0,1 in the safetensors rad-convert invocation. GGUF branch byte-identical."
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d3898c547ffenjLBB6YIf0DKUZ",
+          "status": "APPROVED",
+          "note": "Claim in both maps, cpu/memory defaults preserved, serve container and other releases untouched, --gpus safetensors-only, tests strengthened not loosened."
+        }
+      ]
+    },
     "C05": {
       "status": "done",
       "wave": 5,
@@ -233,6 +285,16 @@
   "blocked": [],
   "deferred": [],
   "prs": [
+    {
+      "number": 692,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/692",
+      "head": "ad-519-spellbreak-medium-seat",
+      "base": "main",
+      "head_sha": "eac5271b63d8290614257315d08b607b1b7c676d",
+      "state": "open",
+      "ci": "GREEN on eac5271b6: aislop run 4189 success, rulesync run 4190 success (pinned-curl read; readonly-forgejo timed out)",
+      "note": "C07 — spellbreak seated as Medium order-4 failover member; inert until the owner's replicas flip"
+    },
     {
       "number": 637,
       "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/637",

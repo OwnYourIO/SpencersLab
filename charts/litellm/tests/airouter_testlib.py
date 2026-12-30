@@ -847,11 +847,13 @@ def duplicate_exposed(cfg: dict) -> dict[str, list[str]]:
 # law narrows to the sanctioned group duplicates only — Medium ×3 and
 # Experiment ×2 as model_name, with distinct model_info.ids and the ruled
 # order sets. [AD-437 C31, dated 2026-12-23: Listen ×1, Speak ×2 {1,2} and
-# Embedding ×1 join the sanctioned set beside the bare rows.] duplicate_exposed
+# Embedding ×1 join the sanctioned set beside the bare rows.] [AD-519 C07,
+# dated 2026-12-30: Medium widens to ×4 {1,2,3,4} — the parked spellbreak lane
+# takes the failover tail seat beside its own lane row.] duplicate_exposed
 # above stays the raw counter (it still flags the sanctioned pairs); this
 # view is the law the shipped config must pass.]
-SANCTIONED_GROUP_COUNTS = {"Medium": 3, "Experiment": 2, "Listen": 1, "Speak": 2, "Embedding": 1}
-SANCTIONED_GROUP_ORDERS = {"Medium": {1, 2, 3}, "Experiment": {1, 2},
+SANCTIONED_GROUP_COUNTS = {"Medium": 4, "Experiment": 2, "Listen": 1, "Speak": 2, "Embedding": 1}
+SANCTIONED_GROUP_ORDERS = {"Medium": {1, 2, 3, 4}, "Experiment": {1, 2},
                            "Listen": {1}, "Speak": {1, 2}, "Embedding": {1}}
 
 
@@ -914,6 +916,9 @@ REASONING_EFFORT_LEVELS: dict[tuple[str, str | None], tuple[str, ...]] = {
     ("Medium", "medium-glimmer-q4-tp2"): ("none", "low", "medium", "high", "xhigh"),
     ("Medium", "medium-swift-flash-tp2"): ("none", "low", "medium", "xhigh"),
     ("Medium", "medium-flash-tp2"): ("none", "low", "medium", "xhigh"),
+    # AD-519 C07: the Medium spellbreak seat rides the glimmer five-word set,
+    # the same set its lane row declares (one pack, one vocabulary).
+    ("Medium", "medium-glimmer-spellbreak-tp2"): ("none", "low", "medium", "high", "xhigh"),
     ("Large", "large-qwen3.8-2.4t-a95b"): ("none", "low", "medium", "xhigh"),
     ("lane:flash-tp1-524k", None): ("none", "low", "medium", "xhigh"),
     ("lane:flash-tp2-524k", None): ("none", "low", "medium", "xhigh"),

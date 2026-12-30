@@ -40,7 +40,7 @@ disable-model-invocation: true
 | Tier pick | What it is |
 |---|---|
 | `gpu-ai/Small` | `lane:swift-tp1-1m` (`swift-qwen4-35b-tp1`), 1048576 |
-| `gpu-ai/Medium` | Three-member `order` failover group: `order: 1` glimmer-q4 (`muse-glimmer-30b-i4r`, 1048576), `order: 2` swift-flash-tp2 (524288), `order: 3` flash-tp2 (`qwen3.8-flash-next-tp2`, 524288). Only glimmer-q4 is up (replicas 1); the failover members rest at replicas 0. |
+| `gpu-ai/Medium` | Four-member `order` failover group: `order: 1` glimmer-q4 (`muse-glimmer-30b-i4r`, 1048576), `order: 2` swift-flash-tp2 (524288), `order: 3` flash-tp2 (`qwen3.8-flash-next-tp2`, 524288), `order: 4` glimmer-spellbreak (`muse-glimmer-30b-spellbreak`, 1048576). Only glimmer-q4 is up (replicas 1); the failover members rest at replicas 0. |
 | `gpu-ai/Large` | Placeholder — `openrouter/qwen/qwen3.8-2.4t-a95b`, inert until the owner wires the OpenRouter secret. No window and no `reasoning_effort` byte ships before a probe. |
 | `gpu-ai/Experiment` | `order: 1` bare glimmer-q8 (`muse-glimmer-30b-i8`, 1048576) + `order: 2` `openrouter/qwen/qwen3.8-27b` placeholder, likewise inert without the OpenRouter secret. |
 

@@ -1,8 +1,8 @@
 # AD-441 C01 uniqueness contract — exposed-name uniqueness, narrowed law
 # (chunks/C01.md Tests, DECISIONS D19/D27): every name the front lists on
 # /v1/models (model_name groups ∪ model_group_alias keys) resolves exactly
-# once, EXCEPT the sanctioned group duplicates — Medium ×3, Experiment ×2
-# and Speak ×2 (C31), each with distinct model_info.ids and the ruled
+# once, EXCEPT the sanctioned group duplicates — Medium ×4 (AD-519 C07),
+# Experiment ×2 and Speak ×2 (C31), each with distinct model_info.ids and the ruled
 # order set inside litellm_params. Two providers of one bare id silently
 # strand it — the config validates, the sync succeeds, and the breakage
 # surfaces only when a client asks for the name — so a fabricated
@@ -54,7 +54,7 @@ def test_ac2_exposed_names_unique_under_the_narrowed_law():
     assert surface, "empty exposed surface — the config moved shape, this arm would pass vacuously"
     violations = A.uniqueness_violations(cfg)
     assert not violations, (
-        f"exposed names breaking the narrowed law: {violations} — Medium ×3, "
+        f"exposed names breaking the narrowed law: {violations} — Medium ×4, "
         "Experiment ×2 and Speak ×2 (distinct ids, ruled order sets) are the "
         "only sanctioned duplicates; every other name resolves exactly once"
     )
@@ -75,14 +75,14 @@ def test_ac2_control_second_small_is_caught_alone():
         f"a second Small escaped (flagged {violations}) — the uniqueness checker is vacuous"
 
 
-def test_ac2_control_fourth_medium_is_caught_alone():
+def test_ac2_control_fifth_medium_is_caught_alone():
     cfg = _cfg()
     planted = copy.deepcopy(cfg)
-    twin = copy.deepcopy(_group_member(planted, "Medium", 3))
+    twin = copy.deepcopy(_group_member(planted, "Medium", 4))
     planted["model_list"].append(twin)
     violations = A.uniqueness_violations(planted)
     assert list(violations) == ["Medium"], \
-        f"a fourth Medium escaped (flagged {violations}) — the sanctioned count is exactly 3"
+        f"a fifth Medium escaped (flagged {violations}) — the sanctioned count is exactly 4"
 
 
 def test_ac2_control_third_experiment_is_caught_alone():
@@ -118,7 +118,7 @@ def test_ac2_control_duplicate_member_id_is_caught_alone():
     cfg = _cfg()
     planted = copy.deepcopy(cfg)
     medium = [e for e in planted["model_list"] if str(e.get("model_name")) == "Medium"]
-    assert len(medium) == 3, "teeth harness: Medium is not a three-member group"
+    assert len(medium) == 4, "teeth harness: Medium is not a four-member group"
     medium[1].setdefault("model_info", {})["id"] = medium[0]["model_info"]["id"]
     violations = A.uniqueness_violations(planted)
     assert list(violations) == ["Medium"], \

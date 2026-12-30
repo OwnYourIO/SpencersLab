@@ -104,6 +104,13 @@ MEDIUM_MEMBERS = [
      "http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1",
      "medium-flash-tp2", 524288,
      ["none", "low", "medium", "xhigh"]),
+    # AD-519 C07, dated 2026-12-30 (owner direction): the parked spellbreak
+    # lane seats as the failover tail, same model/api_base bytes as its own
+    # lane row (the D43 served-path law) and the glimmer five-word level set.
+    (4, "hosted_vllm/muse-glimmer-30b-spellbreak",
+     "http://gpu-radiance-glimmer-spellbreak-tp2.default.svc.cluster.local:8000/v1",
+     "medium-glimmer-spellbreak-tp2", 1048576,
+     ["none", "low", "medium", "high", "xhigh"]),
 ]
 
 LANE_NAMES = {
@@ -150,13 +157,14 @@ def test_census_is_18_rows_zero_routes():
     census re-pinned 18 -> 21 -> 26; AD-503 C03, dated 2026-12-25:
     26 -> 27.]"""
     names = [str(e.get("model_name")) for e in rows()]
-    # AD-519: 27 -> 28 — the parked spellbreak lane row joins the census.
-    assert len(names) == 28, f"model_list has {len(names)} rows, want 28: {names}"
+    # AD-519: 27 -> 28 (the spellbreak lane row) -> 29 (C07: the spellbreak
+    # Medium seat).
+    assert len(names) == 29, f"model_list has {len(names)} rows, want 29: {names}"
     assert not [n for n in names if n.startswith("route:")], \
         f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
     counts = {n: names.count(n) for n in set(names)}
     assert counts["Small"] == 1, f"Small ×{counts['Small']}, want ×1"
-    assert counts["Medium"] == 3, f"Medium ×{counts['Medium']}, want ×3"
+    assert counts["Medium"] == 4, f"Medium ×{counts['Medium']}, want ×4 (AD-519 C07)"
     assert counts["Large"] == 1, f"Large ×{counts['Large']}, want ×1"
     assert counts["Experiment"] == 2, f"Experiment ×{counts['Experiment']}, want ×2"
     assert {n for n in names if n.startswith("lane:")} == LANE_NAMES, \
@@ -213,14 +221,16 @@ def test_quick_is_a_single_swift_row_thinking_off_by_default():
         "Quick must not use model_info.default_reasoning_effort (never injected, LiteLLM #53819)"
 
 
-def test_medium_is_a_three_member_order_group():
-    """AC1: Medium members in order 1/2/3 with the exact bytes, distinct
+def test_medium_is_a_four_member_order_group():
+    """AC1: Medium members in order 1/2/3/4 with the exact bytes, distinct
     model_info.ids and windows; order sits inside litellm_params; no
-    reasoning_effort byte on any member."""
+    reasoning_effort byte on any member. [AD-519 C07, dated 2026-12-30:
+    order 4 is the parked spellbreak seat — the tail, so a parked lane never
+    displaces a live member.]"""
     members = by_name("Medium")
-    assert len(members) == 3, f"Medium has {len(members)} rows, want 3"
-    assert [ (e.get("litellm_params") or {}).get("order") for e in members] == [1, 2, 3], \
-        "Medium members are not in order 1/2/3 in list order"
+    assert len(members) == 4, f"Medium has {len(members)} rows, want 4"
+    assert [ (e.get("litellm_params") or {}).get("order") for e in members] == [1, 2, 3, 4], \
+        "Medium members are not in order 1/2/3/4 in list order"
     for entry, (order, model, api_base, mid, window, levels) in zip(members, MEDIUM_MEMBERS):
         p = entry.get("litellm_params") or {}
         assert p.get("order") == order and p.get("model") == model \
@@ -386,12 +396,12 @@ def test_rendered_tier_surface():
     leaks no anchor syntax."""
     render = A.rendered_config()
     names = [str(e.get("model_name")) for e in A.model_list(render)]
-    # AD-519: 27 -> 28 — the parked spellbreak lane row joins the render census.
-    assert len(names) == 28, f"render carries {len(names)} rows, want 28"
+    # AD-519: 27 -> 28 (spellbreak lane row) -> 29 (C07 spellbreak Medium seat).
+    assert len(names) == 29, f"render carries {len(names)} rows, want 29"
     for bare in ("qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b", "breeze-tts-2"):
         assert names.count(bare) == 1, f"render {bare} ×{names.count(bare)}, want ×1"
     assert not [n for n in names if n.startswith("route:")], "render carries route:* rows"
-    for name, want in (("Small", 1), ("Quick", 1), ("Medium", 3), ("Large", 1), ("Experiment", 2),
+    for name, want in (("Small", 1), ("Quick", 1), ("Medium", 4), ("Large", 1), ("Experiment", 2),
                        ("Listen", 1), ("Speak", 2), ("Embedding", 1)):
         assert names.count(name) == want, f"render {name} ×{names.count(name)}, want ×{want}"
     speak = [e for e in A.model_list(render) if str(e.get("model_name")) == "Speak"]
@@ -401,9 +411,10 @@ def test_rendered_tier_surface():
     assert all(A.is_c31_tier_group_row(e) for e in speak), \
         f"rendered Speak rows drift from the C31 shape: {speak}"
     medium = [e for e in A.model_list(render) if str(e.get("model_name")) == "Medium"]
-    assert [(e.get("litellm_params") or {}).get("order") for e in medium] == [1, 2, 3]
+    assert [(e.get("litellm_params") or {}).get("order") for e in medium] == [1, 2, 3, 4]
     assert {(e.get("model_info") or {}).get("id") for e in medium} == {
-        "medium-glimmer-q4-tp2", "medium-swift-flash-tp2", "medium-flash-tp2"}
+        "medium-glimmer-q4-tp2", "medium-swift-flash-tp2", "medium-flash-tp2",
+        "medium-glimmer-spellbreak-tp2"}
     experiment = [e for e in A.model_list(render) if str(e.get("model_name")) == "Experiment"]
     assert [(e.get("litellm_params") or {}).get("order") for e in experiment] == [1, 2]
     assert {(e.get("model_info") or {}).get("id") for e in experiment} == {

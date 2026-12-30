@@ -173,6 +173,24 @@ model_list:
     supports_reasoning: true
   model_name: Medium
 - litellm_params:
+    api_base: http://gpu-radiance-glimmer-spellbreak-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/muse-glimmer-30b-spellbreak
+    order: 4
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    id: medium-glimmer-spellbreak-tp2
+    max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    supports_reasoning: true
+  model_name: Medium
+- litellm_params:
     api_key: os.environ/OPENROUTER_API_KEY
     model: openrouter/qwen/qwen3.8-2.4t-a95b
   model_info:

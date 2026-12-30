@@ -6,7 +6,7 @@
 # law now grades the surviving surface only: the 524288 rung belongs
 # exactly to the three 524k lane rows plus the two 524k Medium members,
 # the 1048576 rung to Small, the 1M lanes, vision, the glimmer lane
-# rows and the two 1M local tier members — and no *mi-* anchor exists
+# rows and the three 1M local tier members — and no *mi-* anchor exists
 # anywhere (Q-V3 zero anchors). The 3-entry fallback map and the 12
 # trio catalog ctx bytes never move.
 #
@@ -52,6 +52,9 @@ RUNG_1M_HOLDERS = {
     ("lane:glimmer-spellbreak-tp2-1m", None),
     ("vision", None),
     ("Medium", "medium-glimmer-q4-tp2"),
+    # AD-519 C07, dated 2026-12-30: the Medium spellbreak seat renders the same
+    # 1M rung as its lane row and its glimmer-q4 sibling.
+    ("Medium", "medium-glimmer-spellbreak-tp2"),
     ("Experiment", "experiment-glimmer-q8-tp2"),
 }
 # Cloud members carry no window at all (Q-V2): their model_info has no
@@ -112,7 +115,7 @@ def test_c09_1m_rung_belongs_only_to_the_1m_surface():
     assert holders == RUNG_1M_HOLDERS, (
         f"rows rendering {RUNG_1M}: {sorted(holders, key=str)}, want exactly "
         f"{sorted(RUNG_1M_HOLDERS, key=str)} — Small, the 1M lanes, vision and "
-        "the two local 1M tier members"
+        "the three local 1M tier members"
     )
 
 

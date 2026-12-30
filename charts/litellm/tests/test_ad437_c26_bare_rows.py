@@ -85,8 +85,8 @@ def test_c26_census_is_26_and_no_alias_or_fallback_moves():
     context_window_fallbacks stays 3 entries."""
     cfg = A.chart_values()["config"]
     names = [str(e.get("model_name")) for e in A.model_list(cfg)]
-    # AD-519: 27 -> 28 — the parked spellbreak lane row joins the census.
-    assert len(names) == 28, f"model_list has {len(names)} rows, want 28 (AD-519 spellbreak lane joins)"
+    # AD-519: 27 -> 28 (spellbreak lane row) -> 29 (C07 spellbreak Medium seat).
+    assert len(names) == 29, f"model_list has {len(names)} rows, want 29 (AD-519 spellbreak lane + seat)"
     assert names.count("Listen") == 1 and names.count("Speak") == 2 \
         and names.count("Embedding") == 1, \
         f"C31 group counts drifted: Listen×{names.count('Listen')} Speak×{names.count('Speak')} Embedding×{names.count('Embedding')}"

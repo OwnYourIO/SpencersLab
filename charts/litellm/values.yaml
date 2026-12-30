@@ -461,6 +461,26 @@ config: &litellmConfig
       max_input_tokens: 524288
       supports_reasoning: true
       reasoning_effort_levels: ["none", "low", "medium", "xhigh"]
+  # AD-519 C07 (owner direction 2026-12-30): the spellbreak lane seats as the
+  # failover TAIL, not the head — it is parked at replicas 0 like its lane row
+  # below, and a low order would make every Medium request pay that connection
+  # refusal before reaching a live member. order: 4 is reached only when orders
+  # 1-3 are all cooled, and max_fallbacks: 3 walks exactly this four-member
+  # group. Its model/api_base bytes are the lane row's verbatim (the D43
+  # served-path law: a tier seat never re-spells its lane's served id).
+  - model_name: Medium
+    litellm_params:
+      model: hosted_vllm/muse-glimmer-30b-spellbreak
+      api_base: http://gpu-radiance-glimmer-spellbreak-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      order: 4
+    model_info:
+      id: medium-glimmer-spellbreak-tp2
+      max_input_tokens: 1048576
+      supports_reasoning: true
+      reasoning_effort_levels: ["none", "low", "medium", "high", "xhigh"]
   # AD-441 (dated 2026-12-22): Large is a placeholder row. It routes to
   # openrouter/qwen/qwen3.8-2.4t-a95b through LiteLLM's built-in
   # OpenRouter provider, using os.environ/OPENROUTER_API_KEY. No key is
@@ -692,7 +712,8 @@ config: &litellmConfig
   # (PLACEHOLDER fetch identity in the gpu subtree), so this row answers its
   # connection failure — the parked-leg posture. No alias key, no
   # fallback-chain membership, no route row; the served id is the repo-local
-  # best guess (coord ruling 5).]
+  # best guess (coord ruling 5). The Medium order: 4 seat above duplicates these
+  # model/api_base bytes — move the pair together (AD-437 RQ6 key-drift law).]
   - model_name: lane:glimmer-spellbreak-tp2-1m
     litellm_params:
       model: hosted_vllm/muse-glimmer-30b-spellbreak

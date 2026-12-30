@@ -15,7 +15,7 @@ so a future backend change is a plain row edit in Git.
 
 - Small: `lane:swift-tp1-1m` (`hosted_vllm/swift-qwen4-35b-tp1` on
   `gpu-radiance-swift-tp1`) — 1048576 served.
-- Medium: a three-member `order` failover group, unanchored and
+- Medium: a four-member `order` failover group, unanchored and
   Git-owned, so a future backend change can be made dynamically via
   API/MCP (additive DB deployments of the same name; anything meant to
   persist becomes a Git PR updating this baseline):
@@ -30,6 +30,13 @@ so a future backend change is a plain row edit in Git.
     `gpu-radiance-flash-tp2`, `model_info.id: medium-flash-tp2`) —
     524288. The failover members rest at replicas 0; only glimmer-q4
     is up (q4 replicas 1, q8 replicas 0, AD-441 C02).
+  - `order: 4` glimmer-spellbreak (`muse-glimmer-30b-spellbreak` on
+    `gpu-radiance-glimmer-spellbreak-tp2`, `model_info.id:
+    medium-glimmer-spellbreak-tp2`) — 1048576. AD-519 C07 seats the
+    lane's own pack at the tail, so the parked lane is reached only
+    after orders 1-3 are cooled and never displaces a live member;
+    its model and `api_base` bytes are the `lane:glimmer-spellbreak-tp2-1m`
+    row's, verbatim.
 - Large: placeholder — `openrouter/qwen/qwen3.8-2.4t-a95b`
   (`model_info.id: large-qwen3.8-2.4t-a95b`), inert until the owner
   wires the OpenRouter secret. It ships no `max_input_tokens` and no
