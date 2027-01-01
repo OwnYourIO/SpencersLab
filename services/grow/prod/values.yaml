@@ -12,58 +12,58 @@ charts:
   # home-lab scifi-farm disabled the same way. Re-enable by uncommenting; the
   # custom-values scifi-farm block was left in place.
   #scifi-farm:
-  #  #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-  #  #repository: https://ownyourio.github.io/SpencersLab/
+  #  #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+  #  #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
   #  namespace: default
   #  ServerSideApply: "true"
   #  chart: hugo
   assistant:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
     chart: home-assistant
   k8s-monitoring:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   # ERPNext v16 — wrapper chart charts/erp-next around the official
   # frappe/erpnext chart (secrets, sites PVC and create-site job live in
   # the chart, not here).
   erp-next:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   external-secrets-bitwarden:
-    version: 1.0.10
-    repository: https://ownyourio.github.io/SpencersLab/
+    version: 2026.12.3
+    repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   mayan-edms:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   mariadb-operator:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   ilias:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   okd:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   smtp-relay:
-    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
 

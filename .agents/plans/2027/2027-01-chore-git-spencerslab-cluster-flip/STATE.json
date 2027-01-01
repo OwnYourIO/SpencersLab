@@ -1,0 +1,221 @@
+{
+  "feature": "2027/2027-01-chore-git-spencerslab-cluster-flip",
+  "plan_status": "complete",
+  "prs": [
+    {
+      "number": 713,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/713",
+      "head": "chore-git-spencerslab-cluster-flip",
+      "base": "main",
+      "state": "open",
+      "opened_at": "2027-01-01",
+      "note": "Initial Deployment (step 3); no revision: edit — plan names none. CI read-back green (drift run 4344, quality-gate run 4343). Merge human-owned."
+    }
+  ],
+  "coord_session": "ses_d2e466c3bffePDl7rMqlX0WViA",
+  "test_session": null,
+  "current_wave": 4,
+  "updated_at": "2027-01-01T08:13:35-07:00",
+  "kickoff": {
+    "slug": "chore-git-spencerslab-cluster-flip",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/chore-git-spencerslab-cluster-flip",
+    "origin_dir": "/home/coder/SpencersLab",
+    "models": {
+      "plan": "gpu-ai/Medium",
+      "code": "gpu-ai/Medium"
+    },
+    "local": false,
+    "session_model": "gpu-ai/Medium",
+    "resolved_models": {
+      "route": "Medium",
+      "plan": "Medium",
+      "code": "Medium",
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (repo half; live half owner-pending — flip NOT claimed)",
+      "dev_session": "ses_d2e1be5e6ffeoTYGIqr3JKo7Aa",
+      "review_session": "ses_d2e17525fffeddKd2R7j0CuW2e",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "files_changed": [],
+          "commands_run": "pre-flip read-back pass (4 forge sources, chart:base 2026.12.10, Synced/Healthy); base-appset-revision PASS (6 ok); services/infra census no hits; forge index base@2026.12.15 present; post-patch read-back not run (owner leg). No commit (live-only).",
+          "note": "Exact owner-leg patch text + post-patch checklist delivered in dev RESULT; annotation patch not applied (owner legs only)."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "commands_run": "base-appset-revision PASS; services/infra census pass; live read-back pass (pre-flip, 2026.12.10); forge index base@2026.12.15 present. AC1/AC3 PASS, AC2 pre-flip proven, post-flip pending owner.",
+          "note": "Review note appended to chunks/C01.md."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (repo half; live half owner-pending — post-merge read-back not claimed)",
+      "dev_session": "ses_d2e136399ffeUO95IK6300CFZ3",
+      "review_session": "ses_d2e0eb575ffeSs7po7nfc0AAmG",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "files_changed": ["services/proxy-local/prod/templates/appset.yaml", "services/proxy-local/prod/values.yaml"],
+          "commit": "afb9fb8f",
+          "commands_run": "pre read-back pass (4 forge sources, chart:base 1.0.202, Healthy, OutOfSync pre-existing); index base@2026.12.20 present; helm lint PASS (warning-only); census pass (no hits); base-appset-revision PASS (6 ok); guard baseline-red g3 only, no NEW failures.",
+          "note": "baseChartVersion bumped 1.0.202 -> 2026.12.20 per owner override Q5; 7 commented pins URL-only, versions unchanged. Post-merge read-back gates on merge."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "commands_run": "Index, helm lint, census, base-appset-revision, guard (baseline-red only), live read-back, git show afb9fb8f — all pass as dev reported.",
+          "note": "Review note appended to chunks/C02.md. Possible services.proxy-local.baseChartVersion annotation pinning 1.0.202 — owner checks post-merge."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (repo half; live half owner-pending, merge-gated — flip NOT claimed)",
+      "dev_session": "ses_d2e0a7d55ffe6LIbHsjJPf8v85",
+      "review_session": "ses_d2e051661ffenZMdH37XegCKh1",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "files_changed": ["services/gpu/prod/templates/appset.yaml", "services/gpu/prod/values.yaml"],
+          "commit": "b528b5b5",
+          "commands_run": "Pre read-back pass (4 GitHub sources, chart:base 1.0.198, Synced/Healthy, customValuesUrls present); index base@2026.12.20 present / 1.0.198 absent / ESO@2026.12.2 present; helm lint PASS (warning-only); census pass (prose :457 + PAT script :2018 only); base-appset-revision PASS (6 ok); guard baseline-red g3 only, no NEW failures.",
+          "note": "Owner-leg patch text + post read-back checklist delivered; no patch applied."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "commands_run": "All validations re-run pass as dev reported; diff exactly two in-scope files.",
+          "note": "Review note appended to chunks/C03.md."
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C03"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (repo half; live half owner-pending, merge-gated — flip NOT claimed)",
+      "dev_session": "ses_d2e015590ffehXfX2M7wYJKcrg",
+      "review_session": "ses_d2dfa0178ffeidyJP3SC6au6Ne",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "files_changed": ["services/home/prod/templates/appset.yaml", "services/home/prod/values.yaml", "services/home/prod/Chart.yaml", "services/home/prod/Chart.lock"],
+          "commit": "5a6182176",
+          "commands_run": "Pre read-back pass (4 GitHub sources, chart:base 1.0.202, Healthy/OutOfSync, customValuesUrls present); index checks pass for all 7 chosen chart@versions; helm dependency update + lint PASS; census pass (prose :1162 only); base-appset-revision PASS; guard baseline-red g3 only, no NEW failures; aislop 100.",
+          "note": "Two extra URL-only commented flips beyond chunk enumeration (seaweedfs-csi-driver, music-assistant) — review adjudicated acceptable, required for census AC. Owner-leg patch text delivered."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "commands_run": "All validations re-run pass as dev reported; lock regeneration idempotent; diff exactly 4 in-scope files.",
+          "note": "Review note appended to chunks/C04.md."
+        }
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C04"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (repo half; live half owner-pending, merge-gated — flip NOT claimed)",
+      "dev_session": "ses_d2df487a1ffe4uquSNwsWKxWkQ",
+      "review_session": "ses_d2df00f3bffeRwgSvuP2y1G0yS",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "files_changed": ["services/grow/prod/templates/appset.yaml", "services/grow/prod/values.yaml"],
+          "commit": "8186561a",
+          "commands_run": "Pre read-back pass (4 GitHub sources, chart:base 1.0.202, Synced/Healthy, customValuesUrls present); index base@2026.12.20 + ESO@2026.12.3 present, 1.0.10 absent; helm lint PASS (warning-only); census pass; base-appset-revision PASS; guard baseline-red g3 only, no NEW failures.",
+          "note": "Owner-leg patch text delivered; no patch applied."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "commands_run": "All validations re-run pass as dev reported; diff exactly 2 in-scope files.",
+          "note": "Review note appended to chunks/C05.md."
+        }
+      ]
+    },
+    "C06": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C04"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (repo half; live half owner-pending, merge-gated — flip NOT claimed)",
+      "dev_session": "ses_d2dec2a91ffeTg3GpjcD73X8UC",
+      "review_session": "ses_d2de72e38ffeiaqCGkje13gG5q",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "files_changed": ["services/media/prod/templates/appset.yaml", "services/media/prod/values.yaml"],
+          "commit": "195a35044",
+          "commands_run": "Pre read-back pass (4 GitHub sources, chart:base 1.0.202, Synced/Healthy, customValuesUrls present); index base@2026.12.20 + ESO@2026.12.3 present, 1.0.10 absent; helm lint PASS (warning-only); census pass; base-appset-revision PASS; guard baseline-red g3 only, no NEW failures.",
+          "note": "Owner-leg patch text delivered; no patch applied. Chart.yaml/Chart.lock untouched (external deps only)."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "commands_run": "All validations re-run pass as dev reported; diff exactly 2 in-scope files.",
+          "note": "Review note appended to chunks/C06.md."
+        }
+      ]
+    },
+    "C07": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C04"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (repo half; live half owner-pending, merge-gated — flip NOT claimed)",
+      "dev_session": "ses_d2de2ab42ffe3b7Iw2IFaP2Q05",
+      "review_session": "ses_d2dde2aecffesvGrgngw62JMhO",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "files_changed": ["services/monitoring/prod/templates/appset.yaml", "services/monitoring/prod/values.yaml"],
+          "commit": "328ab49d",
+          "commands_run": "Pre read-back pass (4 GitHub sources, chart:base 1.0.202, Synced, Degraded since 2026-12-11 pre-existing, customValuesUrls present); index base@2026.12.20 + ESO@2026.12.3 + exporter-mikrotik@1.0.25 present, 1.0.10 absent; helm lint PASS (warning-only); census pass; base-appset-revision PASS; guard baseline-red g3 only, no NEW failures.",
+          "note": "Owner-leg patch text delivered; no patch applied. Healthy post-read-back is an expectation, not a fact."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "commands_run": "All validations re-run pass as dev reported; diff exactly 2 in-scope files.",
+          "note": "Review note appended to chunks/C07.md."
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

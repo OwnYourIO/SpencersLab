@@ -8,33 +8,33 @@ clusterName: OVERRIDE_VIA_APPSET
 
 charts: 
   external-secrets-bitwarden:
-    version: 1.0.10
-    repository: https://ownyourio.github.io/SpencersLab/
+    version: 2026.12.3
+    repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   seaweedfs-csi-driver:
-    #version: 1.0.1 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.1 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   k8s-monitoring:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   smtp-relay:
-    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "false"
   tvheadend:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "false"
   prowlarr:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "false"
   # CloudNativePG operator (external chart, values-only — same entry as grow).

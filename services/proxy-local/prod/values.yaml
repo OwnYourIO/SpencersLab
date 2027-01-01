@@ -26,35 +26,35 @@ external-secrets-bitwarden-kube-system:
     processClusterStore: false
 charts: 
   external-secrets-bitwarden:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   k8s-monitoring:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   external-secrets-bitwarden-kube-system:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: kube-system
     ServerSideApply: "true"
     chart: external-secrets-bitwarden
   seaweedfs-csi-driver:
-    #version: 1.0.1 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.1 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   traefik:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: kube-system
     # Deployment issues if this is true.
     ServerSideApply: "false"
   smtp-relay:
-    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   blackbox-exporter:
@@ -62,8 +62,8 @@ charts:
     ServerSideApply: "true"
     revision: ad-526-bug-proxy-local-sync-failures
   homepage:
-    #version: 1.0.1 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.1 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "false"
     revision: ad-521-feat-homepage-proxy-local

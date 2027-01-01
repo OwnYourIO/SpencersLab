@@ -469,13 +469,13 @@ charts:
     namespace: default
     ServerSideApply: "true"
   k8s-monitoring:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   smtp-relay:
-    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
 

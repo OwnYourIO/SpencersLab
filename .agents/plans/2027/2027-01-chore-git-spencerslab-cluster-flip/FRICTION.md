@@ -1,0 +1,9 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- 2027-01-01 · plan · `bash tests/renovate/chart-pin-extraction-guard.sh` fails at g3 on `services/gpu/prod/values.yaml:467` (version/repository pair whose line above is neither a bare entry key nor a `chart:` field) — pre-existing, unrelated to this ticket, verified fresh on base 60bae793 · resolution: recorded as baseline-red in the plan's Commands; chunks pass by showing no NEW failures versus this baseline, later legs unrun in baseline · open
+- 2027-01-01 · plan · `bash tests/argocd-fanout/behavior.sh` fails at t15 only (32 ok): core function bodies `app_matches`/`drive_target`/`fan_out` gained hunks against the byte-lock (the `tracked_repo` → `tracked_repos` rename) — pre-existing, unrelated to this ticket, verified fresh on base 60bae793 · resolution: recorded as baseline-red in the plan's Commands; do not fix here, do not attribute to any chunk · open
+- 2027-01-01 · plan · The readonly k8s MCP tier cannot read ArgoCD cluster secrets (argocd namespace forbidden), so cluster-secret annotation values cannot be verified directly — resolution: live read-back is via the rendered `Application <cat> default` (four sources + Synced/Healthy), never the cluster secret; see the 2026-10-21 forgejo-infra friction precedent · open

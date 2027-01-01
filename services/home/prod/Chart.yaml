@@ -8,7 +8,7 @@ dependencies:
   repository: https://lmatfy.github.io/charts
 - name: generic-device-plugin
   version: 1.0.25
-  repository: https://ownyourio.github.io/SpencersLab/
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
 # TODO: MQTT chart
 # TODO: Use the better charts.
 #- name: zwavejs2mqtt
@@ -16,19 +16,19 @@ dependencies:
 #  repository: https://charts.truecharts.org
 - name: hyperion
   version: 1.0.23
-  repository: https://ownyourio.github.io/SpencersLab/
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
 - name: ledfx
   version: 1.0.21
-  repository: https://ownyourio.github.io/SpencersLab/
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
 - name: logitech-media-server
   version: 1.0.30
-  repository: https://ownyourio.github.io/SpencersLab/
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
 #- name: music-assistant
 #  version: 1.0.14
-#  repository: https://ownyourio.github.io/SpencersLab/
+#  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
 - name: snapcast
   version: 1.0.14
-  repository: https://ownyourio.github.io/SpencersLab/
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
 - name: app-template
   version: 5.0.1
   repository: https://bjw-s-labs.github.io/helm-charts/

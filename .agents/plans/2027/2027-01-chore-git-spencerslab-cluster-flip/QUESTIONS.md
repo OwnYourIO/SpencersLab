@@ -1,0 +1,11 @@
+# Questions
+
+Append-only. Never delete entries — re-status them: open → resolved. Written only by the coord; everyone reads this at run start (the FRICTION.md discipline).
+
+Questions = every question the coord considered while triaging it before asking the user — each with its possible answers and the one it picked — recorded regardless of which rung settled it.
+
+- 2027-01-01 · planner · Who patches the cluster-secret annotations (`services.repo`/`values.repo`/`chart.repo`/`services.<cat>.baseChartVersion`/`customValuesUrls`)? — options: dev under one explicit admin-tier confirmation | owner legs recorded in each chunk — taken: best-guess dev under one explicit confirmation at plan approval (plan Q1); degrades to owner legs if the user prefers owner-only · resolved 2027-01-01 (batched approval round): OWNER LEGS ONLY — every chunk completes on its repo half plus the exact annotation-patch text recorded as an owner leg; no chunk is marked done on repo work alone claiming the live flip, and no dev uses admin-* for this ticket.
+- 2027-01-01 · planner · Which forge stamp do the five `baseChartVersion` defaults land on? — options: latest verified forge stamp (floor 2026.12.15) | keep 1.0.202/1.0.198 — taken: latest verified stamp, floor 2026.12.15 (plan Q2) · resolved 2027-01-01 (batched approval round): latest verified forge stamp, floor 2026.12.15, as guessed.
+- 2027-01-01 · planner · Is Forgejo anonymous-read confirmed for ArgoCD's clone path? — options: assume anonymous, verify per cluster | require auth — taken: assume anonymous, verify per cluster after each flip (owner ruling 2027-01-01, plan Q3) · resolved 2027-01-01 (batched approval round): assume anonymous, verify per cluster, as guessed.
+- 2027-01-01 · planner · Run mode? — options: -pr | commit-only — taken: best-guess -pr (plan Q4) · resolved 2027-01-01 (batched approval round): -pr, as guessed. Initial Deployment: no revision: edit applies; first PR after Planning.
+- 2027-01-01 · planner · proxy-local base stamp? — options: keep 1.0.202 iff in forge index, else bump | always bump to latest verified stamp — taken: best-guess keep-if-present (plan Q5) · resolved 2027-01-01 (batched approval round): ALWAYS BUMP proxy-local to the latest verified forge stamp.

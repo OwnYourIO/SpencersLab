@@ -16,8 +16,8 @@ clusterName: OVERRIDE_VIA_APPSET
 subDomain: home-lab
 charts: 
   privatebin:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "false"
   # Disabled 2026-09-07: Hugo crash-loop — content module sites/grow does not
@@ -25,62 +25,62 @@ charts:
   # .agents/plans/2026-09-07-disable-crashing-neo4j-qdrant.md). Re-enable by
   # uncommenting; the custom-values scifi-farm block was left in place.
   #scifi-farm:
-  #  #version: 1.0.10 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-  #  #repository: https://ownyourio.github.io/SpencersLab/
+  #  #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+  #  #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
   #  namespace: default
   #  ServerSideApply: "true"
   #  chart: hugo
   immich:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   pictaria:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   immich-analyze:
     namespace: default
     ServerSideApply: "true"
   rallly:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   postiz:
-    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   playsms:
-    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   smtp-relay:
-    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   external-secrets-bitwarden:
-    version: 1.0.10
-    repository: https://ownyourio.github.io/SpencersLab/
+    version: 2026.12.3
+    repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   seaweedfs-csi-driver:
     #version: 1.0.1
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   k8s-monitoring:
-    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   zigbee2mqtt-coord:
-    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.13 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
     chart: zigbee2mqtt
@@ -89,8 +89,8 @@ charts:
   # home-zigbee2mqtt-remote and the shared zigbee2mqtt bitwardenId were left in
   # place. zigbee2mqtt-coord stays enabled.
   #zigbee2mqtt-remote:
-  #  #version: 1.0.13 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-  #  #repository: https://ownyourio.github.io/SpencersLab/
+  #  #version: 1.0.13 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+  #  #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
   #  namespace: default
   #  ServerSideApply: "true"
   #  chart: zigbee2mqtt
@@ -103,21 +103,21 @@ charts:
     ServerSideApply: "true"
     chart: actualbudget
   brother-ptouch-automation:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "false"
   pt750:
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "false"
   audio-ad-detection:
     # Headless worker (no UI): the service trio's proxy leg is N/A by design,
     # not an oversight (no ingress.subdomains entry, dev-mosquitto precedent);
     # verdict (a) carries no secrets, so no custom-values entry either.
-    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
-    #repository: https://ownyourio.github.io/SpencersLab/
+    #version: 1.0.0 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
+    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
 

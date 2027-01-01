@@ -3,19 +3,19 @@ dependencies:
   repository: https://lmatfy.github.io/charts
   version: 0.1.1
 - name: generic-device-plugin
-  repository: https://ownyourio.github.io/SpencersLab/
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
   version: 1.0.25
 - name: hyperion
-  repository: https://ownyourio.github.io/SpencersLab/
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
   version: 1.0.23
 - name: ledfx
-  repository: https://ownyourio.github.io/SpencersLab/
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
   version: 1.0.21
 - name: logitech-media-server
-  repository: https://ownyourio.github.io/SpencersLab/
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
   version: 1.0.30
 - name: snapcast
-  repository: https://ownyourio.github.io/SpencersLab/
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm
   version: 1.0.14
 - name: app-template
   repository: https://bjw-s-labs.github.io/helm-charts/
@@ -47,5 +47,5 @@ dependencies:
 - name: app-template
   repository: https://bjw-s-labs.github.io/helm-charts/
   version: 5.0.1
-digest: sha256:f978b569facd80292ab79cf30e83c03e4b7caa1eaa56a351526781f3678ec655
-generated: "2026-12-11T06:43:10.062206556Z"
+digest: sha256:f6a1e2e71e2165739144ec77663a556f5b3e3ee946c4e5e3c83f90f89210f50d
+generated: "2027-01-01T09:08:01.175327778-07:00"
