@@ -1,0 +1,14 @@
+# The radiance-fleet dashboard ships as the repo file
+# dashboards/radiance-fleet.json, loaded here and mounted into the grafana release
+# through grafana.dashboardsConfigMaps (provider radiance-fleet, folder Inference).
+# The chart's own per-provider dashboards ConfigMap only accepts inline json:
+# or chart-bundled files, so a repo-owned file needs this umbrella side.
+# Inline delivery is not an option here: the dashboard's legendFormats carry
+# literal model_name placeholders, which the ApplicationSet goTemplate
+# deep-replace parses as template actions and rejects during generation.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-radiance-fleet
+data:
+{{- (.Files.Glob "dashboards/radiance-fleet.json").AsConfig | nindent 2 }}

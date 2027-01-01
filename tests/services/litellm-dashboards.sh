@@ -14,13 +14,22 @@
 # git-owned like the inline entry was, and the umbrella ConfigMap only
 # accepts the repo file, so an annotation on either is out of contract.
 #
+# c6 grades the second file delivery the same way: the radiance-fleet
+# dashboard (uid radiance-fleet, 18 panels, 8 literal model_name
+# legendFormats) moved out of the inline json: entry because the
+# ApplicationSet goTemplate deep-replace rejects template actions in
+# embedded Values — it ships as dashboards/radiance-fleet.json through
+# the umbrella ConfigMap grafana-dashboards-radiance-fleet (provider
+# radiance-fleet, folder Inference), and c3's preservation fingerprints
+# now exclude both file-delivered entries.
+#
 # c3's existing-entries arm is a PRESERVATION arm (green now, must stay
 # green). D25/D26 label + histogram truths (see TEST_SPEC AM-8..AM-17) are
 # the panel law; the whitelist below is the offline proof of the metric
 # NAMES, the C07 item-15 census the live proof of the labels.
 #
 # Run from the repo root:
-#   bash tests/services/litellm-dashboards.sh           # c1..c5
+#   bash tests/services/litellm-dashboards.sh           # c1..c6
 #   bash tests/services/litellm-dashboards.sh c1 c2     # subset
 set -euo pipefail
 export PATH=$HOME/.local/bin:$PATH
@@ -30,6 +39,8 @@ cd "$(git rev-parse --show-toplevel)"
 VALS="services/monitoring/prod/values.yaml"
 DASH_FILE="services/monitoring/prod/dashboards/litellm.json"
 CM_TEMPLATE="services/monitoring/prod/templates/configmap-grafana-dashboards-litellm.yaml"
+RF_DASH_FILE="services/monitoring/prod/dashboards/radiance-fleet.json"
+RF_CM_TEMPLATE="services/monitoring/prod/templates/configmap-grafana-dashboards-radiance-fleet.yaml"
 # D26 cross-surface law (c5): the router's own config is the second surface —
 # every family the dashboard queries must be enabled there.
 AI_VALS="charts/litellm/values.yaml"
@@ -47,8 +58,14 @@ AI_VALS="charts/litellm/values.yaml"
 # (AM-17/e754038fe): the providers law grades dashboardProviders MINUS the
 # one ruled litellm provider entry through the SAME wrapper shape as the
 # original pre-C06 constant below — verified byte-equal at the AM-17 re-home
-# AND again at AM-20 (#219 moved NO provider); df365b2f stands.
-PRE_DASHBOARDS_SHA=26b1d7f9b44ff0122abed68428807eeb9da99a8c37fcd795ba63cc3556457ccf
+# AND again at AM-20 (#219 moved NO provider); df365b2f stands. RE-FROZEN
+# for the radiance-fleet file-out: the dashboards fingerprint now grades
+# the map MINUS both file-delivered entries (litellm and radiance-fleet);
+# excluding both, the providers fingerprint is unchanged, so df365b2f
+# stands. The dashboards freeze d4a222bf covers the inference.radiance
+# URL at v2.12.0 (AD-437, which had already drifted the 26b1d7f9 freeze
+# taken at v2.9.0) with the radiance-fleet inline entry removed.
+PRE_DASHBOARDS_SHA=d4a222bff54d6ee5057acc3fc1576372e13dc42662d23904a2f26bfd14d8e111
 PRE_PROVIDERS_SHA=df365b2f20e702d93ebf229a711b57bb87b24d62ada347eb01e2de37201ac55a
 
 checks=0
@@ -58,11 +75,11 @@ skip() { printf 'skip: %s\n' "$1" >&2; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5; do WANT["c$i"]=1; done
+  for i in 1 2 3 4 5 6; do WANT["c$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^c[1-5]$ ]] || fail "unknown check id '$a' (expected C1..C5)"
+    [[ "$lc" =~ ^c[1-6]$ ]] || fail "unknown check id '$a' (expected C1..C6)"
     WANT["$lc"]=1
   done
 fi
@@ -73,6 +90,8 @@ trap 'rm -rf "$WORK"' EXIT
 
 [ -f "$DASH_FILE" ] || fail "precondition: $DASH_FILE missing (AM-17 delivery not landed)"
 [ -f "$CM_TEMPLATE" ] || fail "precondition: $CM_TEMPLATE missing (AM-17 delivery not landed)"
+[ -f "$RF_DASH_FILE" ] || fail "precondition: $RF_DASH_FILE missing (radiance-fleet file-out not landed)"
+[ -f "$RF_CM_TEMPLATE" ] || fail "precondition: $RF_CM_TEMPLATE missing (radiance-fleet file-out not landed)"
 
 # Metric whitelist — LiteLLM v1.113.0 families per RESEARCH Q4 [S10][S46]
 # (counters arrive with the _total suffix; the check strips it; the five
@@ -335,44 +354,51 @@ fi
 
 # --- c3: preservation + no-renovate + provider list frozen (AC3/AC4) -----------------
 # AM-17 re-home: the values inline entry moved to the file delivery, so the
-# minus-litellm dashboards map was UNCHANGED at that era (b3425d3c held then);
+# minus-litellm dashboards map was UNCHANGED at that era (b3425d3c held then).
+# The radiance-fleet file-out extends the same law to a second delivery: the
+# fingerprints below now exclude BOTH file-delivered entries (litellm and
+# radiance-fleet), re-frozen as recorded above; the minus-both map is what
+# remains after both inline entries depart, so a preserved-surface move
+# still reddens, while either file delivery landing or leaving does not.
 # AM-20 re-froze it to 26b1d7f9 when main #219 (D58 fleet pin, dated above)
 # legitimately moved inference.radiance.url v2.7.0 -> v2.9.0 (MINOR-R6-3: the
 # radiance-fleet inline-json entry has no URL — named wrong at write time). The providers
-# leg grades the minus-litellm WRAPPER through the original pre-C06 shape:
+# leg grades the minus-both WRAPPER through the original pre-C06 shape:
 # byte-equal at the re-home AND at AM-20 (#219 moved no provider), so df365b2f
 # stands as the
 # constant and the e754038fe provider entry is the only delta — the exact-one
-# litellm-provider leg below pins that it exists. The no-renovate law now
-# grades the FILE and the ConfigMap TEMPLATE (the json admits no comments; a
-# '# renovate' line in either is the AC4 class).
+# litellm-provider leg below pins that it exists, and the radiance-fleet
+# provider is pinned the same way. The no-renovate law now
+# grades each delivery's FILE and ConfigMap TEMPLATE (the json admits no
+# comments; a '# renovate' line in either is the AC4 class).
 cat >"$WORK/check_preserve.py" <<'PY'
 import hashlib, json, sys, yaml
-vals_path, dash_path, tpl_path, dash_sha, prov_minus_sha = sys.argv[1:6]
+vals_path, dash_path, tpl_path, rf_dash_path, rf_tpl_path, dash_sha, prov_minus_sha = sys.argv[1:8]
 d = yaml.safe_load(open(vals_path))
 g = d.get("grafana") or {}
 dashboards = g.get("dashboards") or {}
-rest = {p: {k: v for k, v in (entries or {}).items() if not (p == "inference" and k == "litellm")}
+rest = {p: {k: v for k, v in (entries or {}).items() if not (p == "inference" and k in ("litellm", "radiance-fleet"))}
         for p, entries in dashboards.items()}
 errs = []
 if hashlib.sha256(json.dumps(rest, sort_keys=True).encode()).hexdigest() != dash_sha:
-    errs.append("PRE-DRIFT: dashboard entries outside the (moved) litellm delivery are not byte-identical to the pre-C06 fingerprint")
+    errs.append("PRE-DRIFT: dashboard entries outside the file-delivered litellm and radiance-fleet deliveries are not byte-identical to the re-frozen fingerprint")
 prov_raw = (g.get("dashboardProviders") or {}).get("dashboardproviders.yaml") or ""
 prov_doc = yaml.safe_load(prov_raw) if isinstance(prov_raw, str) else (prov_raw or {})
 prov_minus = {"dashboardproviders.yaml": dict(prov_doc, providers=[
-    p for p in prov_doc.get("providers", []) if p.get("name") != "litellm"])}
+    p for p in prov_doc.get("providers", []) if p.get("name") not in ("litellm", "radiance-fleet")])}
 if hashlib.sha256(json.dumps(prov_minus, sort_keys=True).encode()).hexdigest() != prov_minus_sha:
-    errs.append("PRE-DRIFT: grafana.dashboardProviders moved beyond the AM-17 litellm provider entry — the minus-litellm wrapper must equal the pre-C06 fingerprint (one provider added by e754038fe, nothing else)")
-if sum(1 for p in prov_doc.get("providers", []) if p.get("name") == "litellm") != 1:
-    errs.append("the litellm provider is absent or duplicated — exactly one mounts the AM-17 ConfigMap")
-for path in (dash_path, tpl_path):
+    errs.append("PRE-DRIFT: grafana.dashboardProviders moved beyond the litellm and radiance-fleet provider entries — the minus-both wrapper must equal the re-frozen fingerprint (one provider added by e754038fe, one by the radiance-fleet file-out, nothing else)")
+for provider, delivery in (("litellm", "AM-17"), ("radiance-fleet", "file-out")):
+    if sum(1 for p in prov_doc.get("providers", []) if p.get("name") == provider) != 1:
+        errs.append(f"the {provider} provider is absent or duplicated — exactly one mounts the {delivery} ConfigMap")
+for path in (dash_path, tpl_path, rf_dash_path, rf_tpl_path):
     if "# renovate" in open(path).read():
         errs.append(f"a # renovate annotation sits in {path} — the file/template delivery is git-owned, annotations belong to gnetId/raw-URL rows only (AC4)")
 print(";".join(errs) if errs else "preserved-ok")
 sys.exit(1 if errs else 0)
 PY
 if want c3; then
-  out=$(python3 "$WORK/check_preserve.py" "$VALS" "$DASH_FILE" "$CM_TEMPLATE" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
+  out=$(python3 "$WORK/check_preserve.py" "$VALS" "$DASH_FILE" "$CM_TEMPLATE" "$RF_DASH_FILE" "$RF_CM_TEMPLATE" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
     || fail "c3 (AC3/AC4): a preserved monitoring surface moved or an annotation landed on the delivery: $out"
   # Teeth, AM-7 idiom (same checker, plants on copies): tamper the preserved
   # dashboards map; tamper the providers list (beyond the ruled litellm entry);
@@ -384,7 +410,7 @@ d = yaml.safe_load(open(src))
 d["grafana"]["dashboards"]["inference"]["am7-tampered"] = {"gnetId": 12345, "revision": 1}
 yaml.safe_dump(d, open(dst, "w"))
 PY
-  diag=$(python3 "$WORK/check_preserve.py" "$WORK/vals-tampered.yaml" "$DASH_FILE" "$CM_TEMPLATE" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
+  diag=$(python3 "$WORK/check_preserve.py" "$WORK/vals-tampered.yaml" "$DASH_FILE" "$CM_TEMPLATE" "$RF_DASH_FILE" "$RF_CM_TEMPLATE" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
     && fail "c3 teeth: a tampered preserved entry still passed — the dashboards fingerprint leg is vacuous"
   printf '%s' "$diag" | grep -q PRE-DRIFT \
     || fail "c3 teeth: the dashboards tamper reddened for the wrong reason: $diag"
@@ -399,7 +425,7 @@ doc["providers"][0]["editable"] = False
 d["grafana"]["dashboardProviders"]["dashboardproviders.yaml"] = yaml.safe_dump(doc)
 yaml.safe_dump(d, open(dst, "w"))
 PY
-  diag=$(python3 "$WORK/check_preserve.py" "$WORK/vals-provdrift.yaml" "$DASH_FILE" "$CM_TEMPLATE" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
+  diag=$(python3 "$WORK/check_preserve.py" "$WORK/vals-provdrift.yaml" "$DASH_FILE" "$CM_TEMPLATE" "$RF_DASH_FILE" "$RF_CM_TEMPLATE" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
     && fail "c3 teeth: a providers tamper (beyond the ruled litellm entry) still passed — the providers fingerprint leg is vacuous"
   printf '%s' "$diag" | grep -q PRE-DRIFT \
     || fail "c3 teeth: the providers tamper reddened for the wrong reason: $diag"
@@ -409,11 +435,21 @@ src, dst = sys.argv[1:3]
 t = open(src).read()
 open(dst, "w").write("# renovate: depName=\"LiteLLM\"\n" + t)
 PY
-  diag=$(python3 "$WORK/check_preserve.py" "$VALS" "$DASH_FILE" "$WORK/tpl-annot.yaml" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
+  diag=$(python3 "$WORK/check_preserve.py" "$VALS" "$DASH_FILE" "$WORK/tpl-annot.yaml" "$RF_DASH_FILE" "$RF_CM_TEMPLATE" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
     && fail "c3 teeth: a planted # renovate line in the template copy passed — the annotation leg is vacuous"
   printf '%s' "$diag" | grep -qi renovate \
     || fail "c3 teeth: the annotation plant reddened for the wrong reason: $diag"
-  ok "c3[AC3/AC4]: the minus-litellm dashboard map and the minus-litellm providers list equal their pre-AM-17 fingerprints (the one ruled provider entry apart), the delivery carries no renovate annotation; tampered dashboards map, tampered providers and the planted template annotation each redden with their own reason"
+  python3 - "$RF_CM_TEMPLATE" "$WORK/rf-tpl-annot.yaml" <<'PYRF' || fail "c3 teeth harness: could not build the radiance-fleet annotation plant"
+import sys
+src, dst = sys.argv[1:3]
+t = open(src).read()
+open(dst, "w").write("# renovate: depName=\"Radiance Fleet\"\n" + t)
+PYRF
+  diag=$(python3 "$WORK/check_preserve.py" "$VALS" "$DASH_FILE" "$CM_TEMPLATE" "$RF_DASH_FILE" "$WORK/rf-tpl-annot.yaml" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
+    && fail "c3 teeth: a planted # renovate line in the radiance-fleet template copy passed — the annotation leg is vacuous"
+  printf '%s' "$diag" | grep -qi renovate \
+    || fail "c3 teeth: the radiance-fleet annotation plant reddened for the wrong reason: $diag"
+  ok "c3[AC3/AC4]: the minus-both (litellm + radiance-fleet) dashboard map and providers list equal their re-frozen fingerprints (the two ruled provider entries apart), both deliveries carry no renovate annotation; tampered dashboards map, tampered providers and the planted template annotations each redden with their own reason"
 fi
 
 # --- c4: umbrella lint/template smoke (helm-guarded) ----------------------------------
@@ -511,4 +547,116 @@ PY
   ok "c5[D26]: every dashboard-queried family is enabled in the router's prometheus_metrics_config (families derived from the queried spellings, hist/_total stripped); the planted c2-legal-but-disabled litellm_spend_metric query reddens DEAD-PANEL"
 fi
 
-printf 'PASS: cf-179 litellm dashboard checks (%d ok)\n' "$checks"
+# --- c6: radiance-fleet delivery chain (c1 shape, file-out) -----------------------
+# The radiance-fleet twin of c1: FILE bytes (uid, 18 panels, ${datasource}
+# templating, 8 model_name legendFormats), the provider + dashboardsConfigMaps
+# wiring, no inline entry and no '{{' left in values.yaml, and the rendered
+# ConfigMap carrying the file bytes exactly. The {{model_name}} legendFormats
+# are the reason this delivery exists as a file: embedded in Values they are
+# template actions for the ApplicationSet generator, not legend text.
+cat >"$WORK/check_radiance_entry.py" <<'PY6ENTRY'
+import json, sys, yaml
+file_path, vals_path = sys.argv[1:3]
+errs = []
+try:
+    dash = json.loads(open(file_path).read())
+except Exception as ex:
+    print(f"FILE-UNPARSEABLE: {file_path}: {ex}")
+    sys.exit(1)
+if dash.get("uid") != "radiance-fleet":
+    errs.append(f"dashboard uid is {dash.get('uid')!r}, want radiance-fleet")
+if not dash.get("title"):
+    errs.append("dashboard json has no title")
+panels = dash.get("panels") or []
+if len(panels) != 18:
+    errs.append(f"only {len(panels)} panels, want exactly 18 (the filed-out set)")
+def ds_ok(ds):
+    return isinstance(ds, dict) and ds.get("type") == "prometheus" and ds.get("uid") == "${datasource}"
+bad = [p.get("title") for p in panels
+       if p.get("type") != "row" and (not ds_ok(p.get("datasource"))
+       or any(not ds_ok(t.get("datasource")) for t in p.get("targets") or []))]
+if bad:
+    errs.append(f"panels off the ${{datasource}} prometheus datasource: {bad}")
+templ = (dash.get("templating") or {}).get("list") or []
+if not any(v.get("name") == "datasource" and v.get("type") == "datasource" for v in templ):
+    errs.append("no datasource templating variable — the ${datasource} panels have no source")
+legends = sum(1 for p in panels for t in p.get("targets") or []
+             if "{{model_name}}" in str(t.get("legendFormat", "")))
+if legends != 8:
+    errs.append(f"only {legends} {{model_name}} legendFormats, want exactly 8 (the per-lane split)")
+raw = open(vals_path).read()
+if "{{" in raw:
+    errs.append("values.yaml still carries '{{' — the goTemplate deep-replace fault is not filed out")
+d = yaml.safe_load(raw)
+g = d.get("grafana") or {}
+if "radiance-fleet" in ((g.get("dashboards") or {}).get("inference") or {}):
+    errs.append("the inline dashboards.inference.radiance-fleet entry is back — the file is the only home")
+if not ((g.get("dashboards") or {}).get("inference") or {}).get("radiance"):
+    errs.append("inference.radiance (the url/datasource entry) is gone — only radiance-fleet files out")
+dcm = g.get("dashboardsConfigMaps") or {}
+if dcm.get("radiance-fleet") != "grafana-dashboards-radiance-fleet":
+    errs.append(f"grafana.dashboardsConfigMaps.radiance-fleet is {dcm.get('radiance-fleet')!r}, want grafana-dashboards-radiance-fleet (the mount wiring)")
+prov_raw = (g.get("dashboardProviders") or {}).get("dashboardproviders.yaml") or ""
+prov_doc = yaml.safe_load(prov_raw) if isinstance(prov_raw, str) else prov_raw
+names = {p.get("name"): p for p in (prov_doc or {}).get("providers", [])}
+pv = names.get("radiance-fleet")
+if not pv:
+    errs.append("no radiance-fleet provider in dashboardProviders — the ConfigMap would mount nothing")
+elif pv.get("folder") != "Inference" or pv.get("options", {}).get("path") != "/var/lib/grafana/dashboards/radiance-fleet":
+    errs.append(f"radiance-fleet provider miswired: folder {pv.get('folder')!r} path {pv.get('options', {}).get('path')!r} (want Inference + .../dashboards/radiance-fleet)")
+print(";".join(errs) if errs else "radiance-entry-ok")
+sys.exit(1 if errs else 0)
+PY6ENTRY
+if want c6; then
+  out=$(python3 "$WORK/check_radiance_entry.py" "$RF_DASH_FILE" "$VALS" 2>&1) || fail "c6: $out"
+  # Teeth: strip the panels from a copy of the FILE -> the shape arm must redden.
+  python3 - "$RF_DASH_FILE" "$WORK/rf-dash-nopanels.json" <<'PY6TEETH' || fail "c6 teeth harness: could not strip the panels copy"
+import json, sys
+src, dst = sys.argv[1:3]
+d = json.loads(open(src).read())
+assert (d.get("panels") or []), "no panels to strip (main arm already red)"
+d["panels"] = []
+open(dst, "w").write(json.dumps(d))
+PY6TEETH
+  python3 "$WORK/check_radiance_entry.py" "$WORK/rf-dash-nopanels.json" "$VALS" >/dev/null 2>&1 \
+    && fail "c6 teeth: the panels-stripped copy still passed — the shape arm is vacuous"
+  # Teeth: a '{{' back in a copy of values.yaml -> the no-template-actions arm must redden.
+  python3 - "$VALS" "$WORK/vals-braces.yaml" <<'PY6BRACES' || fail "c6 teeth harness: could not plant the brace copy"
+import sys
+src, dst = sys.argv[1:3]
+open(dst, "w").write(open(src).read() + "\n# {{model_name}}\n")
+PY6BRACES
+  diag=$(python3 "$WORK/check_radiance_entry.py" "$RF_DASH_FILE" "$WORK/vals-braces.yaml" 2>&1) \
+    && fail "c6 teeth: a '{{' in values.yaml still passed — the no-template-actions arm is vacuous"
+  printf '%s' "$diag" | grep -q "goTemplate" \
+    || fail "c6 teeth: the brace plant reddened for the wrong reason: $diag"
+  # Render leg: the umbrella ConfigMap must carry the file bytes exactly.
+  cat >"$WORK/check_rf_cm.py" <<'PY6CM'
+import json, sys, yaml
+umb, dash_path = sys.argv[1:3]
+cms = [d for d in yaml.safe_load_all(open(umb)) if d and d.get("kind") == "ConfigMap"
+       and d.get("metadata", {}).get("name") == "grafana-dashboards-radiance-fleet"]
+if len(cms) != 1:
+    raise SystemExit(f"CM-COUNT: {len(cms)} grafana-dashboards-radiance-fleet ConfigMaps render, want 1")
+got = cms[0]["data"].get("radiance-fleet.json")
+if got is None:
+    raise SystemExit("CM-EMPTY: the ConfigMap carries no radiance-fleet.json key (.Files.Glob broke?)")
+if got != open(dash_path).read():
+    raise SystemExit("CM-DRIFT: the rendered ConfigMap content differs from the repo file bytes")
+if json.loads(got) != json.loads(open(dash_path).read()):
+    raise SystemExit("CM-DRIFT: the rendered ConfigMap JSON differs from the repo file")
+print("cm-ok")
+PY6CM
+  if command -v helm >/dev/null 2>&1; then
+    helm template monitoring services/monitoring/prod --set domain=spencerslab.com --set clusterName=monitoring >"$WORK/umb-rf.yaml" 2>"$WORK/umb-rf.err" \
+      || fail "c6: the umbrella render failed with the radiance-fleet file-out in place: $(head -1 "$WORK/umb-rf.err")"
+    out=$(python3 "$WORK/check_rf_cm.py" "$WORK/umb-rf.yaml" "$RF_DASH_FILE" 2>&1) \
+      || fail "c6: the rendered ConfigMap does not carry the file bytes: $out"
+    ok "c6: dashboards/radiance-fleet.json parses as uid radiance-fleet with 18 datasource-templated panels and 8 {{model_name}} legendFormats, values.yaml carries no '{{' and no inline entry, the provider + dashboardsConfigMaps wiring mounts it into Inference, the rendered ConfigMap equals the file bytes; the panels-stripped and brace-planted copies each redden"
+  else
+    skip "c6 render leg: helm absent (export PATH=\$HOME/.local/bin:\$PATH) — the ConfigMap-vs-file compare not run, LOUD; the file+values arms above ran"
+    ok "c6: dashboards/radiance-fleet.json parses as uid radiance-fleet with 18 datasource-templated panels and 8 {{model_name}} legendFormats, values.yaml carries no '{{' and no inline entry, the provider + dashboardsConfigMaps wiring mounts it into Inference (render leg skipped, see note)"
+  fi
+fi
+
+printf 'PASS: cf-179 litellm + radiance-fleet dashboard checks (%d ok)\n' "$checks"
