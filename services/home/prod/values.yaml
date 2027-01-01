@@ -419,6 +419,11 @@ generic-device-plugin:
                     - vendor: "2c7c"
                       product: "0125"
 
+    persistence:
+      config:
+        # TODO: when moving this to a chart, restore {{ .Release.Name }}
+        name: "home-generic-device-plugin"
+
 snapcast:
   app-template:
     controllers:
