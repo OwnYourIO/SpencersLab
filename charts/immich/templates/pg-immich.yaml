@@ -15,7 +15,12 @@ spec:
     enablePodMonitor: true
 
   # immich v4.0.1 enforces VectorChord >= 0.4 at startup (immich PR #34271); PG16-resident variant chosen over the PG19 -upgrade path.
-  imageName: ghcr.io/immich-app/postgres:16-vectorchord0.4.3-pgvector0.8.0-pgvectors0.3.0
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ImageCatalog
+    name: immich-postgres-16
+    major: 16
+  imagePullPolicy: Always
 
   postgresql:
     parameters:

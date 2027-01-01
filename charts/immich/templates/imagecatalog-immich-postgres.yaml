@@ -1,0 +1,12 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ImageCatalog
+metadata:
+  name: immich-postgres-16
+spec:
+  # The rolling :main tag carries no PostgreSQL major prefix, so the
+  # operator cannot parse a major version from it. The catalog declares
+  # major 16 explicitly, which is what lets the Cluster use the tag.
+  images:
+    - image: git.spencerslab.com/curatedforest/immich-postgres:main
+      major: 16
