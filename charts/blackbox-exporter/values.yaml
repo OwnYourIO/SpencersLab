@@ -57,9 +57,12 @@ app-template:
             tag: 2.90-r3
           # The image entrypoint adds only --keep-in-foreground; the
           # configuration lives on the command line, so the mounted
-          # ConfigMap is named explicitly here.
+          # ConfigMap is named explicitly here. dnsmasq defaults to
+          # syslog, so --log-facility=- sends die messages to stdout
+          # where kubectl logs can see them.
           args:
             - --conf-file=/etc/dnsmasq.conf
+            - --log-facility=-
           ports:
             - name: dns-tcp
               containerPort: 53
@@ -139,7 +142,9 @@ app-template:
   persistence:
     config:
       type: configMap
-      name: '{{ .Release.Name }}'
+      # app-template renders the ConfigMap as <release>-<configMaps id>,
+      # so the bare release name would mount a ConfigMap that never renders.
+      name: '{{ .Release.Name }}-config'
       globalMounts:
         - path: /etc/blackbox/config.yml
           subPath: blackbox.yml
