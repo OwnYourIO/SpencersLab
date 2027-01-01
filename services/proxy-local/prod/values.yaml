@@ -26,8 +26,8 @@ external-secrets-bitwarden-kube-system:
     processClusterStore: false
 charts: 
   external-secrets-bitwarden:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
-    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
+    version: 2026.12.2
+    repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
   k8s-monitoring:
@@ -36,8 +36,8 @@ charts:
     namespace: default
     ServerSideApply: "true"
   external-secrets-bitwarden-kube-system:
-    #version: 1.0.10 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
-    #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
+    version: 2026.12.2
+    repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: kube-system
     ServerSideApply: "true"
     chart: external-secrets-bitwarden

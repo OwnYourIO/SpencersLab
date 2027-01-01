@@ -189,6 +189,32 @@
         }
       ]
     },
+    "C08": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C04"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (post-plan ESO v1beta1 stepping-stone fix; live migration owner-pending)",
+      "dev_session": "ses_d2d786819ffeHARdF5xvtPuGAX",
+      "review_session": "ses_d2d764559ffexwW1i7HvrxXmt1",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "files_changed": ["services/proxy-local/prod/values.yaml", "services/home/prod/values.yaml"],
+          "commit": "f054884b",
+          "commands_run": "Index 2026.12.2 present; helm lint proxy-local/home PASS (warning-only); base-appset-revision PASS; guard baseline-red g3 only, no NEW failures; census pass.",
+          "note": "proxy-local both ESO entries activated at 2026.12.2 (was unpinned/local chart = 3.0.0); home 2026.12.3 → 2026.12.2 stepping stone. Owner-leg rewrite + storedVersions patch + re-advance to 2026.12.3 delivered in dev RESULT."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "commands_run": "All validations re-run pass as dev reported; diff exactly 2 files, kube-system values block untouched.",
+          "note": "No chunk file exists for C08 (post-plan fix)."
+        }
+      ]
+    },
     "C07": {
       "status": "done",
       "wave": 4,

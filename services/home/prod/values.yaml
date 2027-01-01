@@ -64,7 +64,7 @@ charts:
     namespace: default
     ServerSideApply: "true"
   external-secrets-bitwarden:
-    version: 2026.12.3
+    version: 2026.12.2
     repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
