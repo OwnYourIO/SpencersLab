@@ -135,9 +135,17 @@ app-template (charts/homepage is the live exemplar,
 
 ```yaml
 - name: generic-k8s
-  version: 2026.12.1
+  version: ">=2026.12.1"
   repository: file://../generic-k8s
 ```
+
+The version is a FLOOR-RANGE (`">=<first-publish>"`), never exact: the
+sibling bumps on its own calendar ledger and the build-charts credit leg
+resolves dependencies against the moved remote tip, so an exact pin is
+unsatisfiable from the first sibling bump on — the 2026.12.1 exact pin
+died at credit when the fan moved generic-k8s to 2027.1.1 (AD-538 fan
+witness, 2027-01-01). This law covers same-repo `file://` siblings only;
+registry deps (app-template) keep the strict uniform pin.
 
 then `helm dependency update charts/<service>`; the vendored tgz
 stays gitignored (`.gitignore:3`) and Chart.lock is committed. The

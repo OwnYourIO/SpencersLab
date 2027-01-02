@@ -10,7 +10,11 @@ dependencies:
 # the generic-k8s: subtree below. file:// resolves at manifest generation
 # because the Application carries manifest-generate-paths ".;.." — a
 # repository URL would have to point at a published artifact that does not
-# exist pre-merge.
+# exist pre-merge. The version is a floor-range, never exact: the sibling
+# bumps on its own calendar ledger and the build-charts credit leg resolves
+# dependencies against the moved remote tip, so an exact pin is
+# unsatisfiable from the first sibling bump on (witness: the 2026.12.1
+# exact pin died at credit when the fan moved generic-k8s to 2027.1.1).
 - name: generic-k8s
-  version: 2026.12.1
+  version: ">=2026.12.1"
   repository: file://../generic-k8s

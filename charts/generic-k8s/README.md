@@ -59,8 +59,12 @@ Consumer stanza (file:// sibling dep — AD-538 ruling 1)
 charts/<service>/Chart.yaml dependencies gain, beside app-template:
 
   - name: generic-k8s
-    version: 2026.12.1
+    version: ">=2026.12.1"
     repository: file://../generic-k8s
+
+The version is a floor-range, never exact: this chart bumps on its own
+calendar ledger and the build lane's credit leg resolves against the moved
+tip, so an exact consumer pin breaks at the first bump here (AD-538).
 
 then helm dependency update charts/<service> (the vendored tgz stays
 gitignored; ArgoCD builds children from the repo checkout, so the relative dep
