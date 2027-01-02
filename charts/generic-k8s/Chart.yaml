@@ -8,7 +8,7 @@ description: >-
 type: application
 # Brand-new-chart calendar seed (the only hand-set version); build-charts.yaml
 # mints every stamp after this one.
-version: 2026.12.1
+version: 2027.1.1
 # Zero dependencies, deliberately (AD-538 R4 §B). A second dep pulling the
 # workload library is a measured crash and the parent-side hybrid shape is
 # forbidden repo-wide (ANTI-HYBRID). Consumers add this chart as a file://
