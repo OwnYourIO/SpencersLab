@@ -15,8 +15,11 @@
 #       ingress.subdomains entry                                   C05 AC3
 #   g5  custom-values UUID for the runner token, naming the new
 #       forgejo-runner item; the reserved dev item never here       C05 AC4
-#   g6  gpu umbrella sentinel sweep at the pinned baseline 1 and a
-#       sentinel-free forgejo-runner-gpu values JSON                C05 AC5
+#   g6  gpu umbrella sentinel sweep at the pinned baseline 0 (gpu joined the
+#       canonical trio at AD-530 C07/H13; the eight AD-542 copies still pin 1
+#       in their own suites)                                              C05 AC5
+#   g6b the sentinel-free forgejo-runner-gpu CHILD-SLICE JSON through the
+#       base appset-charts render (AD-530 C01 re-home of g6's old blob leg) C05 AC5
 #   g7  blast radius: dev runner trio untouched, no gpu Forgejo or
 #       SeaweedFS, runner chart untouched beyond C04's swap         C05 AC6
 #   g8  the SERVICES slice carries app-template.controllers.runner.
@@ -65,10 +68,14 @@ GPU_URL='https://git.spencerslab.com'
 # the dev and infra clusters, and the alias whose public path fails TLS.
 BANNED='http://dev-forgejo-http http://infra-forgejo-http forgejo.spencerslab.com'
 
-# Measured pre-ticket baseline of `grep -c OVERRIDE_` on the gpu umbrella
-# render: the legacy OVERRIDE_VIA_CLUSTER_ANNOTATION trio on one values-JSON
-# line. Not zero, and this ticket must not change it (FRICTION 2026-11-03).
-GPU_SENT_BASELINE=1
+# Measured baseline AFTER C07: zero OVERRIDE_ lines in the gpu umbrella
+# render. History: the trio rode ONE whole-values-JSON line of the legacy
+# blob (pin 1 at H12, FRICTION 2026-11-03); the owner's H13 directive
+# (2027-01-01) moved gpu into the canonical de-inline trio, and g6's own
+# same-change law moves this constant to 0 in that commit — a legitimate
+# baseline move, never a silent edit. The eight AD-542 copies keep their
+# blob until their rollout legs move them the same way.
+GPU_SENT_BASELINE=0
 
 DIFF_BASE="${GPU_RUNNER_DIFF_BASE:-$(git rev-parse --verify main 2>/dev/null || git rev-parse --verify origin/main 2>/dev/null || true)}"
 
@@ -650,10 +657,10 @@ else
     tail -n 30 "$gpu_umb_err" >&2
     fail "g6: helm template of $GPU failed (log kept at $gpu_umb_err)"
   fi
-  if python3 - "$gpu_umb" "$GPU_SENT_BASELINE" "$APP" "$WORK/g6-count" <<'PY'
-import json, sys, yaml
+  if python3 - "$gpu_umb" "$GPU_SENT_BASELINE" "$WORK/g6-count" <<'PY'
+import sys
 
-render, baseline, app, count_file = sys.argv[1:5]
+render, baseline, count_file = sys.argv[1:4]
 ok_n = 0
 
 def ok(msg):
@@ -668,23 +675,8 @@ def bad(msg):
 try:
     got = sum(1 for line in open(render) if 'OVERRIDE_' in line)
     if got != int(baseline):
-        bad(f'g6: the gpu umbrella render has {got} OVERRIDE_ lines, expected the pinned baseline {baseline} (the legacy OVERRIDE_VIA_CLUSTER_ANNOTATION trio on one values-JSON line). The runner follows the current custom-values standard, so this ticket must not move the count; a legitimate baseline move updates the constant in the same change.')
+        bad(f'g6: the gpu umbrella render has {got} OVERRIDE_ lines, expected the pinned baseline {baseline} (gpu joined the canonical trio at AD-530 C07/H13: the whole-values blob is gone, so nothing may leak a sentinel — a re-inline or a new sentinel both redden here; any future baseline move rides the g6 same-change law)')
     ok(f'g6: gpu umbrella sentinel sweep unchanged at the pinned baseline ({got} line)')
-
-    found = False
-    for d in yaml.safe_load_all(open(render)):
-        if not d or d.get('kind') != 'ApplicationSet':
-            continue
-        for el in d['spec']['generators'][0]['matrix']['generators'][1]['list']['elements']:
-            vals = el.get('values')
-            if isinstance(vals, dict) and app in vals:
-                found = True
-                blob = json.dumps(vals[app])
-                if 'OVERRIDE_' in blob:
-                    bad(f'g6: the {app} Application values JSON carries an OVERRIDE_* sentinel: {blob[:300]} (the chart sentinel must be matched 1:1 by the real UUID in custom-values/gpu)')
-    if not found:
-        bad(f'g6: no {app} key in the ApplicationSet values blob — the release would render with only the chart defaults')
-    ok(f'g6: the {app} Application values JSON is sentinel-free')
 
     with open(count_file, 'w') as f:
         f.write(str(ok_n))
@@ -697,6 +689,65 @@ PY
     checks=$((checks + $(cat "$WORK/g6-count")))
   else
     exit 1
+  fi
+fi
+
+# --- g6b: forgejo-runner-gpu child-slice sentinel sweep (AD-530 C01 re-home) --
+# The deploy-time JSON every child reads is the base chart's appset-charts
+# render of the valueFiles (dev-forgejo-runner t10's ground-truth method) —
+# the AD-530 C01 parity legs proved the inline umbrella blob never added to
+# it, so this leg holds in BOTH groups (gpu now ships canonical like dev
+# since C07/H13; the eight AD-542 copies still carry their blob and pass
+# the same assertion). The release must reach the Application with a
+# resolved, sentinel-free slice.
+if [ "$skip_helm" -eq 1 ]; then
+  skip "g6b: child-slice sweep not run (dependency builds unavailable)"
+else
+  baseumb_copy="$WORK/base-copy"
+  cp -R charts/base/. "$baseumb_copy"/
+  base_dep_log="$baseumb_copy/dependency-build.log"
+  if ! (cd "$baseumb_copy" && "$helm_bin" dependency build . >"$base_dep_log" 2>&1); then
+    if grep -qiE 'dial tcp|no such host|connection refused|TLS handshake|network is unreachable|Failed to download|failed to fetch|could not download' "$base_dep_log"; then
+      skip "g6b: helm dependency build could not reach the registry for charts/base here — the child-slice leg was not run (log kept at $base_dep_log)"
+    else
+      tail -n 30 "$base_dep_log" >&2
+      fail "g6b: helm dependency build failed for charts/base (log kept at $base_dep_log)"
+    fi
+  else
+    gpu_children="$WORK/gpu-children.yaml"
+    gpu_children_err="$WORK/gpu-children.err"
+    if ! "$helm_bin" template gpu "$baseumb_copy" -f "$GPU_VALUES" -f "$GPU_CV" \
+        --set domain=spencerslab.com --set clusterName=gpu --set serviceName=gpu \
+        --show-only templates/appset-charts.yaml >"$gpu_children" 2>"$gpu_children_err"; then
+      tail -n 30 "$gpu_children_err" >&2
+      fail "g6b: helm template of charts/base (-f $GPU_VALUES -f $GPU_CV) failed (log kept at $gpu_children_err)"
+    elif python3 - "$gpu_children" "$APP" "$WORK/g6b-count" <<'PY'
+import json, sys, yaml
+
+render, app, count_file = sys.argv[1:4]
+docs = [d for d in yaml.safe_load_all(open(render)) if d]
+el = None
+for d in docs:
+    if d.get('kind') != 'ApplicationSet':
+        continue
+    for e in d['spec']['generators'][0]['matrix']['generators'][1]['list']['elements']:
+        if e.get('appName') == app:
+            el = e
+if el is None:
+    print(f'FAIL: g6b: no {app} element in the gpu-charts-appset render — the release would never be created (the charts: entry vanished from the valueFiles chain)', file=sys.stderr)
+    sys.exit(1)
+blob = json.dumps(el.get('values') or {})
+if 'OVERRIDE_' in blob:
+    print(f'FAIL: g6b: the {app} child slice JSON carries an OVERRIDE_* sentinel: {blob[:300]} (the chart sentinel must be matched 1:1 by the real UUID in custom-values/gpu)', file=sys.stderr)
+    sys.exit(1)
+open(count_file, 'w').write('1')
+print(f'ok: g6b — the {app} child-slice JSON is sentinel-free on the valueFiles transport')
+PY
+    then
+      checks=$((checks + $(cat "$WORK/g6b-count")))
+    else
+      exit 1
+    fi
   fi
 fi
 

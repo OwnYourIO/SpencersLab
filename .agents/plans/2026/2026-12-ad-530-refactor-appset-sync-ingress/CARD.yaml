@@ -1,0 +1,165 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-30T08:24:10-0700, from get_card_details via agent-coord ses_d3881e915ffevVWvBH8uTfHLoV
+# writer: agent-coord (ad-530-refactor-appset-sync-ingress)   role: claimed card of this run
+# degrade note: the deployed build's payload carries no comments/attachments/
+#   sessions_stack keys (pre-cf-169/C14 projection); fields below are the live
+#   answer verbatim. The run's own claim comment (id cThraM6M44fziN9Cs) exists on
+#   the card and is not rendered here — read it live via list_comments if needed.
+id: KS8cEgBt3khFryrEM
+card_number: 530
+title: "Restructure: single-pass ApplicationSet sync + chart-local ingress generation"
+description: |
+  Goal: restructure the ApplicationSet wiring to cut the number of ArgoCD sync passes a change needs before it lands, and move ingress generation out of the services values files into the charts where the ingresses belong. Experiment target: the DEV cluster (already backed up - safe to break).
+
+  ## Issue 1 - multi-stage sync fan-through
+  Appsets must dynamically take input from: CLI input, cluster secret, custom-values, values from the service, or values from the chart. That works today, but the layers make one change take ~3 syncs: custom-values change -> sync 1 rolls it into the appset; sync 2 turns appset changes into Application changes; sync 3 lands the changes in the cluster. CONFIRM this model first (it may be partly wrong). Then reduce syncs: goal is sync the appset once, wait for it to finish, then sync everything; a more direct single-pass shape is even better if achievable. Suspects to investigate: sync-wave tuning across the appset->app chain, and problematic cross-application sync ordering/dependencies.
+
+  ## Issue 2 - ingress generation relocation
+  Ingresses are standard enough that a generic ingress generator exists in all clusters - but it was implemented inconsistently. Target shape: the ingress definition lives in EACH CHART's values file, with the generator in the base layer creating all the objects for all charts in that cluster. Today this basically lives in the services values.yaml (e.g. services/infra/prod/templates/generic-ingress.yaml + its values entries). Split it up and push it into the charts where it belongs. Key design question: how arg-passing works through the appset -> Application -> chart chain so a base generator can consume per-chart ingress definitions.
+
+  ## Issue 3 - proxy-local globbing (owner text was cut off - CONFIRM)
+  Owner ask (truncated): 'I'm getting to the point where I [would] like at least proxy-local to have a more glob...' - best guess: glob-driven discovery of services in the proxy-local appset instead of enumerated values entries. Plan must include a proposal for this and carry the confirmation as an open question.
+
+  ## Owner run directives
+  - Model: run ALL roles in this ticket on the same model the launching session runs - openrouter/qwen/qwen3.8-flash (Model(s): Qwen Flash, hosted - hence the Provider: API label).
+  - Owner input is wanted once the plan is put together (Planning stop / plan-approval pause).
+  - Dev cluster is the experiment surface; it is backed up.
+  - Repo: SpencersLab; validation per repo law (helm lint/template, render diffs, dev-cluster read-back); nothing applies to prod from this run.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -44
+parent_id: null
+label_ids: ["f3sKNX"]
+labels:
+  f3sKNX: "Provider: API"
+custom_fields:
+  "Sessions": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": "coord-board-pr"
+  "Variant": null
+checklists:
+  - id: JykNYsJeg4rZ4DCcF
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: bDihnnCJBHyfrGSC5
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: QzsA9EGoApf2vCFyF
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: BFWKYGpNauKzhg75q
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Initial Deployment"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: xD62bcqEusWTyn3M3
+    title: "Human in the Loop"
+    items:
+      - title: "Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []

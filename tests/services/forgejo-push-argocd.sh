@@ -130,6 +130,20 @@ for arm in ('workflow_call', 'workflow_dispatch'):
          f'{arm}.inputs.select description {desc!r} must name the cluster-target domain and carry the comma grammar (D29c/D21)')
 need(str(doc.get('name') or '') == 'Push ArgoCD syncs',
      f'workflow display name is {doc.get("name")!r}, expected "Push ArgoCD syncs" (C07 Task 2)')
+
+# --- AD-530 D14/H2 passes input (dispatch-only, default 3, per-fire flag) -----
+call_inputs = ((trig.get('workflow_call') or {}).get('inputs') or {})
+disp_inputs = ((trig.get('workflow_dispatch') or {}).get('inputs') or {})
+need('passes' in disp_inputs,
+     'workflow_dispatch carries no passes input — the per-fire flag (AD-530 D14) must reach the manual leg')
+need('passes' not in call_inputs,
+     'workflow_call declares passes — main-sync passes no inputs (D27); a call-declared input invites the called path to move the fleet default, which is the owner sign-off leg (H2/C06), never a workflow-side flip')
+ps = disp_inputs.get('passes') or {}
+need(isinstance(ps, dict) and str(ps.get('type')) == 'string' and str(ps.get('default')) == '3',
+     f'dispatch passes input is {ps!r}, expected a string defaulting to 3 (H2: the fleet default STAYS 3 — --passes 1 must be exercisable per fire, never by default)')
+pdesc = str(ps.get('description') or '')
+need('1-5' in pdesc and 'default' in pdesc.lower(),
+     f'dispatch passes description {pdesc!r} must state the 1-5 validated range and the keeps-default posture')
 names = [str((j or {}).get('name') or '') for j in jobs.values()]
 need(names and all(names), f'jobs without a name: field: {sorted(jobs)} (D31: unique job name fields are the expansion display rows)')
 need(len(set(names)) == len(names), f'job name fields not unique: {names}')
@@ -146,7 +160,10 @@ import sys, yaml
 raw = open(sys.argv[1]).read()
 jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
 GUARD = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
-LABELS = {'ubuntu-latest', 'ubuntu-24.04', 'ubuntu-22.04', 'docker', 'node22'}
+# ubuntu-26.04 joined the fleet's runner labels with the cf-221-era image
+# moves; the roster tracks the labels that actually exist on the forge — a
+# label rename is a suite-side re-home, never a workflow-side downgrade.
+LABELS = {'ubuntu-latest', 'ubuntu-22.04', 'ubuntu-24.04', 'ubuntu-26.04', 'docker', 'node22'}
 
 
 def need(cond, msg):
@@ -303,10 +320,20 @@ for key in ('ARGOCD_SYNC_TOKENS', 'vars.ARGOCD_SYNC_TOKENS', 'secrets.ARGOCD_SYN
 for key in ('vars.ARGOCD_HOOK_URL', 'secrets.ARGOCD_HOOK_SECRET'):
     need(count(key) == 0, f'{key} still appears — the relay-era vault pair stays disposed')
 
-# No repo destination URL literal; hosts are instance-side org values.
+# No repo destination URL literal; hosts are instance-side org values. The
+# forgejo.server_url CONTEXT is the sanctioned composition input for the
+# canonical clone identity (FANOUT_SERVER_URL, cf-251/R7 tracked-repos: "no
+# workflow names an INSTANCE URL" — a derived context ref is the opposite of a
+# literal). The pin moved from a flat ban to exactly-one context binding +
+# zero literals; AD-530 surfaced this drift behind the a3 label red.
 for host in ('github.com/', 'git.scifi.farm/'):
     need(host not in raw, f'repo URL literal {host} is in the file (destinations are instance-side vars)')
-need('forgejo.server_url' not in raw, 'forgejo.server_url is in the file')
+n_ctx = len(re.findall(r'forgejo\.server_url', raw))
+env_lines = [ln for ln in raw.splitlines() if re.search(r'FANOUT_SERVER_URL:\s*\$\{\{\s*forgejo\.server_url\s*\}\}', ln)]
+need(n_ctx == len(env_lines) and len(env_lines) == 1,
+     f'forgejo.server_url appears {n_ctx} time(s), expected exactly the one FANOUT_SERVER_URL env binding (the canonical-identity composition point; a second use would start naming hosts again)')
+need(not re.search(r'https?://[A-Za-z0-9.-]+\.(?:scifi\.farm|spencerslab\.com|local|lan)\b', raw),
+     'a literal instance URL appears in the file — hosts stay derived (the ban the flat forgejo.server_ref check predates and approximated)')
 reserved = re.findall(r'(?:secrets|vars)\.((?:GITHUB|FORGEJO)[A-Za-z0-9_]*)', raw)
 need(not reserved, f'reserved-prefix key reference(s): {", ".join(reserved)}')
 for tok in ('FORGEJO_TOKEN', 'GITHUB_TOKEN'):
@@ -379,13 +406,17 @@ fbody = str(filt.get('run', ''))
 fcode = '\n'.join(ln for ln in fbody.splitlines() if not ln.lstrip().startswith('#'))
 blob = '\n'.join(str(s.get('run', '')) for s in steps if s.get('run'))
 
-# env inventory across the job: exactly the five pinned names.
+# env inventory across the job: the pinned names. The FANOUT_* pair joined
+# with the R7 tracked-repos cutover (cf-251) — this inventory sat masked
+# behind the a3/a5 drift reds until AD-530 re-homed them; the set is still
+# EXACT (an eighth name would fork a values surface).
 env_kv = {}
 for src in [job.get('env') or {}] + [s.get('env') or {} for s in steps]:
     for k, v in src.items():
         env_kv[k] = str(v)
-need(set(env_kv) == {'SECRETS_JSON', 'VARS_JSON', 'ARGOCD_PAIRS_FILE', 'EVT_REF', 'GH_REF'},
-     f'job+step env keys are {sorted(env_kv)}, expected EXACTLY SECRETS_JSON + VARS_JSON (filter step) + ARGOCD_PAIRS_FILE + EVT_REF + GH_REF (fan-out step) (C13 AC2/AC3)')
+need(set(env_kv) == {'SECRETS_JSON', 'VARS_JSON', 'ARGOCD_PAIRS_FILE', 'EVT_REF', 'GH_REF',
+                     'FANOUT_SERVER_URL', 'FANOUT_REPOSITORY'},
+     f'job+step env keys are {sorted(env_kv)}, expected SECRETS_JSON + VARS_JSON (filter step) + ARGOCD_PAIRS_FILE + EVT_REF + GH_REF + FANOUT_SERVER_URL + FANOUT_REPOSITORY (fan-out step) (C13 AC2/AC3 + the cf-251 canonical-identity pair)')
 
 # Context wiring, cf-56 D4 form: EVT_REF at the native forgejo.event.ref
 # context; GH_REF keeps github.ref with the compat note.
@@ -761,5 +792,152 @@ PY
   ok "a9: executed grammar over the fan-out block (python3 recorder stub; real roster + a 3-cluster delivered pairs file) — blank/all == the single invocation on the filter's full file; 'home , media' == the PAIRED scratch projection (both sides together in a mktemp dir, real --check green, filter file and roster byte-unchanged, no token in argv); 'ghost' == announced no-op exit 0; mixed drops with the announce (D29c recut for the R8 channel)"
 }
 leg_a9 || fail "a9: see the a9 detail above"
+
+# --- a10: the AD-530 passes threading (static byte-pins + executed per-fire) --------
+# Static: both invocation sites ride "$PASSES"; the default assignment reads 3;
+# no numeric --passes literal survives at any call site (a hardcoded flip IS
+# the fleet change H2 defers to the owner); the dispatch range gate is the
+# 1|2|3|4|5 case. Executed: the a9 recorder, now with the passes placeholder
+# substituted per fire — call-path (empty) fans --passes 3, a dispatched 1
+# reaches the script, an out-of-range value announces and keeps 3, and a
+# literal expression leak keeps 3 (the F3 class generalized).
+if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+raw = open(sys.argv[1]).read()
+jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
+job = jobs.get('sync-fanout') or {}
+steps = [s for s in (job.get('steps') or []) if isinstance(s, dict)]
+blob = '\n'.join(str(s.get('run', '')) for s in steps if s.get('run'))
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: a10: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+invoc = [ln.strip() for ln in blob.splitlines()
+         if 'argocd-fanout.py' in ln and not ln.strip().startswith('#')]
+need(len(invoc) == 2, f'{len(invoc)} invocation lines, expected the two select arms')
+for ln in invoc:
+    need(ln.endswith('--passes "$PASSES"'),
+         f'invocation does not thread the passes variable: {ln[:120]!r} (both arms ride the ONE resolution above the case)')
+defaults = re.findall(r'^\s*PASSES=3\s*$', blob, re.MULTILINE)
+need(len(defaults) == 1, f'{len(defaults)} literal PASSES=3 default lines, expected exactly one (the fleet default reads 3 — AC3)')
+need(not re.search(r'--passes\s+[0-9]', '\n'.join(invoc)),
+     'a numeric --passes literal sits at an invocation — the fleet flip to 1 is the owner sign-off leg (D14/H2), never a workflow-side flip; the per-fire value reaches the script only through "$PASSES" (prose comments may name the default)')
+need(re.search(r'1\|2\|3\|4\|5\)', blob),
+     'the dispatch passes gate must validate the 1-5 range exactly (chunk C02: optional input, default 3, validated 1-5)')
+need(blob.count('keeping default 3') == 3,
+     'the leak/default announces: two expression-leak guards + one out-of-range announce, each naming the keeps-3 posture (never a silent partial value)')
+need('inputs.passes' in raw and 'forgejo.event.inputs.passes' in raw,
+     'the passes dual read is incomplete — inputs.passes (called form) + forgejo.event.inputs.passes (dispatch form) both stand (the select dual-read pattern, D29d)')
+PY
+then
+  fail "a10: see the a10 detail above"
+fi
+ok "a10 static: both invocations thread \"\$PASSES\", the literal default reads 3 exactly once, zero numeric --passes literals (H2 flip ban), the 1-5 gate and the dual read stand"
+
+leg_a10() {
+  local sdir; sdir=$(mktemp -d /tmp/opencode/forgejo-push-argocd-a10.XXXXXX) \
+    || { printf 'FAIL: a10: harness could not stage the scratch dir\n' >&2; return 1; }
+  mkdir -p "$sdir/repo/scripts" "$sdir/bin" "$sdir/tmp"
+  cp "$FANOUT" "$sdir/repo/scripts/argocd-fanout.py" || { printf 'FAIL: a10: harness could not copy the fanout script\n' >&2; return 1; }
+  cp "$ROSTER" "$sdir/repo/scripts/argocd-fanout.json" || { printf 'FAIL: a10: harness could not copy the roster\n' >&2; return 1; }
+  local jwt='aaa.bbb.ccc'
+  python3 - "$sdir/tmp/pairs.json" "$jwt" <<'PY'
+import json, os, sys
+p, jwt = sys.argv[1:3]
+pairs = {}
+for c in ('dev',):
+    pairs['ARGOCD_SYNC_%s_URL' % c.upper()] = 'https://%s.cluster.example' % c
+    pairs['ARGOCD_SYNC_%s_TOKEN' % c.upper()] = jwt
+with open(p, 'w') as f:
+    json.dump(pairs, f, sort_keys=True)
+os.chmod(p, 0o600)
+PY
+  if ! python3 - "$WF" "$sdir/block.sh" <<'PY'
+import re, sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+job = jobs.get('sync-fanout') or {}
+cands = [str(s.get('run', '')) for s in (job.get('steps') or [])
+         if isinstance(s, dict) and any(
+             'argocd-fanout.py' in ln and not ln.lstrip().startswith('#')
+             for ln in str(s.get('run', '')).splitlines())]
+if len(cands) != 1:
+    print(f'FAIL: a10: {len(cands)} run bodies invoke argocd-fanout.py — the executed battery needs exactly the one fan-out step', file=sys.stderr)
+    sys.exit(1)
+body = cands[0]
+# select and passes placeholders FIRST (both carry an inputs.* name), then the
+# generic sweep; the generic sweep must find nothing left of the dual reads.
+body = re.sub(r'\$\{\{[^}]*inputs\.select[^}]*\}\}', '@SEL@', body)
+body = re.sub(r'\$\{\{[^}]*inputs\.passes[^}]*\}\}', '@P@', body)
+body = re.sub(r'\$\{\{[^}]*\}\}', '', body)
+if '${{' in body:
+    print('FAIL: a10: staging left an unresolved expression interpolation in the run body', file=sys.stderr)
+    sys.exit(1)
+open(sys.argv[2], 'w').write(body)
+PY
+  then
+    return 1
+  fi
+  local REAL_PYTHON; REAL_PYTHON=$(command -v python3)
+  {
+    printf '#!/usr/bin/env bash\n'
+    printf 'HIT=\nfor a in "$@"; do case "$a" in *argocd-fanout.py*) HIT=1;; esac; done\n'
+    printf 'if [ -n "$HIT" ]; then prev=""; pv=""; for a in "$@"; do [ "$prev" = "--passes" ] && pv="$a"; prev="$a"; done; printf "argv=%%s\\npasses=%%s\\n" "$*" "$pv" >> "$PYTHONRECORD"; exit 0; fi\n'
+    printf 'exec "$REAL_PYTHON" "$@"\n'
+  } > "$sdir/bin/python3"
+  chmod +x "$sdir/bin/python3"
+
+  run_a10() { # run_a10 <label> <PVALUE> — blank select (delivered fleet) throughout
+    local label="$1" pv="$2"
+    : > "$sdir/$label.rec"
+    sed -e "s|@SEL@||g" -e "s|@P@|$pv|g" "$sdir/block.sh" > "$sdir/$label.sh"
+    local rc=0
+    ( cd "$sdir/repo" && env PATH="$sdir/bin:$PATH" REAL_PYTHON="$REAL_PYTHON" \
+        PYTHONRECORD="$sdir/$label.rec" \
+        EVT_REF=refs/heads/main GH_REF= \
+        ARGOCD_PAIRS_FILE="$sdir/tmp/pairs.json" \
+        RUNNER_TEMP="$sdir/tmp" TMPDIR="$sdir/tmp" \
+        bash "$sdir/$label.sh" ) >"$sdir/$label.out" 2>"$sdir/$label.err" || rc=$?
+    printf '%s' "$rc" > "$sdir/$label.rc"
+    cat "$sdir/$label.out" "$sdir/$label.err" > "$sdir/$label.log"
+  }
+  passes_of() { sed -n 's/^passes=//p' "$1" | head -1; }
+
+  # Called path / unset dispatch input: the fleet default 3 rides the fan.
+  run_a10 keep3 ''
+  [ "$(cat "$sdir/keep3.rc")" = 0 ] || { printf 'FAIL: a10: the default run exited %s (see %s)\n' "$(cat "$sdir/keep3.rc")" "$sdir/keep3.log" >&2; return 1; }
+  [ "$(passes_of "$sdir/keep3.rec")" = "3" ] \
+    || { printf 'FAIL: a10: the blank-passes run fanned --passes %s, expected the fleet default 3 (H2: no automated flip)\n' "$(passes_of "$sdir/keep3.rec")" >&2; return 1; }
+
+  # Dispatch --passes 1: the per-fire flag reaches the script (D14 proven mode).
+  run_a10 fire1 '1'
+  [ "$(passes_of "$sdir/fire1.rec")" = "1" ] \
+    || { printf 'FAIL: a10: a dispatched passes=1 fanned --passes %s, expected 1 — the per-fire flag must be exercisable\n' "$(passes_of "$sdir/fire1.rec")" >&2; return 1; }
+
+  # Out of range: announced, default kept (the step never hand-writes an exit).
+  run_a10 oob '7'
+  [ "$(cat "$sdir/oob.rc")" = 0 ] || { printf 'FAIL: a10: an out-of-range value exited %s — it must announce and keep 3, green (the script owns exits)\n' "$(cat "$sdir/oob.rc")" >&2; return 1; }
+  [ "$(passes_of "$sdir/oob.rec")" = "3" ] \
+    || { printf 'FAIL: a10: out-of-range fanned --passes %s, expected the kept default 3\n' "$(passes_of "$sdir/oob.rec")" >&2; return 1; }
+  grep -q 'outside 1-5' "$sdir/oob.log" \
+    || { printf 'FAIL: a10: the out-of-range announce is silent — drops are loud (D21 doctrine)\n' >&2; return 1; }
+
+  # Literal-expression leak (the F3 class): resolves to the default, never a
+  # templated string into the fan.
+  run_a10 leak '{{ inputs.passes }}'
+  [ "$(passes_of "$sdir/leak.rec")" = "3" ] \
+    || { printf 'FAIL: a10: a leaked literal fanned --passes %s, expected 3 (unresolved expressions resolve to the default)\n' "$(passes_of "$sdir/leak.rec")" >&2; return 1; }
+  grep -q 'unresolved' "$sdir/leak.log" \
+    || { printf 'FAIL: a10: the literal leak was not announced\n' >&2; return 1; }
+
+  rm -rf "$sdir"
+  ok "a10 executed (python3 recorder stub, real roster + one delivered pair): blank/called keeps --passes 3, a dispatched 1 reaches the script per fire (D14), 7 announces outside-1-5 and keeps 3, an unresolved literal keeps 3 (H2 flip ban proven, not asserted)"
+}
+leg_a10 || fail "a10: see the a10 detail above"
 
 printf 'PASS: forgejo-push-argocd checks (%d ok)\n' "$checks"

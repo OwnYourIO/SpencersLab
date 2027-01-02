@@ -315,33 +315,53 @@ else
   fi
   ok "g-sso-3: the coder-secrets render carries all seven keys, forgejo + canonical AUTH_URL, both test UUIDs, no sentinel"
 
-  # Leg 2 — the umbrella's ApplicationSet values blob is what ArgoCD feeds the
-  # external coder chart, so the annotation must be visible there.
-  if python3 - "$gpu_out" "$RELOADER_KEY" <<'PY'
+  # Leg 2 — the transport ArgoCD feeds the external coder chart: the deploy-
+  # time slice is the base chart's appset-charts render of the service values
+  # (dev-forgejo-runner t10's ground-truth method; tests/appset-single-pass/
+  # child-parity.sh leg5 proves the inline umbrella blob never added to it, so
+  # this holds in BOTH AD-530 groups — dev, gpu and grow carry the canonical
+  # empty element since C07/H13, and the eight AD-542 copies still ship the
+  # blob and pass the same assertion. The reloader annotation must be visible
+  # on that child slice.
+  coder_base_copy="$WORK/gpu-coder-sso-base"
+  cp -R charts/base/. "$coder_base_copy"/
+  coder_dep_log="$coder_base_copy/dependency-build.log"
+  if ! (cd "$coder_base_copy" && "$helm_bin" dependency build . >"$coder_dep_log" 2>&1); then
+    if grep -qiE 'dial tcp|no such host|connection refused|TLS handshake|network is unreachable|Failed to download|failed to fetch|could not download' "$coder_dep_log"; then
+      skip "g-sso-3: helm dependency build could not reach the registry for charts/base here — the coder slice transport leg was not run (log kept at $coder_dep_log)"
+    else
+      tail -n 30 "$coder_dep_log" >&2
+      fail "g-sso-3: helm dependency build failed for charts/base (log kept at $coder_dep_log)"
+    fi
+  elif ! "$helm_bin" template gpu "$coder_base_copy" -f "$GPU_VALUES" \
+      --set domain=spencerslab.com --set clusterName=gpu --set serviceName=gpu \
+      --show-only templates/appset-charts.yaml >"$WORK/gpu-children.yaml" 2>"$WORK/gpu-children.err"; then
+    tail -n 20 "$WORK/gpu-children.err" >&2
+    fail "g-sso-3: helm template of charts/base with -f $GPU_VALUES failed (coder slice transport leg; log kept at $WORK/gpu-children.err)"
+  elif ! python3 - "$WORK/gpu-children.yaml" "$RELOADER_KEY" <<'PY'
 import sys, yaml
 
 docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
 key = sys.argv[2]
-blob = None
+slice_ = None
 for d in docs:
     if d.get('kind') != 'ApplicationSet':
         continue
     for e in d['spec']['generators'][0]['matrix']['generators'][1]['list']['elements']:
-        v = e.get('values')
-        if isinstance(v, dict) and 'coder' in v:
-            blob = v['coder']
-if blob is None:
-    print('FAIL: g-sso-3: no gpu ApplicationSet generator element carries the coder chart values blob', file=sys.stderr)
+        if e.get('appName') == 'coder':
+            slice_ = e.get('values') or {}
+if not isinstance(slice_, dict) or 'coder' not in slice_:
+    print('FAIL: g-sso-3: the gpu-charts-appset has no coder element carrying the coder chart slice — post AD-530 C01 the transport is the base render of the service values and it must carry it (the umbrella blob is gone by design)', file=sys.stderr)
     sys.exit(1)
-ann = (((blob.get('coder') or {}).get('podAnnotations')) or {})
+ann = ((slice_['coder'].get('podAnnotations')) or {})
 if ann.get(key) != 'true':
-    print(f'FAIL: g-sso-3: the coder chart values blob ships podAnnotations {ann!r} — {key}="true" is not in the values ArgoCD passes to the external chart', file=sys.stderr)
+    print(f'FAIL: g-sso-3: the coder child slice ships podAnnotations {ann!r} — {key}="true" is not in the values ArgoCD passes to the external chart', file=sys.stderr)
     sys.exit(1)
 PY
   then
-    ok "g-sso-3: the gpu ApplicationSet values blob hands the coder chart ${RELOADER_KEY}=\"true\""
-  else
     exit 1
+  else
+    ok "g-sso-3: the gpu-charts-appset coder slice hands the coder chart ${RELOADER_KEY}=\"true\" (valueFiles transport, AD-530 C01 re-home)"
   fi
 
   # Leg 3 — real Deployment proof: gpu consumes the official chart, so render

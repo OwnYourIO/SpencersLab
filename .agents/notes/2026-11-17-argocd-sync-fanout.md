@@ -255,13 +255,23 @@ this line at column 0 (human-executed observation, the job's own stdout):
 
 and exits green: zero sockets opened, no table, no summary. The ref comes from the
 fallback chain `EVT_REF → GH_REF → refs/heads/main` (dispatch/first-push), and the
-call `python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes 3`
+call `python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes "$PASSES"`
 is deliberately UN-guarded under `set -euo pipefail` — a RED `sync-fanout` job means a
 pair-integrity or globals problem (§8) naming the category or raw key, or a target
-whose FINAL pass did not end ok/disabled (§5). `--passes 3` is the interim
-convergence lever (owner interim ruling 2026-12-10): the whole attempt-ALL fleet
-pass repeats 3 times per fire — app GENERATION ORDERING can leave children
-ungenerated for an early re-list — and only the FINAL round decides the verdict.
+whose FINAL pass did not end ok/disabled (§5). The fleet default behind `PASSES`
+is 3, the interim convergence lever (owner interim ruling 2026-12-10): the whole
+attempt-ALL fleet pass repeats 3 times per fire — app GENERATION ORDERING can
+leave children ungenerated for an early re-list — and only the FINAL round decides
+the verdict. Since AD-530 a polled target has no blind sleep in front of its
+sweep: the wait is a convergence POLL — appset refresh-annotation ack where a
+PATCH channel exists, else ownerRef child-roster equality against the checkout,
+on two consecutive equal reads, capped by `settle_seconds` and failing open. A
+target with no observable signal (not app-set-rooted, or no checkout roster)
+keeps the designed fixed-settle floor, byte-for-byte the pre-AD-530 shape, and
+prints `lane=settle`. Retiring the default to `--passes 1` is the owner's
+sign-off leg and it waits on the fleet de-inline rollout, not only on the dev
+pilot — procedure, preconditions and read-back grammar in
+`fanout-passes-flip.md`.
 Three honest lanes, per ruling: **config/setup errors go RED** (a typo'd org key
 name must not silently lose a cluster every push forever; the RED fails fast,
 before any round dials), **a target ending the final pass failed or

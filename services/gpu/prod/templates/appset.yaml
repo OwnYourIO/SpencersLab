@@ -33,7 +33,18 @@ spec:
                   # appName: base
                   # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
                   baseChartVersion: 2026.12.20
-                  values: {{ index $ "Values" | default dict | toJson }}
+                  # Must stay empty: inlining the full values doc here made the
+                  # appset controller rewrite this Application's own valuesObject
+                  # after every git values change — the second same-revision root
+                  # sync. Git values reach the sources through the valueFiles
+                  # instead (AD-530 C07, 2027-01-01).
+                  # Pilot trio (owner directive H13, 2027-01-01): dev, gpu and grow
+                  # carry the empty element; the other EIGHT category appsets keep
+                  # the legacy inline blob ON PURPOSE — byte-exact to origin/main
+                  # until AD-542's fleet rollout moves them — so the sibling
+                  # copies are a deliberate fork, not drift (tests/appset-single-
+                  # pass/child-parity.sh leg1 pins the groups).
+                  values: {}
   template:
     metadata:
       name: '{{ `{{ .serviceName }}` }}'

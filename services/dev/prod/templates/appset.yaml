@@ -25,7 +25,18 @@ spec:
                   # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
                   # Forge-first cutover (2026-12-19): the forge registry never published 1.0.201 (legacy floor 1.0.202), so the dev cluster's chart.repo switch dead-ended the pin — jump to the latest forge stamp and track forge.
                   baseChartVersion: 2026.12.15
-                  values: {{ index $ "Values" | default dict | toJson }}
+                  # Must stay empty: inlining the full values doc here made the
+                  # appset controller rewrite this Application's own valuesObject
+                  # after every git values change — the second same-revision root
+                  # sync. Git values reach the sources through the valueFiles
+                  # instead (AD-530 C01, 2026-12-30).
+                  # Pilot trio (owner directives H12 2026-12-30 / H13 2027-01-01):
+                  # dev, gpu and grow carry the empty element. The other EIGHT
+                  # category appsets keep the legacy inline blob ON PURPOSE —
+                  # byte-exact to origin/main until AD-542's fleet rollout moves
+                  # them — so the sibling copies are a deliberate fork, not drift
+                  # (tests/appset-single-pass/child-parity.sh leg1 pins the groups).
+                  values: {}
   template:
     metadata:
       name: '{{ `{{ .serviceName }}` }}'

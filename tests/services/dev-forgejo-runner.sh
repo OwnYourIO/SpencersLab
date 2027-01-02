@@ -1447,10 +1447,10 @@ else
     fail "t9: helm template of $DEVUMB with -f custom-values failed (log kept at $dev_err)"
   fi
   [ -s "$dev_out" ] || fail "t9: helm template of $DEVUMB rendered nothing"
-  if python3 - "$dev_out" "$DEV_CV" "$WORK/dev-count" <<'PY'
+  if python3 - "$dev_out" "$DEV_CV" "$DEV_VALUES" "$WORK/dev-count" <<'PY'
 import re, sys, yaml
 
-render, dev_cv, count_file = sys.argv[1:4]
+render, dev_cv, dev_values, count_file = sys.argv[1:5]
 ok_n = 0
 
 def ok(msg):
@@ -1479,6 +1479,7 @@ def load(path):
 
 try:
     cv = load(dev_cv)
+    dv = load(dev_values)
     with open(render) as f:
         docs = [d for d in yaml.safe_load_all(f) if d]
 
@@ -1488,43 +1489,49 @@ try:
     if not appsets:
         bad('t9: no ApplicationSet named dev-appset in the dev render')
     els = appsets[0]['spec']['generators'][0]['matrix']['generators'][1]['list']['elements']
-    vals = (els[0] if els else {}).get('values')
-    if not isinstance(vals, dict):
-        bad('t9: the dev-appset generator element has no values blob')
+    el = els[0] if els else {}
+    # AD-530 C01: the element must hold the de-inline shape — the empty map,
+    # canonical keys only. What the blob used to prove about transport the
+    # t10 base render re-proves live; the content census below moves to the
+    # carrier files themselves.
+    if el.get('values') != {}:
+        bad(f't9: the dev-appset generator element carries {el.get("values")!r} — AD-530 C01 requires the empty map (git values flow through valueFiles; the blob was the second same-revision root sync)')
+    stray_keys = set(el) - {'serviceName', 'ServerSideApply', 'baseChartVersion', 'values'}
+    if stray_keys:
+        bad(f't9: the dev-appset element grew keys beyond the canonical set: {sorted(stray_keys)}')
+    ok('t9: dev-appset generator element holds the de-inline shape (values: {}, canonical keys only)')
 
-    charts = vals.get('charts') or {}
+    charts = dv.get('charts') or {}
     for key in APP_KEYS:
         e = charts.get(key)
         if not isinstance(e, dict):
-            bad(f't9: the dev-appset values blob has no charts.{key} entry (the aliased entry is missing — the app would never be created)')
+            bad(f't9: the dev service values charts: map has no {key} entry (the aliased entry is missing — the app would never be created)')
         if e.get('chart') != 'forgejo-runner':
-            bad(f't9: the dev-appset values blob has charts.{key}.chart {e.get("chart")!r}, expected forgejo-runner (the alias mechanism)')
+            bad(f't9: the dev service values charts.{key}.chart is {e.get("chart")!r}, expected forgejo-runner (the alias mechanism)')
     if 'forgejo-runner' in charts:
-        bad('t9: the dev-appset values blob still has a charts.forgejo-runner entry (it must be replaced by the aliased entry — the old app would not be pruned)')
+        bad('t9: the dev values charts: map still has a forgejo-runner entry (it must be replaced by the aliased entry — the old app would not be pruned)')
     if UNWIRED_KEY in charts:
-        bad(f't9: the dev-appset values blob still has charts.{UNWIRED_KEY} — ArgoCD would deploy a second runner against the un-wired slot (user decision 2026-10-25: dev deploys runner-dev only)')
-    ok('t9: dev-appset values blob carries charts.forgejo-runner-dev (chart: forgejo-runner) and no charts.forgejo-runner or charts.forgejo-runner-infra')
+        bad(f't9: the dev values charts: map still has {UNWIRED_KEY} — ArgoCD would deploy a second runner against the un-wired slot (user decision 2026-10-25: dev deploys runner-dev only)')
+    ok('t9: dev values charts: carries forgejo-runner-dev (chart: forgejo-runner) and no plain forgejo-runner or forgejo-runner-infra (AD-530 C01 carrier re-anchor)')
 
     for key in APP_KEYS:
-        got = ((vals.get(key) or {}).get('runner') or {}).get('url')
+        got = ((dv.get(key) or {}).get('runner') or {}).get('url')
         if got != URLS[key]:
-            bad(f't9: the dev-appset values blob has no top-level {key} slice with runner.url {URLS[key]!r} (got {got!r} — the per-app URL slice is missing or wrong)')
-    if UNWIRED_KEY in vals:
-        bad(f't9: the dev-appset values blob still has a top-level {UNWIRED_KEY} slice (un-wired 2026-10-25)')
-    ok('t9: dev-appset values blob carries the top-level forgejo-runner-dev slice with the dev slice URL https://git.scifi.farm, no infra slice')
+            bad(f't9: the dev service values have no top-level {key} slice with runner.url {URLS[key]!r} (got {got!r} — the per-app URL slice is missing or wrong; the base render at t10 re-proves it reaches the child)')
+    if UNWIRED_KEY in dv:
+        bad(f't9: the dev service values still carry a top-level {UNWIRED_KEY} slice (un-wired 2026-10-25)')
+    ok('t9: dev values carry the top-level forgejo-runner-dev slice with the dev slice URL https://git.scifi.farm, no infra slice (AD-530 C01 carrier re-anchor)')
 
-    # "Resolved" = equal to what custom-values/dev carries for that app key —
-    # the test asserts the flow, never the UUID value itself.
+    # "Resolved" rode the blob's -f CV merge before AD-530 C01; the flow is
+    # now re-proven live at the t10 base render (valueFiles + CV into the
+    # child slice). This leg keeps the source-side shape law for the UUID.
     for key in APP_KEYS:
-        want = (((cv.get(key) or {}).get('bitwardenIds') or {}).get('runner-token'))
-        got = ((vals.get(key) or {}).get('bitwardenIds') or {}).get('runner-token')
-        if got != want:
-            bad(f't9: the dev-appset values blob has {key}.bitwardenIds.runner-token {got!r}, expected the custom-values value {want!r}')
+        got = (((cv.get(key) or {}).get('bitwardenIds') or {}).get('runner-token'))
         if got != 'OVERRIDE_NEEDED' and not (isinstance(got, str) and UUID_RE.match(got)):
-            bad(f't9: the dev-appset values blob {key}.bitwardenIds.runner-token {got!r} is not a resolved UUID (and not the documented OVERRIDE_NEEDED placeholder)')
-    ok('t9: dev-appset values blob carries the resolved dev runner-token UUID under its app key')
+            bad(f't9: custom-values/dev {key}.bitwardenIds.runner-token {got!r} is not a resolved UUID (and not the documented OVERRIDE_NEEDED placeholder) — t10 proves the child slice carries whatever sits here')
+    ok('t9: custom-values/dev carries the resolved dev runner-token UUID (transport re-proven live at the t10 base render)')
 
-    subs = (vals.get('ingress') or {}).get('subdomains') or {}
+    subs = ((dv.get('ingress') or {}).get('subdomains')) or {}
     # Re-ruled by 2026/2026-10-feat-dev-mcp-fleet C01 AC5 (user ruling
     # 2026-10-24): the exact set froze the forgejo-runner-era dev surface; the
     # approved plan adds the searxng LAN host. The load-bearing claims remain:
@@ -1546,8 +1553,9 @@ try:
         bad(f't9: dev ingress.subdomains carries unapproved entries {unapproved} — only coder/git/research/cluster plus the dev-mcp-fleet C01 searxng host and the cf-93/C10 home-assistant host are sanctioned')
     ok('t9: dev ingress.subdomains within the approved set (original four + searxng + cf-93 home-assistant; no runner entry, no unapproved addition)')
 
-    # Sentinels may remain only inside the appset-generator resource (the
-    # values blob, where per-app placeholders ride to the base chart). The
+    # Sentinels may remain nowhere in the umbrella render since the AD-530 C01
+    # de-inline retired the appset-generator blob — the one document that was
+    # allowed to carry them. The
     # pinned OVERRIDE_NEEDED tolerance for forgejo-token-canonical was
     # retired together with that wiring (removed unused 2026-10-26), so NO
     # non-appset document may carry any OVERRIDE_ string. A future must-fill
@@ -1572,12 +1580,12 @@ try:
     SENT = 'OVERRIDE_VIA_CUSTOM_VALUES'
     HA_INTERIM_IDS = {'home-assistant-pg', 'mcp-pg-grow-assistant',
                       'mcp-pg-grow-assistant-sensors'}
-    ha_bw = ((vals.get('home-assistant') or {}).get('bitwardenIds') or {})
-    tolerated = {k for k, v in ha_bw.items() if v == SENT}
-    if not tolerated <= HA_INTERIM_IDS:
-        bad(f't9: the home-assistant slice carries {SENT} on {sorted(tolerated - HA_INTERIM_IDS)} beyond the C10 interim trio — the exemption covers exactly the three ids the owner comment sanctions (cf-6 OQ-E)')
-    if raw.count(SENT) > len(tolerated):
-        bad(f't9: {raw.count(SENT) - len(tolerated)} {SENT} occurrence(s) beyond the C10 home-assistant interim trio — the -f file must resolve every other sentinel it flows (cf-6 OQ-E)')
+    # AD-530 C01 retired the render-side carrier, so the cf-6 OQ-E tolerance
+    # shrinks to zero: no umbrella document may render a sentinel. The trio
+    # exemption stays live on the custom-values SOURCE side below (the owner's
+    # dev-item id hand-off is still owed — visibly broken by design).
+    if 'OVERRIDE_' in raw:
+        bad(f't9: the dev umbrella render carries {raw.count("OVERRIDE_")} OVERRIDE_* string(s) — post-de-inline no umbrella document may render a sentinel (AD-530 C01 retired the blob tolerance); close the custom-values flow, never widen this pin')
     # (B) Source side: the exemption is anchored to one FILE and three
     # KEYS — walk the PARSED values of every custom-values file (a
     # sentinel named in owner prose is a comment, not a placeholder). No
@@ -1616,7 +1624,7 @@ try:
         t = yaml.safe_dump(d)
         if 'OVERRIDE_' in t:
             bad(f"t9: non-appset document {((d.get('metadata') or {}).get('name'))!r} carries an OVERRIDE_* string — deploy-time sentinels may ride only in the appset-generator values blob, and the canonical must-fill slot was retired with its wiring")
-    ok('t9: OVERRIDE_* strings stay confined to the appset values blob, and the service sentinel rides only the C10 home-assistant interim trio — render side and custom-values source side both anchored (canonical slot retired 2026-10-26; cf-6 OQ-E exemption)')
+    ok('t9: the dev umbrella render carries zero OVERRIDE_* strings (the blob tolerance retired with the blob, AD-530 C01), and the service sentinel rides only the C10 home-assistant interim trio — custom-values source side anchored (canonical slot retired 2026-10-26; cf-6 OQ-E exemption)')
 
     with open(count_file, 'w') as f:
         f.write(str(ok_n))

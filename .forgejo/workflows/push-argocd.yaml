@@ -4,7 +4,9 @@
 # workflow_dispatch), so a cluster set can be re-synced by hand without a fan
 # fire. The inner job keeps the sync-fanout NAME — the identity the moved law
 # text narrates travels with the steps, and the operator grep for the
-# mechanism stays (D29a).
+# mechanism stays (D29a). The dispatch leg carries the per-fire passes input
+# (AD-530 D14: --passes 1 is the convergence-poll's proven mode; the fleet
+# default stays 3 until the owner's sign-off flip, runbooked in C06).
 #
 # The job IS the webhook: no external webhook exists. It drives every
 # cluster's ArgoCD API directly with the per-cluster bearer tokens through
@@ -87,6 +89,19 @@ on:
           comma-separated cluster names with per-item whitespace trim)
         required: false
         default: ''
+        type: string
+      passes:
+        # AD-530 D14/H2 (A.3 anchor): --passes 1 is the convergence-poll's
+        # PROVEN per-fire mode — this input is the per-fire flag. Declared on
+        # dispatch ONLY: the called path (main-sync) carries no input and keeps
+        # the workflow default 3 until the owner signs off the fleet flip
+        # (runbook: AD-530 C06). Validated 1-5 in the step (an out-of-range
+        # value keeps 3 with the announce — the script owns every exit code).
+        description: >-
+          Whole-fleet attempt-ALL rounds per fire (1-5; blank keeps the fleet
+          default 3; the fleet-default flip is an owner sign-off leg)
+        required: false
+        default: '3'
         type: string
 
 jobs:
@@ -173,21 +188,44 @@ jobs:
               *'{{'*) echo 'push-argocd: forgejo.event.inputs.select arrived unresolved (literal leak) — resolving empty (delivered fleet)' >&2; SEL_RAW='' ;;
             esac
           fi
+          # AD-530 D14/H2 passes resolution: the fleet default STAYS 3 on every
+          # called/push fire (no signal on Argo CD 3.6 makes a single pass
+          # provably enough — RESEARCH R1 impl #4; the flip is the owner's
+          # sign-off leg, runbooked in C06). The dispatch-only passes input is
+          # the per-fire flag: --passes 1 must be exercisable per fire now that
+          # the convergence poll landed. Same dual-read discipline as select:
+          # a still-{{-bearing leak resolves to the default 3, never to a
+          # partial value, and an out-of-range input announces and keeps 3 —
+          # the script owns exits, this step never hand-writes one.
+          PASSES=3
+          P_RAW='${{ inputs.passes }}'
+          case "$P_RAW" in
+            *'{{'*) echo 'push-argocd: inputs.passes arrived unresolved (literal leak) — keeping default 3' >&2; P_RAW='' ;;
+          esac
+          if [ -z "$P_RAW" ]; then
+            P_RAW='${{ forgejo.event.inputs.passes }}'
+            case "$P_RAW" in
+              *'{{'*) echo 'push-argocd: forgejo.event.inputs.passes arrived unresolved (literal leak) — keeping default 3' >&2; P_RAW='' ;;
+            esac
+          fi
+          case "$P_RAW" in
+            1|2|3|4|5) PASSES="$P_RAW" ;;
+            '') : ;;
+            *) echo "push-argocd: passes value $P_RAW is outside 1-5 — keeping default 3" >&2 ;;
+          esac
           case "$SEL_RAW" in
             ''|all)
               # The ruled invocation, byte-shape (blank = today; all = the
               # same delivered fleet — there is no marker/diff here to
-              # bypass). --passes 3 is the interim convergence lever (owner
-              # interim ruling 2026-12-10): one round can under-sync because
-              # app GENERATION ORDERING may hide children from an early
-              # sweep; the final round alone decides the verdict. Retire to
-              # --passes 1 when the ordering fix lands. UN-guarded on
-              # purpose: config/setup errors AND the script's own per-target
+              # bypass). --passes 3 stays the fleet default (owner interim
+              # ruling 2026-12-10 + AD-530 H2): the final round alone decides
+              # the verdict; the per-fire flag rides PASSES above. UN-guarded
+              # on purpose: config/setup errors AND the script's own per-target
               # RED (any failed or unexplained-skip target in the final pass,
               # owner ruling 2026-12-10) reach the job exit through the
               # script's exit code; the unset skip is the script's own
               # warn-green line.
-              python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes 3
+              python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes "$PASSES"
               ;;
             *)
               # List arm (D29c, recut for the R8 delivery): a PAIRED scratch
@@ -229,12 +267,21 @@ jobs:
                 echo 'push-argocd: nothing selected after gating — fan-out skipped (the next push self-heals)' >&2
               else
                 keep_json=$(jq -R . "$keep" | jq -sc .)
+                # PAIRED projection: both sides of a kept cluster move together
+                # (a half pair is config-RED in the script's own validator —
+                # a8 proves the trap) and ARGOCD_TRACKED_* rows ride along;
+                # the write lands in the 0600 scratch copy, never the filter's
+                # file. a9 executes this program for real, so its grammar
+                # cannot rot silently the way an unexecuted one did.
                 jq --argjson k "$keep_json" 'with_entries(
                   (((.key | capture("^ARGOCD_SYNC_(?<seg>.+)_(URL|TOKEN|DISABLED)$") | .seg // "")
                     | ascii_downcase | gsub("_"; "-")) as $cat
-                   | select(($k | index($cat)) or (.key | test("^ARGOCD_TRACKED_.+_REPO$"))))' "$pairs" > "$scratch/pairs.json"
+                   | select(($k | index($cat)) or (.key | test("^ARGOCD_TRACKED_.+_REPO$")))))' "$pairs" > "$scratch/pairs.json"
                 chmod 600 "$scratch/pairs.json"
-                ARGOCD_PAIRS_FILE="$scratch/pairs.json" python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes 3
+                # The same PASSES resolution governs both arms — a selected
+                # dispatch fire proves --passes 1 per fire just like the
+                # delivered-fleet one (AD-530 D14).
+                ARGOCD_PAIRS_FILE="$scratch/pairs.json" python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes "$PASSES"
               fi
               ;;
           esac

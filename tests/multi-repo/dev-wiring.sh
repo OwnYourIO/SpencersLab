@@ -120,8 +120,8 @@ fi
 
 # --- t1: appset Applications cover both workloads (C05 AC1) -------------------
 if want t1; then
-  if python3 - "$UMB_RENDER" <<'PY'
-import sys, yaml
+  if python3 - "$UMB_RENDER" "$DEV_VALUES" <<'PY'
+import re, sys, yaml
 
 docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if isinstance(d, dict)]
 def bad(msg):
@@ -132,31 +132,33 @@ appsets = [d for d in docs if d.get('kind') == 'ApplicationSet'
            and (d.get('metadata') or {}).get('name') == 'dev-appset']
 if not appsets:
     bad('no ApplicationSet named dev-appset in the umbrella render')
+el = appsets[0]['spec']['generators'][0]['matrix']['generators'][1]['list']['elements'][0]
+# AD-530 C01: the element must stay the de-inline shape — values: {} with no
+# git-flow keys (the whole-values blob this leg used to read was the root
+# Application's self-update cycle, B.2).
+if el.get('values') != {}:
+    bad(f'the dev-appset element carries {el.get("values")!r} — post AD-530 C01 it must stay the empty map (git values ride the valueFiles)')
 
-# Collect every charts dict from every list-generator elements blob — the
-# walk survives matrix/generator nesting reshuffles (dev-forgejo proved the
-# current shape is generators[0].matrix.generators[1].list.elements).
-charts = {}
-def walk(node):
-    if isinstance(node, dict):
-        if 'elements' in node and isinstance(node['elements'], list):
-            for el in node['elements']:
-                if isinstance(el, dict) and isinstance(el.get('values'), dict):
-                    charts.update(el['values'].get('charts') or {})
-        for v in node.values():
-            walk(v)
-    elif isinstance(node, list):
-        for v in node:
-            walk(v)
-walk(appsets[0])
+# The Applications contract now reads its carrier directly: the service values
+# charts: map is what the base appset-charts render turns into one Application
+# per entry (the transport itself is re-proven at dev-forgejo-runner t10 and
+# per category in tests/appset-single-pass/child-parity.sh leg5). Anchor-lenient
+# load, the t3 convention of this suite.
+lines = []
+for line in open(sys.argv[2], encoding='utf8'):
+    line = re.sub(r':[ \t]+&[A-Za-z0-9_-]+', ':', line)
+    line = re.sub(r':[ \t]+\*[A-Za-z0-9_-]+', ': ANCHOR_REF', line)
+    lines.append(line)
+sv = yaml.safe_load(''.join(lines)) or {}
+charts = sv.get('charts') or {}
 
 for app in ('home-assistant', 'mosquitto'):
     e = charts.get(app)
     if not isinstance(e, dict):
-        bad(f'the dev-appset values blob lacks charts.{app} — the charts: entry is what generates the Application (appName==chart name, service-name law)')
+        bad(f'the dev values charts: map lacks {app} — the charts: entry is what generates the Application (appName==chart name, service-name law)')
     if e.get('namespace') != 'default':
         bad(f'charts.{app}.namespace is {e.get("namespace")!r}, expected default (the dev cluster runs everything in default)')
-print('ok: t1 — dev-appset covers charts.home-assistant and charts.mosquitto, both namespace default (C05 AC1)')
+print('ok: t1 — dev-appset element is de-inlined (values: {}) and dev values charts: cover home-assistant + mosquitto, both namespace default (C05 AC1, AD-530 C01 carrier re-anchor)')
 PY
   then checks=$((checks + 1)); else fail 't1: the appset Applications contract is not satisfied (reason printed above)'; fi
 fi

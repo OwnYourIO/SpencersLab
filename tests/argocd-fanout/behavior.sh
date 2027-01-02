@@ -26,7 +26,13 @@
 # contract" + DECISIONS OQ-A block. AC trace: t1[AC1] t2[AC1 guard] t3–t5[AC7
 # env-channel preservation] t6[AC3] t7[AC4] t8[AC5] t9[AC5] t10–t13[AC5
 # core + channel-independence twins] t14[CLI contract] t15[AC6/AC8] t17[interim
-# 3-pass fan-out ruling 2026-12-10].
+# 3-pass fan-out ruling 2026-12-10]. AD-530 C02 leg map: t2 extended [C02 AC4
+# banned-signal sweep], t5 extended [settle-lane fallback shape], t15 extended
+# [moved-group re-lock], t18 [roster oracle + gate mirror incl. the charts/base
+# merge — AD-530 C02 round2], t19 [ack lane],
+# t20 [capability-detect lanes], t21 [error gates only], t22 [two-stable reads],
+# t23 [parse-vs-helm-render cross-check over the 11 cats — C02 round2 MAJOR-1
+# proof, the review's method folded in as an executed leg].
 # Ruling (j) survives for BLANKED pairs only (names present, values empty in
 # the map); a DELETED pair leaves discovery silently — t9 pins both classes
 # per ruling, never one against the other.
@@ -118,9 +124,28 @@ resolve_subject() {
 # core and the input-layer bytes; both locks therefore resolve to it. (A
 # subject-resolved lock cannot survive a squash reword: the earlier verdict-subject
 # INPUT baseline dangled once the squash dropped that subject — this is the remap.)
-FANOUT_LANDING_BASE='feat(fanout): interim 3-pass fan-out per fire'
+# AD-530 C02 REMAP (the same convention applied again): the 3-pass subject went
+# stale when 'fix(argocd-fanout): resolve tracked repos from roster floor plus
+# env' (#262) moved app_matches + the fan_out warning wording afterwards — the
+# t15 leg had been red behind the suite's earlier drift legs since then. The
+# baseline now names the commit that actually owns the pre-C02 bytes; the core
+# and input groups lock there, drive_target's intentional move locks at C02.
+FANOUT_LANDING_BASE='fix(argocd-fanout): resolve tracked repos from roster floor plus env'
 CORE_BASE="${CHUNK_BASE:-$(resolve_subject "$FANOUT_LANDING_BASE")}"
 INPUT_BASE="${INPUT_BASE:-$(resolve_subject "$FANOUT_LANDING_BASE")}"
+# AD-530 C02 MOVES drive_target on purpose (the fixed settle becomes the
+# convergence poll) — the C12 precedent applies again: the moved group is
+# re-locked to the chunk's landing commit, resolved by subject — 'AD-530 C02
+# round2' after the MAJOR-1 amendment (merge-roster oracle + the
+# _charts_block_entries helper; the round-2 commit owns the authoritative
+# bytes and contains the reviewed round-1 content). Unresolvable BEFORE
+# the amendment commit exists is the honest-skip case (the C01 child-parity leg4
+# pattern); every run from review onward pins it for real. The env override
+# (C02_BASE) lets review repoint to an exact hash.
+C02_BASE="${C02_BASE:-}"
+if [ -z "$C02_BASE" ]; then
+  C02_BASE=$(git log -F --grep='AD-530 C02 round2' --format=%H | head -1 || true)
+fi
 
 checks=0
 
@@ -136,10 +161,10 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 17); do WANT["t$i"]=1; done
+  for i in $(seq 1 23); do WANT["t$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^t([1-9]|1[0-7])$ ]] || fail "unknown test id '$a' (expected t1..t17)"
+    [[ "$a" =~ ^t([1-9]|1[0-9]|2[0-3])$ ]] || fail "unknown test id '$a' (expected t1..t23)"
     WANT["$a"]=1
   done
 fi
@@ -153,7 +178,7 @@ mkdir -p "$OUT"
 # py_compile writes __pycache__ next to the source; keep it out of the repo
 # so disposal sweeps never see test-session noise.
 export PYTHONPYCACHEPREFIX="$WORK/pycache"
-export BEH_FANOUT="$FANOUT" BEH_ROSTER="$ROSTER" BEH_OUT="$OUT" BEH_CORE_BASE="$CORE_BASE" BEH_INPUT_BASE="$INPUT_BASE"
+export BEH_FANOUT="$FANOUT" BEH_ROSTER="$ROSTER" BEH_OUT="$OUT" BEH_CORE_BASE="$CORE_BASE" BEH_INPUT_BASE="$INPUT_BASE" BEH_C02_BASE="$C02_BASE"
 
 # --- t1: files, exact import set, five-globals roster (AC1) ----------------------
 if want t1; then
@@ -251,10 +276,11 @@ PY
   ok "t1: script+roster exist; py_compile clean; import set EXACTLY the shipped stdlib budget; roster is the five globals and a legacy targets-bearing roster goes RED naming the key (AC1, R7 no-back-compat)"
 fi
 
-# --- shared harness for t3..t17 --------------------------------------------------
+# --- shared harness for t3..t23 --------------------------------------------------
 if want t3 || want t4 || want t5 || want t6 || want t7 || want t8 \
    || want t9 || want t10 || want t11 || want t12 || want t13 || want t14 \
-   || want t15 || want t16 || want t17; then
+   || want t15 || want t16 || want t17 \
+   || want t18 || want t19 || want t20 || want t21 || want t22 || want t23; then
   cat > "$WORK/harness.py" <<'HARNESS'
 """Stub ArgoCD API + fan-out subprocess driver for the cf-139 R7/R8 contract.
 
@@ -269,6 +295,15 @@ in a flat {NAME: value} JSON file whose path travels as ARGOCD_PAIRS_FILE.
 clean_env strips BOTH surfaces on every leg, so an env arm can never see a
 leftover file pointer and vice versa (suite guard: the env-channel legs
 t3–t5 run with PAIRS_FILE unset by construction).
+
+AD-530 C02 additions: subprocesses run under a fixture CWD (default: an empty
+tree, so the convergence poll sees NO checkout roster and keeps the shipped
+fixed-settle shape byte-identical on the pre-C02 legs — the real CI posture is
+the repo checkout, and poll legs point cwd at make_tree() fixtures); stubs serve
+GET /api/v1/applicationsets + PATCH /api/v1/applicationsets/<name> with a
+controller simulation (a granted patch APPLIES the annotation; consumption
+removes it after N list reads), ownerReference-keyed children revealed per
+roster read (seq), and root-app resource summaries for appset discovery.
 """
 import json
 import os
@@ -288,6 +323,7 @@ STEM = "SENT23"  # the one-needle token-echo marker
 SEG1 = "eyJhbGciOiJIUzI1NiJ9"
 SEG2 = "eyJzdWIiOiJtY3AtYm90In0"
 REC_LOCK = threading.Lock()
+ANNOTATION = "argocd.argoproj.io/application-set-refresh"
 
 # Pinned column-0 kill-lane warning (plan Fan-out INPUT contract / DECISIONS
 # micro-call a). Exact bytes: the runbook greps it and operators read it.
@@ -330,14 +366,40 @@ def free_port():
     return port
 
 
-def app(name, repo, rev, status, multi=False):
+def app(name, repo, rev, status, multi=False, owner=None, resources=None):
     if multi:
         spec = {"sources": [{"repoURL": repo, "targetRevision": rev, "path": "x"},
                             {"repoURL": "https://chart.example/repo", "targetRevision": rev, "path": "y"}]}
     else:
         spec = {"source": {"repoURL": repo, "targetRevision": rev, "path": "y"}}
-    return {"metadata": {"name": name, "namespace": "default"},
-            "spec": spec, "status": {"sync": {"status": status}}}
+    meta = {"name": name, "namespace": "default"}
+    if owner:
+        # ownerReferences as the appset controller stamps them on generated
+        # Applications (the C02 roster key — RESEARCH R1 impl #3).
+        meta["ownerReferences"] = [{"apiVersion": "argoproj.io/v1alpha1",
+                                    "kind": "ApplicationSet", "name": owner,
+                                    "controller": True}]
+    st = {"sync": {"status": status}}
+    if resources is not None:
+        # The ROOT app's managed-resource summary (appset-name discovery only).
+        st["resources"] = [{"group": "argoproj.io", "kind": "ApplicationSet",
+                            "name": r, "namespace": "default"} for r in resources]
+    return {"metadata": meta, "spec": spec, "status": st}
+
+
+def appset(name, conditions=None, annotations=None):
+    """ApplicationSet stub object: metadata.annotations ride the ack lane,
+    status.conditions the two named error gates. Healthy defaults —
+    ErrorOccurred=False / ResourcesUpToDate=True — which the poll must NEVER
+    read as completion (R1 §Q1)."""
+    return {"apiVersion": "argoproj.io/v1alpha1", "kind": "ApplicationSet",
+            "metadata": {"name": name, "namespace": "default",
+                         "annotations": dict(annotations or {})},
+            "spec": {"generators": []},
+            "status": {"conditions": list(conditions or [
+                {"type": "ParametersGenerated", "status": "True"},
+                {"type": "ResourcesUpToDate", "status": "True"},
+                {"type": "ErrorOccurred", "status": "False"}])}}
 
 
 class StubArgo:
@@ -354,12 +416,26 @@ class StubArgo:
     get_redirect/post_redirect/redirect_to — 3xx door arms (review M2):
                  the redirect TARGET stub records separately, so bearer
                  egress off the discovered origin is observable, not inferred.
+    AD-530 C02 arms (convergence poll):
+    appsets        — GET /api/v1/applicationsets items (mutable stub state)
+    patch_code / patch_codes — PATCH /api/v1/applicationsets/<name> answer
+                 (200 applies the annotation like a granted metadata patch;
+                 403/404 are the capability-detect arms)
+    consume_after  — controller simulation: the Nth appset-list read after a
+                 granted patch removes the annotation (ack consumption);
+                 None = never consumed (hung controller arm)
+    appset_list_code — non-200 kills the appset surface (unobservable ack arm)
+    children + seq — ownerReference-keyed children revealed in count per apps
+                 list read, cyclically indexed (roster-mismatch / transient-
+                 prune / flapping arms)
     """
 
     def __init__(self, name, records, apps=None, sync_codes=None,
                  get_code=200, get_delay=0.0, get_raw=None,
                  get_redirect=None, post_redirect=None, redirect_to=None,
-                 get_fail_first=0):
+                 get_fail_first=0, appsets=None, patch_code=200,
+                 patch_codes=None, consume_after=None, appset_list_code=200,
+                 children=None, seq=None):
         self.name = name
         self.records = records
         self.apps = apps or []
@@ -371,7 +447,27 @@ class StubArgo:
         self.post_redirect = post_redirect
         self.redirect_to = redirect_to
         self.get_fail_first = get_fail_first
+        self.appsets = appsets if appsets is not None else []
+        self.patch_code = patch_code
+        self.patch_codes = patch_codes or {}
+        self.consume_after = consume_after
+        self.appset_list_code = appset_list_code
+        self.children = children or []
+        self.seq = seq
+        self._consume_timer = None
+        self._list_idx = 0
         outer = self
+
+        def _current_apps(self_inner=outer):
+            apps = list(self_inner.apps)
+            if self_inner.children:
+                if self_inner.seq:
+                    k = self_inner.seq[self_inner._list_idx % len(self_inner.seq)]
+                    self_inner._list_idx += 1
+                    apps.extend(self_inner.children[:k])
+                else:
+                    apps.extend(self_inner.children)
+            return apps
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -397,7 +493,21 @@ class StubArgo:
                 path = self.path.split("?", 1)[0].rstrip("/")
                 rec = {"stub": outer.name, "method": "GET", "path": self.path,
                        "auth": self.headers.get("Authorization")}
-                if path.endswith("/api/v1/applications"):
+                if path.endswith("/api/v1/applicationsets"):
+                    record(outer.records, dict(rec, kind="appset-list"))
+                    if outer.appset_list_code != 200:
+                        self._send(outer.appset_list_code,
+                                   {"error": {"message": "mock appset surface failure"}})
+                    else:
+                        if outer._consume_timer is not None and outer._consume_timer > 0:
+                            outer._consume_timer -= 1
+                            if outer._consume_timer == 0:
+                                for a in outer.appsets:
+                                    ann = (a.get("metadata") or {}).get("annotations")
+                                    if ann:
+                                        ann.pop(ANNOTATION, None)
+                        self._send(200, {"items": json.loads(json.dumps(outer.appsets))})
+                elif path.endswith("/api/v1/applications"):
                     record(outer.records, dict(rec, kind="list"))
                     if outer.get_fail_first > 0:
                         outer.get_fail_first -= 1
@@ -411,13 +521,42 @@ class StubArgo:
                         elif outer.get_code != 200:
                             self._send(outer.get_code, {"error": {"message": "mock list failure"}})
                         else:
-                            self._send(200, {"items": list(outer.apps)})
+                            self._send(200, {"items": _current_apps()})
                     elif outer.get_raw is not None:
                         self._send(200, outer.get_raw.encode(), "application/json")
                     elif outer.get_code != 200:
                         self._send(outer.get_code, {"error": {"message": "mock list failure"}})
                     else:
-                        self._send(200, {"items": list(outer.apps)})
+                        self._send(200, {"items": _current_apps()})
+                else:
+                    record(outer.records, dict(rec, kind="other"))
+                    self._send(404, {"error": {"message": "not found"}})
+
+            def do_PATCH(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length) if length else b""
+                try:
+                    parsed = json.loads(raw) if raw else None
+                except ValueError:
+                    parsed = {"_unparseable": raw.decode(errors="replace")}
+                path = self.path.split("?", 1)[0].rstrip("/")
+                rec = {"stub": outer.name, "method": "PATCH", "path": self.path,
+                       "auth": self.headers.get("Authorization"),
+                       "ct": self.headers.get("Content-Type"),
+                       "body": parsed, "raw_body": raw.decode(errors="replace")}
+                if path.startswith("/api/v1/applicationsets/"):
+                    name = path.split("/")[-1]
+                    record(outer.records, dict(rec, kind="appset-patch", app=name))
+                    code = outer.patch_codes.get(name, outer.patch_code)
+                    if code == 200:
+                        for a in outer.appsets:
+                            if (a.get("metadata") or {}).get("name") == name:
+                                a["metadata"].setdefault("annotations", {})[ANNOTATION] = "true"
+                        if outer.consume_after is not None and not outer._consume_timer:
+                            outer._consume_timer = outer.consume_after
+                        self._send(200, {"status": "patched"})
+                    else:
+                        self._send(code, {"error": {"message": "mock patch refusal"}})
                 else:
                     record(outer.records, dict(rec, kind="other"))
                     self._send(404, {"error": {"message": "not found"}})
@@ -470,11 +609,52 @@ class StubArgo:
         return [r for r in self.calls() if r["kind"] == "sync"]
 
 
-FANOUT = os.environ["BEH_FANOUT"]
-ROSTER = os.environ["BEH_ROSTER"]
+# Absolute: legs run their fan-out subprocess under fixture CWDs (AD-530 C02),
+# and the script/roster must resolve identically under every cwd.
+FANOUT = os.path.abspath(os.environ["BEH_FANOUT"])
+ROSTER = os.path.abspath(os.environ["BEH_ROSTER"])
 OUT = os.environ["BEH_OUT"]
 CORE_BASE = os.environ.get("BEH_CORE_BASE", "HEAD")
 INPUT_BASE = os.environ.get("BEH_INPUT_BASE", "HEAD")
+C02_BASE = os.environ.get("BEH_C02_BASE", "")
+
+# AD-530 C02: subprocesses run with cwd at the EMPTY tree unless a leg hands
+# its own — no services/<cat>/ tree there, so expected_child_roster returns
+# None and every pre-C02 leg keeps the shipped fixed-settle shape exactly.
+# The real CI posture IS the repo checkout; poll legs pass make_tree roots.
+EMPTY_REPO = os.path.join(OUT, "..", "empty-repo")
+os.makedirs(EMPTY_REPO, exist_ok=True)
+
+# The JSON-pointer escape of the ack annotation (the patch body's pinned path).
+ANNOTATION_POINTER = "/metadata/annotations/argocd.argoproj.io~1application-set-refresh"
+
+
+def make_tree(name, values_by_cat, base_text=None):
+    """A checkout-shaped fixture root: services/<cat>/prod/values.yaml files
+    exactly as written (the roster parser is byte-sensitive by design), plus
+    optionally charts/base/values.yaml — the merged roster (AD-530 C02 round2)
+    needs BOTH files; with no base file expected_child_roster returns None
+    (the designed settle-fallback, which is what keeps the EMPTY_REPO default
+    cwd on the shipped fixed-settle shape)."""
+    root = os.path.join(OUT, "..", "trees", name)
+    for cat, body in values_by_cat.items():
+        d = os.path.join(root, "services", cat, "prod")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "values.yaml"), "w") as f:
+            f.write(body)
+    if base_text is not None:
+        d = os.path.join(root, "charts", "base")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "values.yaml"), "w") as f:
+            f.write(base_text)
+    return root
+
+
+# Fixture stand-in for charts/base/values.yaml on the poll legs: a real
+# charts: block with NO entries, so t19–t22 keep their category-only
+# expectations while the merge is pinned in t18 and cross-checked against the
+# live chart in t23 (AD-530 C02 round2, 2026-12-30).
+BASE_NO_DEFAULTS = "charts:\n  # fixture base: cluster-wide defaults exercised in t18\n"
 
 GLOBALS = {"allowed_refs": ["refs/heads/main"],
            "tracked_repos": [REPO],
@@ -559,12 +739,14 @@ def write_pairs(name, mapping, dirpath=None, raw=None):
 
 
 def run(name, *args, pairs=None, blob=None, raw_env=None, config=None,
-        pairs_file=None, timeout=40):
+        pairs_file=None, timeout=40, cwd=None):
     """Invoke the real script as a subprocess; capture combined output to
     $OUT/<name>.log and the argv to $OUT/argv.log (t15 sweeps both).
     Values flow through the environment (env channel) or a FILE whose PATH
     is the only byte that travels — never KEY=value argv, never the file's
-    content in argv (t14's ledger pin)."""
+    content in argv (t14's ledger pin). cwd defaults to the empty-tree
+    fixture (no checkout roster → shipped settle semantics); poll legs
+    hand a make_tree root (AD-530 C02)."""
     cmd = [sys.executable, "-u", FANOUT]
     if config is not None:
         cmd += ["--config", config]
@@ -578,7 +760,7 @@ def run(name, *args, pairs=None, blob=None, raw_env=None, config=None,
         env["ARGOCD_PAIRS_FILE"] = str(pairs_file)
     argv_line = "%s\t%s" % (name, "\x1f".join(cmd))
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, env=env)
+                            text=True, env=env, cwd=cwd or EMPTY_REPO)
     try:
         stdout, stderr = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -688,6 +870,13 @@ fi
 # (discover_targets' own pinned docstring says "categories"); an oracle may
 # not be REACHABLE as a key lookup, a roster field, a dict key, a comparison
 # operand, or a function argument.
+# AD-530 C02 extends this leg with the R1 §Q1 BANNED-SIGNAL sweep (AC4): the
+# convergence poll may not key on the unsound 3.6 signals — condition
+# transition stamps, per-app member lists/counters, generation counters,
+# condition text — and the two named error gates must stay WIRED. The sweep
+# is a raw-token ban because the script's prose names the banned fields only
+# descriptively (the lane stays greppable); the root-app managed-list read is
+# the single sanctioned member-list access, pinned to its own function.
 if want t2; then
   [ -f "$ROSTER" ] || fail "t2: $ROSTER missing — the roster globals cannot be pinned"
   if ! python3 - "$ROSTER" "$FANOUT" <<'PY'
@@ -784,6 +973,19 @@ for node in tree.body:
         a = node.args
         if len(a.args) != 1 or a.defaults or a.kwonlyargs or a.vararg or a.kwarg:
             bad('discover_targets signature changed (%d args, defaults %s) — C14 pins ZERO signature change: the dict-shaped source IS the design' % (len(a.args), a.defaults))
+
+# --- AD-530 C02 AC4: the banned 3.6 signals stay unkeyed (R1 §Q1) ----------------
+for tok in ('lastTransitionTime', 'resourcesCount', 'observedGeneration'):
+    if tok in src:
+        bad('the script carries the banned signal token %r — the poll must not key on condition timestamps, member-list counters or generation counters (RESEARCH R1 §Q1: all unsound on 3.6; prose must describe them descriptively)' % tok)
+if re.search(r'["\']message["\']', src):
+    bad('the script keys on a condition MESSAGE literal — message text churns across versions (PR #30438 era), never a poll input (AC4)')
+if src.count('"resources"') + src.count("'resources'") != 1:
+    bad('the member-list key "resources" appears outside exactly one access point — only the ROOT app summary read for appset-name discovery is sanctioned; appset-side lists are banned as oracle (R1 impl #3)')
+if '"ErrorOccurred"' not in src or '"True"' not in src:
+    bad('the ErrorOccurred=True gate vanished or lost its pinned states — the error gates are load-bearing (D12)')
+if '"ResourcesUpToDate"' not in src or '"False"' not in src:
+    bad('the ResourcesUpToDate=False gate vanished or lost its pinned states — the error gates are load-bearing (D12)')
 print("ok: t2")
 PY
   then
@@ -1211,6 +1413,22 @@ try:
     gseq = [r["kind"] for r in grow.calls()]
     if gseq != ["list"]:
         h.bad("t5: skipped target dialed %s, expected exactly its eligibility list (a skip must not POST)" % gseq)
+
+    # AD-530 C02 settle-lane: with no checkout roster and no managed appsets
+    # the poll degrades to the shipped fixed sleep AND says so — one converge
+    # line per polled target, before its audit line; the skipped target never
+    # reaches the poll (its skip returns before root sync).
+    cvl = [ln for ln in blob.splitlines() if "converge target=" in ln]
+    if len(cvl) != 2:
+        h.bad("t5: %d converge lines, expected exactly dev + media (grow was skipped pre-sync): %r" % (len(cvl), cvl))
+    if not all("lane=settle converged=false ack=no-appsets roster=unavailable missing=none reads=0" in ln for ln in cvl):
+        h.bad("t5: settle-lane converge grammar drifted (the no-signal fallback reads exactly today): %r" % cvl)
+    lines5 = blob.splitlines()
+    for t in ("dev", "media"):
+        ci = [i for i, ln in enumerate(lines5) if "converge target=%s" % t in ln]
+        ai = [i for i, ln in enumerate(lines5) if ("target=%s " % t) in ln and "result=" in ln]
+        if len(ci) != 1 or len(ai) != 1 or ci[0] > ai[0]:
+            h.bad("t5: converge line for %s must appear exactly once and BEFORE its audit line (the poll reports, then the sweep verdict reads): %r" % (t, (ci, ai)))
 
     d_first, d_last = min(r["ts"] for r in dev.calls()), max(r["ts"] for r in dev.calls())
     m_first, m_last = min(r["ts"] for r in media.calls()), max(r["ts"] for r in media.calls())
@@ -2401,6 +2619,775 @@ PY
   ok "t17: 3 passes default, last-pass verdict (convergence GREEN / fail-all RED), disabled stable, --passes 1 retirement shape, config fail-fast (interim ruling 2026-12-10)"
 fi
 
+# --- t18: the roster oracle — MERGED checkout parse byte-pins + wiring (C02, round2) --
+# expected_child_roster mirrors the HELM-MERGED charts map appset-charts.yaml:16
+# ranges: charts/base/values.yaml defaults UNDER the category file, category
+# winning per key with helm's file-layering semantics (probed on the shipped
+# helm, AD-530 C02 round2, 2026-12-30: a category null DELETES the merged key,
+# {} is identity, own keys deep-merge), then the L19 gate on the MERGED entry:
+# non-empty map AND own enabled key not false (quoted and flow forms included;
+# deeper `enabled:` keys belong to chart value-slices and never gate; an
+# enabled:false carried from the base side survives a category body that
+# doesn't name the key). Names follow the template's <serviceName>-<appName>
+# Application law (L45). Either file absent or ungrammatical = None (degrade,
+# never guess) — round-1's category-only parse made live equality UNREACHABLE
+# (review MAJOR-1); the base defaults (hivetools, reloader) are now in.
+if want t18; then
+  if ! python3 - "$WORK" <<'PY'
+import importlib.util
+import os, re, sys
+
+sys.path.insert(0, sys.argv[1])
+import harness as h
+
+BASE_VALUES = (
+    "serviceName: placeholder\n"
+    "charts:\n"
+    "  hivetools:\n"
+    "    namespace: default\n"
+    "    ServerSideApply: \"true\"\n"
+    "  reloader:\n"
+    "    version: 2.2.21\n"
+    "    repository: https://stakater.github.io/stakater-charts\n"
+    "  bonly:\n"
+    "    namespace: default\n"
+    "  boff:\n"
+    "    enabled: false\n"
+    "  bempty: {}\n"
+    "  bnil:\n"
+    "  delbynull:\n"
+    "    namespace: default\n")
+CAT_VALUES = (
+    "# column-0 comment before the block\n"
+    "domain: test.example\n"
+    "charts:\n"
+    "  # inner comment\n"
+    "  app1:\n"
+    "    namespace: default\n"
+    "    ServerSideApply: \"true\"\n"
+    "  app2: {}\n"
+    "  app3:\n"
+    "  app4:\n"
+    "    enabled: false\n"
+    "  app5: {enabled: false}\n"
+    "  app6:\n"
+    "    enabled: \"false\"\n"
+    "  app7:\n"
+    "    version: 1.0.0\n"
+    "    repository: https://charts.example\n"
+    "  notes:\n"
+    "  reloader:\n"
+    "    namespace: kube-system\n"
+    "  boff:\n"
+    "    namespace: default\n"
+    "  delbynull:\n"
+    "  hivetools:\n"
+    "    enabled: false\n"
+    "ingress:\n"
+    "  subdomains:\n"
+    "    x:\n"
+    "      enabled: false\n")
+
+spec = importlib.util.spec_from_file_location("fanout_mod", h.FANOUT)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+# (unit 1) the merge matrix: base-only KEPT (bonly); category enabled:false
+# over a base entry DROPS (hivetools — the proxy-remote pattern); base enabled
+# false surviving a category body that does not name the key DROPS (boff, the
+# deep-merge half); a category null DELETES the base entry (delbynull); {} over
+# nothing dies at the falsy gate (app2/bempty); nils die (app3, notes, bnil);
+# quoted/flow false forms drop (app6, app5); reloader merges to a kept map;
+# the ingress.subdomains deeper enabled never gates; <cat>-<appName> naming.
+tree = h.make_tree("t18-gates", {"dev": CAT_VALUES}, base_text=BASE_VALUES)
+got = mod.expected_child_roster("dev", root_dir=tree)
+if got != {"dev-app1", "dev-app7", "dev-reloader", "dev-bonly"}:
+    h.bad("t18: merged gate-mirror roster is %r, expected exactly "
+          "{dev-app1, dev-app7, dev-reloader, dev-bonly} (appset-charts.yaml:16 merge + :19 gate + :45 naming)" % (got,))
+# (unit 2) category file absent → None even with a good base.
+if mod.expected_child_roster("zeta", root_dir=tree) is not None:
+    h.bad("t18: a category with no values file returned %r — the designed None" % (mod.expected_child_roster("zeta", root_dir=tree),))
+# (unit 3) BASE file absent → None (round2: the single-file answer is no
+# answer; the poll lane degrades to the settle fallback).
+nocat_base = h.make_tree("t18-nobase", {"dev": "charts:\n  app1:\n    namespace: default\n"})
+if mod.expected_child_roster("dev", root_dir=nocat_base) is not None:
+    h.bad("t18: a tree without charts/base/values.yaml returned %r, expected None (merge source missing)" % (mod.expected_child_roster("dev", root_dir=nocat_base),))
+# (unit 4) flow/inline charts maps in EITHER file → None.
+flow = h.make_tree("t18-flow", {"dev": "charts: {app1: {}}\n"}, base_text=h.BASE_NO_DEFAULTS)
+if mod.expected_child_roster("dev", root_dir=flow) is not None:
+    h.bad("t18: an inline/flow charts map returned a roster — outside the pinned block grammar means None")
+flowb = h.make_tree("t18-flowb", {"dev": "charts:\n  app1:\n    namespace: default\n"},
+                    base_text="charts: {hivetools: {}}\n")
+if mod.expected_child_roster("dev", root_dir=flowb) is not None:
+    h.bad("t18: a flow-shaped BASE map leaked a roster — both files must speak the pinned grammar")
+# (unit 5) a category file without a charts: block merges to the BASE roster
+# alone (childless-by-file is truth, not absence — the hivetools/reloader
+# defaults still ride; delbynull survives here because the deleting null lives
+# in the CATEGORY file, absent in this arm).
+noblock = h.make_tree("t18-noblock", {"dev": "domain: x\ningress: {}\n"}, base_text=BASE_VALUES)
+if mod.expected_child_roster("dev", root_dir=noblock) != {"dev-hivetools", "dev-reloader", "dev-bonly", "dev-delbynull"}:
+    h.bad("t18: a category without a charts: block must yield the BASE-derived roster, got %r" % (mod.expected_child_roster("dev", root_dir=noblock),))
+# (unit 6) the poll-fixture shape: an entries-less base keeps category-only
+# expectations intact (what t19–t22 rely on).
+plain = h.make_tree("t18-plain", {"dev": "charts:\n  app1:\n    namespace: default\n"},
+                    base_text=h.BASE_NO_DEFAULTS)
+if mod.expected_child_roster("dev", root_dir=plain) != {"dev-app1"}:
+    h.bad("t18: the empty-entries base fixture leaked into the roster: %r" % (mod.expected_child_roster("dev", root_dir=plain),))
+
+# (exec a) THE EQUAL CASE IS NOW REACHABLE LIVE: the category file omits the
+# base defaults entirely, the cluster carries them (they are real on dev:
+# <cat>-hivetools / <cat>-reloader Applications) — equality must converge,
+# reads=2, and the sweep must fire on the FULL merged roster including the
+# base-born children. This is the exact shape round 1 could never satisfy.
+recs = []
+root = h.app("dev", h.REPO, "main", "OutOfSync", multi=True,
+             owner="dev-appset", resources=["dev-appset", "dev-charts-appset"])
+merged_children = [
+    h.app("dev-app1", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+    h.app("dev-app7", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+    h.app("dev-hivetools", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+    h.app("dev-reloader", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+    h.app("dev-bonly", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+]
+stub = h.StubArgo("dev", recs, apps=[root], children=merged_children,
+                  seq=[5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+                  appsets=[h.appset("dev-appset"), h.appset("dev-charts-appset")],
+                  patch_code=403)
+stub.start()
+try:
+    tree_a = h.make_tree("t18-eq", {
+        "dev": "charts:\n  app1:\n    namespace: default\n  app7:\n    namespace: default\n"},
+        base_text=("charts:\n"
+                   "  hivetools:\n"
+                   "    namespace: default\n"
+                   "  reloader:\n"
+                   "    version: 2.2.21\n"
+                   "    repository: https://stakater.github.io/stakater-charts\n"
+                   "  bonly:\n"
+                   "    namespace: default\n"))
+    roster = h.make_globals(os.path.join(sys.argv[1], "t18a"), settle_seconds=2.0)
+    rc, out, err = h.run("t18-equal", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": stub.url, "token": h.token_for("dev")}},
+                         config=roster, cwd=tree_a)
+    blob = out + err
+    if rc != 0:
+        h.bad("t18[a]: the merged-roster equal fire must go GREEN (MAJOR-1 fixed), rc %s\n%s" % (rc, blob[:500]))
+    cvl = [ln for ln in blob.splitlines() if "converge target=dev" in ln]
+    if len(cvl) != 1 or "lane=roster" not in cvl[0] or "converged=true" not in cvl[0] \
+            or "roster=match" not in cvl[0] or "reads=2" not in cvl[0]:
+        h.bad("t18[a]: converge line %r, expected lane=roster converged=true roster=match reads=2" % (cvl,))
+    if [r["app"] for r in stub.syncs()] != ["dev", "dev-app1", "dev-app7", "dev-hivetools", "dev-reloader", "dev-bonly"]:
+        h.bad("t18[a]: sweep %s, expected root plus ALL five merged-roster children (base defaults sync too)" % [r["app"] for r in stub.syncs()])
+    a = h.audits(blob)
+    if len(a) != 1 or a[0]["result"] != "ok" or a[0]["detail"] != "root synced, 5 children synced":
+        h.bad("t18[a]: audit %r" % (a,))
+finally:
+    stub.stop()
+
+# (exec b) lingering-child superset, RE-KEYED on a DELETED entry: the app whose
+# values entry no longer exists in base ∪ category (nothing prunes it — no
+# automated sync, B.1) makes equality unreachable; the cap must proceed
+# fail-open, converged=false, missing=none, and the sweep still syncs the
+# lingerer (attempt-ALL judges live state; the roster only times the wait).
+recs2 = []
+root2 = h.app("media", h.REPO, "main", "OutOfSync", multi=True,
+              owner="media-appset", resources=["media-appset", "media-charts-appset"])
+children2 = [
+    h.app("media-app1", h.REPO, "main", "OutOfSync", owner="media-charts-appset"),
+    h.app("media-goneapp", h.REPO, "main", "OutOfSync", owner="media-charts-appset"),
+]
+stub2 = h.StubArgo("media", recs2, apps=[root2], children=children2,
+                   seq=[2, 2, 2, 2, 2, 2, 2, 2],
+                   appsets=[h.appset("media-appset"), h.appset("media-charts-appset")],
+                   patch_code=403)
+stub2.start()
+try:
+    tree_b = h.make_tree("t18-ling", {
+        "media": "charts:\n  app1:\n    namespace: default\n"},
+        base_text=h.BASE_NO_DEFAULTS)
+    roster = h.make_globals(os.path.join(sys.argv[1], "t18b"), settle_seconds=0.3)
+    rc, out, err = h.run("t18-linger", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"media": {"url": stub2.url, "token": h.token_for("media")}},
+                         config=roster, cwd=tree_b)
+    blob = out + err
+    if rc != 0:
+        h.bad("t18[b]: the lingering-child run must still exit GREEN after the cap — rc %s\n%s" % (rc, blob[:500]))
+    cvl = [ln for ln in blob.splitlines() if "converge target=media" in ln]
+    if len(cvl) != 1:
+        h.bad("t18[b]: converge lines %r" % (cvl,))
+    for tok in ("lane=roster", "converged=false", "roster=mismatch", "missing=none"):
+        if tok not in cvl[0]:
+            h.bad("t18[b]: converge line lacks %r (a stable-but-extra live set must NEVER read converged): %r" % (tok, cvl[0]))
+    if not re.search(r"reads=([2-9]|[0-9]{2,})$", cvl[0]):
+        h.bad("t18[b]: cap lane took no real reads: %r" % cvl[0])
+    if [r["app"] for r in stub2.syncs()] != ["media", "media-app1", "media-goneapp"]:
+        h.bad("t18[b]: sweep %s, expected the lingerer synced too (attempt-ALL unchanged)" % [r["app"] for r in stub2.syncs()])
+    a = h.audits(blob)
+    if len(a) != 1 or a[0]["result"] != "ok" or a[0]["detail"] != "root synced, 2 children synced":
+        h.bad("t18[b]: audit %r" % (a,))
+finally:
+    stub2.stop()
+
+print("ok: t18: the roster oracle parses the HELM-MERGED charts map (base defaults under the category file: null deletes, {} identity, deep-merged enabled gates both sides, quoted/flow forms, naming law) with None on any missing/ungrammatical source, the executed merged-equal fire converges at reads=2 with all five children synced (MAJOR-1 fix proven), and the deleted-entry lingerer keeps equality strict while the sweep stays attempt-ALL")
+PY
+  then
+    fail "t18: the roster-oracle contract is violated (reason printed above)"
+  fi
+  ok "t18: merged gate-mirror + naming + degrade arms pinned; executed EQUAL case and lingering-child strictness proven (C02 AC3/AC4, round2 MAJOR-1)"
+fi
+
+# --- t19: the ack lane — patch trigger, consumption, sweep-at-equality (C02 AC1) ----
+# The chunk lane shape: annotation ADDED (granted metadata-only JSON-Patch,
+# pointer escape byte-pinned), controller CONSUMES it (stub removes it after
+# N list reads), and the sweep waits for consumption AND two-stable roster
+# equality. A 3-PASS run re-arms the handshake every pass — pass 2 must still
+# land (the cap is per-pass, not per-fire).
+if want t19; then
+  if ! python3 - "$WORK" <<'PY'
+import os, re, sys
+
+sys.path.insert(0, sys.argv[1])
+import harness as h
+
+recs = []
+root = h.app("dev", h.REPO, "main", "OutOfSync", multi=True,
+             owner="dev-appset", resources=["dev-appset", "dev-charts-appset"])
+children = [
+    h.app("dev-app1", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+    h.app("dev-app7", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+]
+stub = h.StubArgo("dev", recs, apps=[root], children=children,
+                  seq=[2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+                  appsets=[h.appset("dev-appset"), h.appset("dev-charts-appset")],
+                  patch_code=200, consume_after=2)
+stub.start()
+try:
+    tree = h.make_tree("t19", {"dev": (
+        "charts:\n"
+        "  app1:\n"
+        "    namespace: default\n"
+        "  app7:\n"
+        "    version: 1.0.0\n"
+        "    repository: https://charts.example\n")}, base_text=h.BASE_NO_DEFAULTS)
+    roster = h.make_globals(os.path.join(sys.argv[1], "t19"), settle_seconds=2.0)
+    rc, out, err = h.run("t19-ack", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": stub.url, "token": h.token_for("dev")}},
+                         config=roster, cwd=tree)
+    blob = out + err
+    if rc != 0:
+        h.bad("t19: the ack-lane run exited %s\n%s" % (rc, blob[:500]))
+
+    patches = [r for r in recs if r["kind"] == "appset-patch"]
+    if sorted(p["app"] for p in patches) != ["dev-appset", "dev-charts-appset"]:
+        h.bad("t19: patch set %s, expected BOTH discovered appsets — the trigger must cover the whole chain" % sorted(p["app"] for p in patches))
+    for p in patches:
+        if p["ct"] != "application/json-patch+json":
+            h.bad("t19: patch Content-Type %r — the ack rides a metadata JSON-Patch, never a PUT/spec write (a spec write races the appset controller)" % p["ct"])
+        if p["body"] != [{"op": "add", "path": h.ANNOTATION_POINTER, "value": "true"}]:
+            h.bad("t19: patch body %r, expected the pinned add-op with the escaped pointer %r (JSON-Pointer ~1; metadata-only)" % (p["body"], h.ANNOTATION_POINTER))
+        if not (p["auth"] or "").startswith("Bearer " + h.SEG1):
+            h.bad("t19: patch carried an unexpected Authorization shape — the same local-account bearer drives every lane")
+    alist = [r for r in recs if r["kind"] == "appset-list"]
+    if len(alist) < 2:
+        h.bad("t19: only %d appset-list reads — consumption must be OBSERVED, not assumed" % len(alist))
+    first_patch = min(r["seq"] for r in patches)
+    first_alist = min(r["seq"] for r in alist)
+    if first_patch >= first_alist:
+        h.bad("t19: the patch must PRECEDE the ack observation reads (trigger then wait)")
+    syncs = [r for r in stub.syncs() if r["app"] != "dev"]
+    last_alist = max(r["seq"] for r in alist)
+    if any(s["seq"] <= last_alist for s in syncs):
+        h.bad("t19: a child sync POST landed before the final appset-list read — the sweep must start only after consumption AND the stable pair")
+    cvl = [ln for ln in blob.splitlines() if "converge target=dev" in ln]
+    if len(cvl) != 1 or "lane=ack" not in cvl[0]:
+        h.bad("t19: converge line %r — expected one lane=ack line" % (cvl,))
+    for tok in ("converged=true", "ack=consumed", "roster=match",
+                "missing=none", "reads=2"):
+        if tok not in cvl[0]:
+            h.bad("t19: ack-lane line lacks %r: %r" % (tok, cvl[0]))
+    a = h.audits(blob)
+    if len(a) != 1 or a[0]["result"] != "ok" or a[0]["detail"] != "root synced, 2 children synced":
+        h.bad("t19: audit %r, expected ok with the unchanged detail grammar (the poll times the wait; the sweep text stays)" % (a,))
+    if [s["app"] for s in syncs] != ["dev-app1", "dev-app7"]:
+        h.bad("t19: child sweep %s, expected both roster children" % [s["app"] for s in syncs])
+    # The stub consumed the annotation (the controller-sim fired) — the ack the
+    # script reported is grounded in observed state, not in a fixture constant.
+    for asn in stub.appsets:
+        if h.ANNOTATION in asn["metadata"].get("annotations", {}):
+            h.bad("t19: stub still carries the annotation after a converged run — consumption was not actually simulated")
+
+    # Re-arm across passes: pass 2 patches again (the annotation is re-issued
+    # per pass — every pass gets its own handshake; the cap is per-pass).
+    stub2 = h.StubArgo("gpu2", recs, apps=[h.app("gpu", h.REPO, "main", "OutOfSync", multi=True,
+                                                 owner="gpu-appset",
+                                                 resources=["gpu-appset", "gpu-charts-appset"]),
+                                          h.app("gpu-app1", h.REPO, "main", "Synced")],
+                       children=[h.app("gpu-app1b", h.REPO, "main", "OutOfSync",
+                                       owner="gpu-charts-appset")],
+                       seq=[1, 1, 1, 1, 1, 1],
+                       appsets=[h.appset("gpu-appset"), h.appset("gpu-charts-appset")],
+                       patch_code=200, consume_after=1)
+    stub2.start()
+    try:
+        tree2 = h.make_tree("t19b", {"gpu": "charts:\n  app1b:\n    namespace: default\n"}, base_text=h.BASE_NO_DEFAULTS)
+        roster2 = h.make_globals(os.path.join(sys.argv[1], "t19b"), settle_seconds=2.0)
+        rc, out, err = h.run("t19-3pass", "--ref", "refs/heads/main",
+                             pairs={"gpu": {"url": stub2.url, "token": h.token_for("gpu")}},
+                             config=roster2, cwd=tree2)
+        blob = out + err
+        if rc != 0:
+            h.bad("t19: the default-passes ack run exited %s\n%s" % (rc, blob[:500]))
+        gp = [r for r in recs if r["stub"] == "gpu2" and r["kind"] == "appset-patch"
+              and r["app"] == "gpu-charts-appset"]
+        if len(gp) != 3:
+            h.bad("t19: gpu-charts-appset patched %d times on a default-3 fire, expected 3 (one handshake per pass)" % len(gp))
+        if "fan-out summary" not in blob or "verdict=GREEN" not in blob:
+            h.bad("t19: ack-lane default fire must summarize GREEN; the passes=N grammar stays intact")
+        if not re.search(r"passes=3 verdict=GREEN", blob):
+            h.bad("t19: summary line lost the pinned passes= grammar: %r" % [ln for ln in blob.splitlines() if "summary" in ln])
+    finally:
+        stub2.stop()
+finally:
+    stub.stop()
+
+print("ok: t19: ack lane — metadata-only JSON-Patch on BOTH appsets with the escaped pointer byte-pinned, trigger-before-observation ordering, child sweep strictly after consumption AND the stable pair, reads=2 convergence reported honestly, annotation consumption grounded in stub state, and one re-armed handshake per pass with the passes= summary grammar intact (C02 AC1)")
+PY
+  then
+    fail "t19: the ack-lane contract is violated (reason printed above)"
+  fi
+  ok "t19: ack lane proven end-to-end (patch trigger, consumed ack, sweep at equality, per-pass re-arm)"
+fi
+
+# --- t20: the capability-detect lanes — 403 / 404 / unreadable surface (C02 AC1) ----
+# The D12/R6 designed passing shapes: first refusal answers ack=unavailable,
+# the run CONTINUES on roster-equality + two-stable reads, cap expiry is
+# fail-open, nothing crashes. The 404 arm is the live 3.6 truth (the gateway
+# serves no appset PATCH route today); the unreadable-surface arm degrades an
+# accepted patch's ack observation to the same lane.
+if want t20; then
+  if ! python3 - "$WORK" <<'PY'
+import os, re, sys
+
+sys.path.insert(0, sys.argv[1])
+import harness as h
+
+
+def run_lane(tag, stub, tree, settle, expect):
+    rc, out, err = h.run(tag, "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": stub.url, "token": h.token_for("dev")}},
+                         config=h.make_globals(os.path.join(sys.argv[1], tag), settle_seconds=settle),
+                         cwd=tree)
+    blob = out + err
+    if rc != expect["rc"]:
+        h.bad("t20[%s]: exit %s, expected %s\n%s" % (tag, rc, expect["rc"], blob[:500]))
+    cvl = [ln for ln in blob.splitlines() if "converge target=dev" in ln]
+    if len(cvl) != 1:
+        h.bad("t20[%s]: converge lines %r" % (tag, cvl))
+    for tok in expect["toks"]:
+        if tok not in cvl[0]:
+            h.bad("t20[%s]: converge line lacks %r: %r" % (tag, tok, cvl[0]))
+    if expect["regex"] and not re.search(expect["regex"], cvl[0]):
+        h.bad("t20[%s]: converge line %r fails %r" % (tag, cvl[0], expect["regex"]))
+    return blob, cvl[0]
+
+VALUES = ("charts:\n"
+          "  app1:\n"
+          "    namespace: default\n"
+          "  app7:\n"
+          "    namespace: default\n")
+
+root = lambda: h.app("dev", h.REPO, "main", "OutOfSync", multi=True,
+                     owner="dev-appset", resources=["dev-appset", "dev-charts-appset"])
+kids = lambda: [
+    h.app("dev-app1", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+    h.app("dev-app7", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+]
+
+# (a) PATCH 403 — RBAC denial: ack=unavailable(HTTP 403), roster-only lane,
+# convergence still lands on the stable pair (the designed passing lane).
+recs = []
+stub = h.StubArgo("d403", recs, apps=[root()], children=kids(), seq=[2] * 10,
+                  appsets=[h.appset("dev-appset"), h.appset("dev-charts-appset")],
+                  patch_code=403)
+stub.start()
+tree = h.make_tree("t20", {"dev": VALUES}, base_text=h.BASE_NO_DEFAULTS)
+try:
+    blob, cvl = run_lane("t20-403", stub, tree, 2.0, {
+        "rc": 0, "regex": r"reads=2$",        "toks": ("lane=roster", "converged=true", "ack=unavailable(HTTP 403)",
+                 "roster=match")})
+    if [r["app"] for r in stub.syncs() if r["app"] != "dev"] != ["dev-app1", "dev-app7"]:
+        h.bad("t20[403]: the degraded lane must still sweep the full roster: %r" % [r["app"] for r in stub.syncs()])
+    if not cvl or "HTTP 403" not in cvl:
+        h.bad("t20[403]: refusal reason lost")
+finally:
+    stub.stop()
+
+# (b) PATCH 404 — no such route on the 3.6 gateway: same lane, honest reason.
+recs = []
+stub = h.StubArgo("d404", recs, apps=[root()], children=kids(), seq=[2] * 10,
+                  appsets=[h.appset("dev-appset"), h.appset("dev-charts-appset")],
+                  patch_code=404)
+stub.start()
+try:
+    blob, cvl = run_lane("t20-404", stub, tree, 2.0, {
+        "rc": 0, "regex": None,
+        "toks": ("lane=roster", "converged=true", "ack=unavailable(HTTP 404)",
+                 "roster=match")})
+finally:
+    stub.stop()
+
+# (c) patch GRANTED but the appset surface refuses reads: the ack can no
+# longer be observed — degrade to the roster wait WITHOUT crashing, and say so.
+recs = []
+stub = h.StubArgo("dnosurf", recs, apps=[root()], children=kids(), seq=[2] * 10,
+                  appsets=[h.appset("dev-appset"), h.appset("dev-charts-appset")],
+                  patch_code=200, appset_list_code=403)
+stub.start()
+try:
+    blob, cvl = run_lane("t20-nosurface", stub, tree, 2.0, {
+        "rc": 0, "regex": None,
+        "toks": ("lane=ack", "converged=true", "ack=unavailable(HTTP 403)",
+                 "roster=match")})
+finally:
+    stub.stop()
+
+# (d) cap expiry with the ack never consumed (hung controller): fail-OPEN —
+# the sweep proceeds on the last fresh listing, converged=false reported, and
+# the audit stays ok (today's semantics preserved under a stall).
+recs = []
+stub = h.StubArgo("dhung", recs, apps=[root()], children=kids(), seq=[2] * 10,
+                  appsets=[h.appset("dev-appset"), h.appset("dev-charts-appset")],
+                  patch_code=200, consume_after=None)
+stub.start()
+try:
+    blob, cvl = run_lane("t20-hung", stub, tree, 0.2, {
+        "rc": 0, "regex": None,
+        "toks": ("lane=ack", "converged=false", "ack=pending", "roster=match")})
+    if [r["app"] for r in stub.syncs() if r["app"] != "dev"] != ["dev-app1", "dev-app7"]:
+        h.bad("t20[hung]: a hung ack must still sweep (fail-open floor): %r" % [r["app"] for r in stub.syncs()])
+    a = h.audits(blob)
+    if len(a) != 1 or a[0]["result"] != "ok":
+        h.bad("t20[hung]: audit %r, expected the unchanged ok line over a capped poll" % (a,))
+finally:
+    stub.stop()
+
+# (e) no roster + no appsets at all: the settle lane keeps today's exact shape
+# (already pinned byte-for-byte in t5) — here: root WITHOUT a managed list and
+# an EMPTY checkout tree, proving the fallback needs no stub appsets either.
+recs = []
+stub = h.StubArgo("dplain", recs, apps=[h.app("dev", h.REPO, "main", "OutOfSync")])
+stub.start()
+try:
+    roster = h.make_globals(os.path.join(sys.argv[1], "t20e"), settle_seconds=0.0)
+    rc, out, err = h.run("t20-plain", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": stub.url, "token": h.token_for("dev")}},
+                         config=roster)
+    blob = out + err
+    if rc != 0 or "converge target=dev lane=settle converged=false ack=no-appsets roster=unavailable" not in blob:
+        h.bad("t20[plain]: the no-signal shape broke (rc %s):\n%s" % (rc, blob[:400]))
+    kinds = [(r["kind"], r.get("app")) for r in stub.calls()]
+    if kinds != [("list", None), ("sync", "dev"), ("list", None)]:
+        h.bad("t20[plain]: no-signal dial shape %s, expected exactly list -> root sync -> re-list (zero poll traffic, the shipped floor)" % kinds)
+finally:
+    stub.stop()
+
+print("ok: t20: capability-detect lanes all designed-green — 403 and 404 refusals continue roster-only with ack=unavailable(<reason>) and still sweep, a granted patch with an unreadable surface degrades honestly, a hung ack caps fail-open, and the zero-signal shape stays byte-identical to the shipped fixed settle (C02 AC1, D12/R6)")
+PY
+  then
+    fail "t20: the capability-detect lanes are violated (reason printed above)"
+  fi
+  ok "t20: ack=unavailable lanes (403/404/unreadable surface/hung ack/no-signal) all pass as designed lanes, never crashes (D12/R6)"
+fi
+
+# --- t21: conditions are ERROR GATES only — never wait signals (C02 AC1/AC4) --------
+if want t21; then
+  if ! python3 - "$WORK" <<'PY'
+import os, re, sys
+
+sys.path.insert(0, sys.argv[1])
+import harness as h
+
+VALUES = ("charts:\n"
+          "  app1:\n"
+          "    namespace: default\n"
+          "  app7:\n"
+          "    namespace: default\n")
+tree = h.make_tree("t21", {"dev": VALUES}, base_text=h.BASE_NO_DEFAULTS)
+root = lambda: h.app("dev", h.REPO, "main", "OutOfSync", multi=True,
+                     owner="dev-appset", resources=["dev-appset", "dev-charts-appset"])
+kids = lambda: [
+    h.app("dev-app1", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+    h.app("dev-app7", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+]
+
+# (a) ErrorOccurred=True — the named gate: loud early FAIL, no sweep at all.
+recs = []
+stub = h.StubArgo("gerr", recs, apps=[root()], children=kids(), seq=[2] * 10,
+                  appsets=[h.appset("dev-appset", conditions=[
+                               {"type": "ErrorOccurred", "status": "True"},
+                               {"type": "ResourcesUpToDate", "status": "True"}]),
+                           h.appset("dev-charts-appset")],
+                  patch_code=200, consume_after=1)
+stub.start()
+try:
+    roster = h.make_globals(os.path.join(sys.argv[1], "t21a"), settle_seconds=2.0)
+    rc, out, err = h.run("t21-gate", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": stub.url, "token": h.token_for("dev")}},
+                         config=roster, cwd=tree)
+    blob = out + err
+    if rc != 1:
+        h.bad("t21[a]: a tripped error gate must REDDEN the target (rc 1), got %s\n%s" % (rc, blob[:400]))
+    a = h.audits(blob)
+    if len(a) != 1 or a[0]["result"] != "failed":
+        h.bad("t21[a]: audit %r, expected one failed line" % (a,))
+    if "convergence blocked: appset dev-appset condition ErrorOccurred=True" not in a[0]["detail"]:
+        h.bad("t21[a]: detail %r, expected the pinned gate phrase naming the appset and the condition state" % a[0]["detail"])
+    if [r["app"] for r in stub.syncs() if r["app"] != "dev"]:
+        h.bad("t21[a]: a tripped gate swept children anyway — the gate FAILS LOUD, it is not a wait")
+    sf = h.summary_full(blob)
+    if sf is None or sf["verdict"] != "RED":
+        h.bad("t21[a]: verdict must read RED on a gated target, got %r" % (sf,))
+finally:
+    stub.stop()
+
+# (b) ResourcesUpToDate=False — the second named gate, same loud shape.
+recs = []
+stub = h.StubArgo("grut", recs, apps=[root()], children=kids(), seq=[2] * 10,
+                  appsets=[h.appset("dev-appset"),
+                           h.appset("dev-charts-appset", conditions=[
+                               {"type": "ErrorOccurred", "status": "False"},
+                               {"type": "ResourcesUpToDate", "status": "False"}])],
+                  patch_code=403)
+stub.start()
+try:
+    roster = h.make_globals(os.path.join(sys.argv[1], "t21b"), settle_seconds=2.0)
+    rc, out, err = h.run("t21-gate2", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": stub.url, "token": h.token_for("dev")}},
+                         config=roster, cwd=tree)
+    blob = out + err
+    a = h.audits(blob)
+    if rc != 1 or not a or a[0]["result"] != "failed" \
+            or "convergence blocked: appset dev-charts-appset condition ResourcesUpToDate=False" not in a[0]["detail"]:
+        h.bad("t21[b]: ResourcesUpToDate=False must gate loudly (rc %s, audits %r)" % (rc, a))
+finally:
+    stub.stop()
+
+# (c) ALL conditions green + ack consumed + roster short: completion may NOT
+# come from the conditions — the poll waits on the roster, caps, and proceeds
+# (the exact false-green R1 §Q1 kills: green conditions while a child is
+# missing). settle 0.0 pins the shape to a single deterministic cycle.
+recs = []
+stub = h.StubArgo("ggreen", recs, apps=[root()],
+                  children=[h.app("dev-app1", h.REPO, "main", "OutOfSync",
+                                  owner="dev-charts-appset")],
+                  seq=[1] * 10,
+                  appsets=[h.appset("dev-appset"), h.appset("dev-charts-appset")],
+                  patch_code=200, consume_after=1)
+stub.start()
+try:
+    roster = h.make_globals(os.path.join(sys.argv[1], "t21c"), settle_seconds=0.0)
+    rc, out, err = h.run("t21-green-not-signal", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": stub.url, "token": h.token_for("dev")}},
+                         config=roster, cwd=tree)
+    blob = out + err
+    cvl = [ln for ln in blob.splitlines() if "converge target=dev" in ln]
+    if len(cvl) != 1 or "converged=false" not in cvl[0] or "ack=consumed" not in cvl[0] \
+            or "roster=mismatch" not in cvl[0] or "missing=dev-app7" not in cvl[0]:
+        h.bad("t21[c]: a fully green condition set with a consumed ack must STILL not read converged while the roster is short: %r" % cvl)
+    if rc != 0:
+        h.bad("t21[c]: the cap lane proceeds fail-open (audit ok, exit 0), got rc %s\n%s" % (rc, blob[:400]))
+    if [r["app"] for r in stub.syncs() if r["app"] != "dev"] != ["dev-app1"]:
+        h.bad("t21[c]: sweep must still fire on the capped listing (attempt-ALL unchanged): %r" % [r["app"] for r in stub.syncs()])
+finally:
+    stub.stop()
+
+print("ok: t21: both named condition states fail the target loudly with the pinned gate phrase and no child sweep (verdict RED), while an all-green condition set plus a consumed ack proves NOTHING without the stable matching roster — conditions are error gates, never completion (C02 AC1, D12/R1 §Q1)")
+PY
+  then
+    fail "t21: the error-gate posture is violated (reason printed above)"
+  fi
+  ok "t21: error gates fail loud; green conditions never complete the wait (R1 §Q1 binding)"
+fi
+
+# --- t22: two-stable-reads — the transient-prune guard (C02 AC1, R1 impl #4) ---------
+# seq values index from the ELIGIBILITY list call (read 0), so the arms carry
+# that first slot. Equal-but-WRONG pairs must never satisfy the guard: the
+# roster is compared to the repo expectation, not merely to itself.
+if want t22; then
+  if ! python3 - "$WORK" <<'PY'
+import os, re, sys
+
+sys.path.insert(0, sys.argv[1])
+import harness as h
+
+VALUES = ("charts:\n"
+          "  app1:\n"
+          "    namespace: default\n"
+          "  app7:\n"
+          "    namespace: default\n")
+tree = h.make_tree("t22", {"dev": VALUES}, base_text=h.BASE_NO_DEFAULTS)
+root = h.app("dev", h.REPO, "main", "OutOfSync", multi=True,
+             owner="dev-appset", resources=["dev-appset", "dev-charts-appset"])
+children = [
+    h.app("dev-app1", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+    h.app("dev-app7", h.REPO, "main", "OutOfSync", owner="dev-charts-appset"),
+]
+allsets = lambda: [h.appset("dev-appset"), h.appset("dev-charts-appset")]
+
+# (a) first read SHORT (the #30473 transient prune), then a stable FULL pair:
+# the sweep starts at exactly the third read — two equal, expected-equal reads.
+recs = []
+stub = h.StubArgo("s3", recs, apps=[root], children=children,
+                  seq=[2, 1, 2, 2, 2, 2, 2], appsets=allsets(), patch_code=403)
+stub.start()
+try:
+    roster = h.make_globals(os.path.join(sys.argv[1], "t22a"), settle_seconds=2.0)
+    rc, out, err = h.run("t22-stable", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": stub.url, "token": h.token_for("dev")}},
+                         config=roster, cwd=tree)
+    blob = out + err
+    cvl = [ln for ln in blob.splitlines() if "converge target=dev" in ln]
+    if len(cvl) != 1 or "reads=3" not in cvl[0] or "converged=true" not in cvl[0]:
+        h.bad("t22[a]: short-first then stable-equal must converge at exactly reads=3: %r" % cvl)
+    if "roster=match" not in cvl[0] or "lane=roster" not in cvl[0]:
+        h.bad("t22[a]: converge line shape: %r" % cvl[0])
+    last_list = max(r["seq"] for r in stub.lists())
+    child_syncs = [r for r in stub.syncs() if r["app"] != "dev"]
+    if any(s["seq"] < last_list for s in child_syncs):
+        h.bad("t22[a]: a child POST landed before the final (third) roster read — the guard must gate the sweep")
+    if rc != 0 or h.summary_full(blob)["verdict"] != "GREEN":
+        h.bad("t22[a]: converged fire must read GREEN, rc 0 (got %s)" % rc)
+finally:
+    stub.stop()
+
+# (b) equal-but-SHORT pair (stable membership missing an expected child):
+# equality-to-itself is NOT enough — the run waits, caps, proceeds with the
+# honest converged=false line.
+recs = []
+stub = h.StubArgo("sshort", recs, apps=[root], children=children[:1],
+                  seq=[1, 1, 1, 1, 1, 1], appsets=allsets(), patch_code=403)
+stub.start()
+try:
+    roster = h.make_globals(os.path.join(sys.argv[1], "t22b"), settle_seconds=0.4)
+    rc, out, err = h.run("t22-equal-short", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": stub.url, "token": h.token_for("dev")}},
+                         config=roster, cwd=tree)
+    blob = out + err
+    cvl = [ln for ln in blob.splitlines() if "converge target=dev" in ln]
+    if len(cvl) != 1 or "converged=false" not in cvl[0] or "missing=dev-app7" not in cvl[0] \
+            or "roster=mismatch" not in cvl[0]:
+        h.bad("t22[b]: a stable pair that never matches the repo roster must NOT converge: %r" % cvl)
+    if rc != 0:
+        h.bad("t22[b]: the cap must proceed fail-open (rc 0), got %s" % rc)
+finally:
+    stub.stop()
+
+# (c) flapping membership (the prune window oscillating): the guard never
+# fires early — convergence only at the cap, with the sweep intact.
+recs = []
+stub = h.StubArgo("sflap", recs, apps=[root], children=children,
+                  seq=[2, 1, 2, 1, 2, 1, 2, 1, 2, 1], appsets=allsets(), patch_code=403)
+stub.start()
+try:
+    roster = h.make_globals(os.path.join(sys.argv[1], "t22c"), settle_seconds=0.5)
+    rc, out, err = h.run("t22-flap", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": stub.url, "token": h.token_for("dev")}},
+                         config=roster, cwd=tree)
+    blob = out + err
+    cvl = [ln for ln in blob.splitlines() if "converge target=dev" in ln]
+    if len(cvl) != 1 or "converged=false" not in cvl[0]:
+        h.bad("t22[c]: a flapping roster must never sweep early: %r" % cvl)
+    m = re.search(r"reads=(\d+)", cvl[0])
+    if not m or int(m.group(1)) < 3:
+        h.bad("t22[c]: the flapping arm should have taken several guard reads before the cap: %r" % cvl[0])
+    if rc != 0:
+        h.bad("t22[c]: flapping caps FAIL-OPEN (rc 0), got %s\n%s" % (rc, blob[:400]))
+    if [r["app"] for r in stub.syncs() if r["app"] != "dev"]:
+        pass  # the sweep ran on the capped listing — attempt-ALL over whatever was live
+finally:
+    stub.stop()
+
+print("ok: t22: two-stable-reads guard — short-first converges at exactly the third (equal, expected-matching) read with the sweep causally after it; an equal-but-short pair and a flapping roster NEVER converge early and only cap out fail-open with the honest converged=false line (C02 AC1, #30473 guard)")
+PY
+  then
+    fail "t22: the two-stable-reads guard is violated (reason printed above)"
+  fi
+  ok "t22: transient-prune guard pinned (equal pairs must also match the repo roster; flapping never sweeps early)"
+fi
+
+# --- t23: parse-vs-render cross-check over the 11 cats (C02 round2, MAJOR-1) --------
+# The review's proof, folded in as an executed leg: the parser's merged roster
+# must equal, per category, the child set the appset-charts template RANGES —
+# rendered for real from charts/base (scratch copy + helm dependency update,
+# the tests/base-appset-revision/surface.sh method; never a bare in-tree
+# render). This is the anti-self-consistency pin t18 cannot be: t18's fixtures
+# compare parse against mock; t23 compares parse against HELM's own merge of
+# the live files, so a future charts/base default (or a category override
+# shape the parser mis-mirrors) reddens HERE instead of silently burning the
+# settle cap on every live fire.
+if want t23; then
+  if ! python3 - "$WORK" <<'PY'
+import importlib.util, os, re, shutil, subprocess, sys
+
+sys.path.insert(0, sys.argv[1])
+import harness as h
+
+REPO = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                       capture_output=True, text=True).stdout.strip()
+helm = shutil.which("helm") or os.path.expanduser("~/.local/bin/helm")
+if not os.path.exists(helm):
+    h.bad("t23: helm not found (export PATH=$HOME/.local/bin:$PATH per the AGENTS recipe) — this leg never runs vacuous")
+
+CATS = ["dev", "gpu", "gpu-ai", "grow", "home", "infra", "media",
+        "monitoring", "proxy-backup", "proxy-local", "proxy-remote"]
+
+spec = importlib.util.spec_from_file_location("fanout_mod", h.FANOUT)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+base_scratch = os.path.join(sys.argv[1], "t23-base")
+shutil.copytree(os.path.join(REPO, "charts", "base"), base_scratch)
+du = subprocess.run([helm, "dependency", "update", "."], cwd=base_scratch,
+                    capture_output=True, text=True, timeout=240)
+if du.returncode != 0:
+    h.bad("t23: helm dependency update on the scratch copy failed: %s" % (du.stderr or du.stdout)[:300])
+
+mismatches = []
+sizes = {}
+for cat in CATS:
+    r = subprocess.run([helm, "template", "base", ".",
+                        "-f", os.path.join(REPO, "services", cat, "prod", "values.yaml"),
+                        "--show-only", "templates/appset-charts.yaml"],
+                       cwd=base_scratch, capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        h.bad("t23: charts/base render for %s failed: %s" % (cat, (r.stderr or r.stdout)[:300]))
+    names = re.findall(r"^\s*- appName: (\S+)\s*$", r.stdout, re.M)
+    if not names:
+        h.bad("t23: the %s render carries no appName: elements — the oracle came up empty (render shape moved?)" % cat)
+    rendered = {"%s-%s" % (cat, n) for n in set(names)}
+    parsed = mod.expected_child_roster(cat, root_dir=REPO)
+    sizes[cat] = (len(parsed) if parsed is not None else None, len(rendered))
+    if parsed is None:
+        mismatches.append("%s: parse returned None against the live files (both merge sources must speak the pinned grammar)" % cat)
+    elif parsed != rendered:
+        mismatches.append("%s: parse-only %s | render-only %s" % (cat, sorted(parsed - rendered)[:5], sorted(rendered - parsed)[:5]))
+
+if mismatches:
+    h.bad("t23: parse-vs-render divergence (the merged roster must equal the template's ranged set on every cat): %s" % " || ".join(mismatches))
+if sizes["dev"][0] < 15 or "dev-hivetools" not in mod.expected_child_roster("dev", root_dir=REPO):
+    h.bad("t23: dev must include the base defaults (hivetools/reloader) — sizes %r" % (sizes["dev"],))
+pr = mod.expected_child_roster("proxy-remote", root_dir=REPO)
+if "proxy-remote-hivetools" in pr or "proxy-remote-reloader" not in pr or "proxy-remote-traefik-zerotrust" not in pr:
+    h.bad("t23: proxy-remote must keep its own hivetools enabled:false override EXCLUDED while the base reloader rides in: %r" % sorted(pr))
+
+print("ok: t23: 11/11 categories converge — expected_child_roster == the appset-charts template's ranged child set under helm's own merge of the live charts/base defaults and category files (dev's base defaults in, proxy-remote's hivetools override still out)")
+PY
+  then
+    fail "t23: the parse-vs-render cross-check failed (reason printed above)"
+  fi
+  ok "t23: merged roster equals the helm-rendered child set on all 11 cats (C02 round2 MAJOR-1 proof, reviewer's method executed)"
+fi
+
 # --- t15: byte-lock + zero-echo across BOTH channels (C14 AC6/AC8) ------------------
 # C09's guarantee (13 CORE names byte-identical to $CHUNK_BASE — resolved by
 # SUBJECT 'fix(fanout): C12 ruling (j)', the durable content-lock) is KEPT
@@ -2416,10 +3403,10 @@ fi
 # reached output or argv across EVERY leg of both channels — file contents
 # included (a pairs file is an input, never an echo surface).
 if want t15; then
-  if ! python3 - "$FANOUT" "$CORE_BASE" "$INPUT_BASE" <<'PY'
+  if ! python3 - "$FANOUT" "$CORE_BASE" "$INPUT_BASE" "$C02_BASE" <<'PY'
 import ast, os, subprocess, sys
 
-fanout, base, input_base = sys.argv[1:4]
+fanout, base, input_base, c02_base = sys.argv[1:5]
 
 
 def bad(msg):
@@ -2456,10 +3443,15 @@ def segments(src, label):
     return out
 
 
-# --- the unchanged CORE leg (13 names @ the subject-resolved base) ----------
+# --- the unchanged CORE leg (12 names @ the subject-resolved base) ----------
+# AD-530 C02 moves drive_target ON PURPOSE (fixed settle -> convergence poll)
+# and adds the poll helpers; the moved/added group re-locks at the C02 landing
+# commit below (C12 precedent: an intentional move BUMPS the baseline, never
+# weakens the leg), while every untouched core name stays byte-locked at the
+# 3-pass baseline.
 CORE = ["log", "ref_tail", "app_name", "app_sources", "app_matches",
         "app_sync_status", "_NoRedirect", "api_request", "list_applications",
-        "sync_application", "_reason", "drive_target", "fan_out"]
+        "sync_application", "_reason", "fan_out"]
 base_src = show(base)
 old = segments(base_src, "shipped %s" % base)
 new = segments(open(fanout).read(), "working %s" % fanout)
@@ -2500,6 +3492,36 @@ if ichanged:
     bad("the C14 allowed surface was exceeded: %s gained hunks — R8 permits ONLY the module docstring, a NEW load_pairs_file, and main's source-selection branch (chunk C14 AC6)" % ichanged)
 if "discover_targets" in new and "discover_targets" not in iprev:
     bad("discover_targets vanished at the input baseline — impossible, but the leg would green-light a rename")
+
+# --- the AD-530 C02 moved/added group @ its landing baseline -------------------
+# drive_target moved with the convergence poll; the helper functions and lane
+# constants are C02 additions. They pin against the C02 landing commit so any
+# later drift (a review round, a follow-up card) reddens the leg. Until that
+# commit exists in history (dev's own pre-commit run) the group reports an
+# honest skip — the C01 child-parity leg4 pattern, loudly worded so nobody
+# reads a vacuous green.
+MOVED = ["drive_target", "_managed_appsets", "expected_child_roster",
+         "_charts_block_entries", "_owner_keyed_children", "_gate_condition",
+         "_list_applicationsets", "_patch_refresh_annotation",
+         "_converge_after_root_sync", "APPSET_REFRESH_ANNOTATION",
+         "POLL_STEP_SECONDS"]
+if not c02_base:
+    print("note: t15 C02-group SKIPPED — no baseline yet: 'AD-530 C02 round2' resolves to NO commit in this history (pre-commit dev run). From review onward the leg pins for real; pass C02_BASE=<hash> to pin an exact commit.")
+else:
+    cprev = segments(show(c02_base), "C02 baseline %s" % c02_base)
+    miss = [n for n in MOVED if n not in cprev or n not in new]
+    if miss:
+        bad("C02-group names missing at the C02 baseline or in the working file: %s (the moved surface is re-locked as a set)" % miss)
+    moved_changed = [n for n in MOVED if cprev.get(n) != new[n]]
+    if moved_changed:
+        import difflib
+        for n in moved_changed:
+            a = (cprev.get(n) or "").splitlines()
+            b = new[n].splitlines()
+            diff = "\n".join(list(difflib.unified_diff(a, b, lineterm="", n=1))[:14])
+            print("  %s hunk:\n%s" % (n, diff), file=sys.stderr)
+        bad("the C02-locked convergence surface drifted after its own landing commit: %s — re-home deliberately, never silently" % moved_changed)
+    print("ok: t15 C02-group byte-locked at %s" % c02_base[:9])
 
 print("ok: t15 byte-lock")
 PY
@@ -2557,7 +3579,7 @@ PY
   then
     fail "t15: the zero-echo sweep failed (reason printed above)"
   fi
-  ok "t15: 13 core names byte-locked at $CORE_BASE + input layer (discover_targets body, cmd_check, load_roster, regexes, lane strings, constants) byte-locked at $INPUT_BASE — C14's allowed surface is docstring + load_pairs_file + main only; zero token/assignment/argv leaks across both channels (AC6/AC8)"
+  ok "t15: 12 unchanged core names byte-locked at $CORE_BASE (drive_target moved DELIBERATELY with the convergence poll; baseline remapped per the subject-lock convention) + input layer (discover_targets body, cmd_check, load_roster, regexes, lane strings, constants) byte-locked at $INPUT_BASE + the C02 moved/added group locked at its landing commit (honest skip pre-commit) ; zero token/assignment/argv leaks across both channels (AC6/AC8)"
 fi
 
 rm -rf "$WORK"

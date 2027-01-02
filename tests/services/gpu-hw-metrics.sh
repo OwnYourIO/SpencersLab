@@ -63,18 +63,29 @@ if { want t1 || want t2; } && ! ls charts/k8s-monitoring/charts/k8s-monitoring-*
   helm dependency build charts/k8s-monitoring >/dev/null 2>&1 \
     || fail "helm dependency build charts/k8s-monitoring failed and the dep .tgz is absent (plan Commands prerequisite)"
 fi
+# The T1 transport arm renders charts/base's child-appset template; its
+# argo-cd/cert-manager deps are likewise gitignored and built on demand.
+if want t1 && ! ls charts/base/charts/argo-cd-*.tgz >/dev/null 2>&1; then
+  helm dependency build charts/base >/dev/null 2>&1 \
+    || fail "helm dependency build charts/base failed and the argo-cd dep .tgz is absent (T1 transport-arm prerequisite)"
+fi
 
 # ---------------------------------------------------------------------------
-# T1: transport — the umbrella render carries the override into the
-#     gpu-appset values JSON (plan Commands transport leg, C01 AC2; the
-#     pre-existing scrapeInterval sibling must survive the additions).
+# T1: transport — the base render carries the override into the
+#     gpu-charts-appset k8s-monitoring slice (plan Commands transport leg,
+#     C01 AC2; the base render is the durable transport witness in BOTH
+#     AD-530 groups — gpu joined the canonical trio at C07/H13, the eight
+#     AD-542 copies still carry their inline blob, and the C01 parity legs
+#     proved the blob never added to the slice — and the pre-existing
+#     scrapeInterval sibling must survive the additions).
 # ---------------------------------------------------------------------------
 if want t1; then
   [ -f "$GPU_VALS" ] || fail "T1: $GPU_VALS missing"
-  if ! helm template gpu services/gpu/prod \
+  if ! helm template gpu charts/base -f "$GPU_VALS" \
         --set domain=spencerslab.com --set clusterName=gpu --set serviceName=gpu \
+        --show-only templates/appset-charts.yaml \
         > "$TMPD/transport.yaml" 2>"$TMPD/transport.err"; then
-    fail "T1: helm template gpu services/gpu/prod exited non-zero: $(tail -2 "$TMPD/transport.err" | tr '\n' ' ')"
+    fail "T1: helm template charts/base -f $GPU_VALS --show-only templates/appset-charts.yaml exited non-zero: $(tail -2 "$TMPD/transport.err" | tr '\n' ' ')"
   fi
   rc=0
   python3 - "$GPU_VALS" "$TMPD/transport.yaml" <<'PY' || rc=$?
@@ -123,36 +134,24 @@ if not resolve({"k8sMonitoring": {"k8s-monitoring": good["k8s-monitoring"]["k8s-
 docs = [d for d in yaml.safe_load_all(open(sys.argv[2])) if d]
 appset = next((d for d in docs if d.get("kind") == "ApplicationSet"), None)
 if appset is None:
-    sys.exit("T1: no ApplicationSet in the umbrella render — the transport evidence is gone")
-
-def collect_values(node, out):
-    """The gpu-appset is a matrix generator whose list elements carry the
-    whole service values as JSON (charts/base/templates/appset-charts.yaml);
-    the per-app split is ArgoCD's runtime `index $.Values $appName`, so the
-    transport evidence is the WHOLE values object containing the double key."""
-    if isinstance(node, dict):
-        v = node.get("values")
-        if isinstance(v, (str, dict)) and v:
-            out.append(json.loads(v) if isinstance(v, str) else v)
-        for vv in node.values():
-            collect_values(vv, out)
-    elif isinstance(node, list):
-        for vv in node:
-            collect_values(vv, out)
-
-cands = []
-collect_values((appset.get("spec") or {}).get("generators") or [], cands)
-cands = [c for c in cands if isinstance(c, dict)]
-if not cands:
-    sys.exit("T1: no gpu-appset generator element carries the service values JSON — the transport leg is gone")
-vals = next((c for c in cands if "k8s-monitoring" in c), cands[0])
-errs = resolve(vals, "rendered gpu-appset values")
+    sys.exit("T1: no ApplicationSet in the base render — the transport evidence is gone")
+els = appset["spec"]["generators"][0]["matrix"]["generators"][1]["list"]["elements"]
+by = {(e or {}).get("appName"): (e or {}).get("values") for e in els if isinstance(e, dict)}
+vals = by.get("k8s-monitoring")
+if not isinstance(vals, dict) or not vals:
+    sys.exit("T1: the gpu-charts-appset has no k8s-monitoring element with a values slice — "
+             "the transport leg is gone (AD-530 C01: the slice rides the base render of the "
+             "service values, the inline umbrella blob is retired)")
+# appset-charts unwraps the app subtree (merge $extraValues (index $.Values
+# $appName)), so the wrapper alias sits at the slice top; the wrap restores
+# the double-key coordinate the contract names (app subtree x chart alias).
+errs = resolve({"k8s-monitoring": vals}, "rendered gpu-charts-appset k8s-monitoring slice")
 if errs:
     print("; ".join(errs), file=sys.stderr)
     sys.exit(1)
 PY
   [ "$rc" -eq 0 ] || fail "T1: the transport contract is violated (C01 AC2 / plan Commands transport leg — diagnostics above)"
-  ok "T1: gpu umbrella renders and the gpu-appset values JSON carries the k8s-monitoring.k8s-monitoring double key with node_hwmon_.*/node_drm_.* and --collector.drm, scrapeInterval intact (resolver proven live: conforming-green, dropped-stem-red, misspelled-key-red)"
+  ok "T1: the base render's gpu-charts-appset k8s-monitoring slice carries the k8s-monitoring.k8s-monitoring double key with node_hwmon_.*/node_drm_.* and --collector.drm, scrapeInterval intact (valueFiles transport post AD-530 C01; resolver proven live: conforming-green, dropped-stem-red, misspelled-key-red)"
 fi
 
 # ---------------------------------------------------------------------------

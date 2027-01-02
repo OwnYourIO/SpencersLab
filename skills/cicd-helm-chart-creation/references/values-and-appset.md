@@ -93,6 +93,66 @@ Two layers:
    Release names are `<serviceName>-<appName>` (e.g. `home-karakeep-app`,
    `gpu-n8n`). Proxy `service:` entries must match that name.
 
+## The category appset element's values blob — dev+gpu+grow canonical, AD-542 covers the eight
+
+**Shape on `main`-facing branches (owner directives H12 2026-12-30 / H13
+2027-01-01, AD-530):** `services/dev/prod`, `services/gpu/prod` and
+`services/grow/prod` are the canonical trio — their matrix `list` elements
+hold `serviceName`, `ServerSideApply`, the `baseChartVersion` pin and
+`values: {}`. The other eight category appsets keep the legacy inline element
+(`values: {{ index $ "Values" | default dict | toJson }}`) **on purpose**,
+byte-exact to `origin/main`, until the fleet de-inline rollout card **AD-542**
+(per-category PRs, sequenced by risk; the rollout is complete when the
+`index $ "Values"` census reads zero hits across all eleven category appsets —
+that census, not the pilots, is what retires `--passes 3`).
+`tests/appset-single-pass/child-parity.sh` pins both groups, so de-inlining a
+legacy copy early is a red, not an improvement.
+
+Why the rollout is still the goal — the pilot's evidence (`EXPLORE.md` A.1/B.2):
+
+- The element map is what the appset controller bakes into the ROOT
+  Application's own source `valuesObject`. A values change therefore rewrites
+  the root Application after the root sync applied it — the root goes
+  OutOfSync against the revision it just deployed and needs a SECOND
+  same-revision sync. Live evidence: `Application/dev` `status.history` pairs
+  144/145 and 151/152 at identical revisions, ~35k generation churn over 78
+  days.
+- Git values already reach both root sources through `valueFiles`
+  (`services/<category>/prod/values.yaml` plus the
+  `services.<cat>.customValuesUrls` annotation → `custom-values/`), so the
+  blob is redundant input. Deleting it makes the regenerated root spec equal
+  the applied one for THAT category — `--passes 1` is a claim the fleet rollout
+  has to earn cat by cat, never one a single pilot cluster grants.
+- The CHILD appset (`charts/base/templates/appset-charts.yaml`) keeps its
+  per-app `values:` slice — a child does not render its own appset, so that
+  embed cycles nothing. Do not "fix" it by the same argument.
+- Pin law for the element (both groups): exactly one `baseChartVersion:` line,
+  inside its `# appName: base` + `# renovate: datasource=helm` comment pair.
+  The contract is what the custom manager's `matchStrings` extract, not how
+  often the word appears — count extraction, not mentions. `services/dev` is
+  blind today (a 2026-12-19 comment sits between the annotation and the pin):
+  preservation is pinned, the repair belongs to the chart-pin-extraction-guard
+  lane.
+- Home's static `subDomain` element key is a **rollout-time** rule, not today's
+  shape. The home copy is legacy-form: its templatePatch argo-url reads
+  `dig "subDomain" .metadata.annotations.clusterName .values`, and the `.values`
+  half resolves only because the blob is still inlined (AD-530 H6's carve-out
+  reverted with its group under H12). When home joins the rollout the element
+  must gain a static `subDomain: home-lab` — a MIRROR of the root `subDomain:`
+  of `services/home/prod/values.yaml`, never a git-flowed value (a flowed copy
+  re-opens the cycle above) — and the dig re-homed off `.values`; any other
+  `.values` consumer in that copy needs the same treatment in the same change.
+  `tests/appset-single-pass/child-parity.sh` pins the element key's value
+  (`home-lab`, on whichever copy carries it) and its absence in every other
+  copy; the element↔values.yaml mirror itself is convention, not a pinned
+  equality.
+
+Regression fence: `tests/appset-single-pass/child-parity.sh` (three-canonical /
+eight-legacy census, manager extraction, per-group rendered element shape,
+child-slice byte parity with and without the blob). Fleet-side consequence: the
+fan-out's post-root-sync poll judges convergence on the ownerRef child roster,
+never on appset conditions — see `.agents/notes/fanout-passes-flip.md`.
+
 ## Cluster-wide charts (base's `charts:` list)
 
 A chart that must run on **every cluster** is added to the `charts:` map in

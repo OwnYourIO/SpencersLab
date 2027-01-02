@@ -41,22 +41,45 @@ every ARGOCD_TRACKED_<NAME>_REPO org var in the delivered map (empty ==
 absent; a malformed key or a dirty URL carrying a value is RED, pair-side
 enumeration law).
 
-PASSES (owner interim ruling 2026-12-10, argocd-fanout lane): application
-GENERATION ORDERING means one root-sync pass can leave some children
-ungenerated when the child sweep re-lists, so the whole attempt-ALL fleet pass
-runs --passes times per fire (default 3) and operators get a converged fleet
-per fire. Only the LAST pass decides the verdict — a target that failed an
-early pass and ended ok reads green (the convergence is the whole point), a
-target failing every pass reads RED under the ruling above, disabled rows
-repeat identically every pass. There is deliberately NO early exit: an
-all-green pass is still followed by the rest (an idle re-sync costs seconds,
-and "needs no retry?" is exactly the kind of heuristic that hides a not-yet-
-generated child; deterministic beats clever). When the ordering fix (app
-sync-wave/depends-on, separate card) lands, the workflow step retires the
-flag to --passes 1; no code change is needed for that. --dry-run stays one
-round: it POSTs nothing, so it has no convergence semantics and repeating
-identical GET reports is noise, not honesty. A config/setup RED precedes the
-passes entirely — a broken pair fails fast on discovery, it is never retried.
+PASSES (owner interim ruling 2026-12-10 + AD-530 D14/H2): the whole attempt-ALL
+fleet pass runs --passes times per fire (default 3). Only the LAST pass decides
+the verdict — a target that failed an early pass and ended ok reads green (the
+convergence is the whole point), a target failing every pass reads RED under the
+ruling above, disabled rows repeat identically every pass. There is deliberately
+NO early exit: an all-green pass is still followed by the rest (an idle re-sync
+costs seconds, and "needs no retry?" is exactly the kind of heuristic that hides
+a not-yet-generated child; deterministic beats clever). The child-generation
+ordering gap is now bounded by the post-root-sync convergence poll (CONVERGE
+below), so --passes 1 is a PROVEN per-fire mode reachable through the dispatch
+input; the fleet default stays 3 until the owner signs off the flip (AD-530
+D14/H2 — no Argo CD 3.6 signal makes a single pass provably enough, RESEARCH
+R1 impl #4). --dry-run stays one round: it POSTs nothing, so it has no
+convergence semantics and repeating identical GET reports is noise, not honesty.
+A config/setup RED precedes the passes entirely — a broken pair fails fast on
+discovery, it is never retried.
+
+CONVERGE (AD-530 C02, DECISIONS D12/D14, RESEARCH R1): the post-root-sync wait
+is an event poll, not a fixed settle. Trigger + ack ride the self-removing
+argocd.argoproj.io/application-set-refresh annotation (the controller's
+cache-bypassing regeneration — its removal after a reconcile IS the completion
+ack); the child ground truth is the ownerReference-keyed Application list the
+appset controller itself indexes on, compared against the EXPECTED roster
+parsed out of this checkout's HELM-MERGED charts map — charts/base/values.yaml's
+cluster-wide defaults UNDER services/<cat>/prod/values.yaml's charts: map,
+category winning per key, exactly how helm layers the root Application's
+valueFiles over the chart's own defaults and how appset-charts.yaml:16 ranges
+the merged map (repo-side truth: the fan-out runs inside the checkout, so no
+membership oracle read is trusted — they are documented-empty, stale-cache-
+prone and count-truncated on 3.6). Two
+consecutive equal reads must match the expected roster before the sweep starts
+(the generator-data × template transient); the poll never keys on condition
+transition stamps, per-app member lists, counters or condition text — a green
+condition is never a completion signal, and only the two named error states
+fail the target loudly. The whole poll is capped by settle_seconds and fails
+OPEN: cap expiry proceeds to the sweep anyway (today's semantics), and when no
+convergence signal is observable at all (no patch channel, no checkout roster)
+the run keeps the fixed sleep byte-for-byte. A hung poll must never stall the
+fleet lane.
 
 R8 (reopen4, RULED 2026-11-26): the job is fleet-blind — its filter step
 serializes the delivered Actions contexts to $RUNNER_TEMP/pairs.json and
@@ -443,6 +466,354 @@ def resolve_tracked_repos(cfg, src):
     return tuple(sorted(set(repos)))
 
 
+APPSET_REFRESH_ANNOTATION = "argocd.argoproj.io/application-set-refresh"
+
+# Poll cadence inside the settle_seconds CAP (AD-530 D12): the event chain is
+# seconds-class (RESEARCH R1 impl #8), so a fast cadence costs nothing against
+# the cap and lands the sweep well before today's fixed sleep.
+POLL_STEP_SECONDS = 0.1
+
+
+def _managed_appsets(app):
+    """Names of the ApplicationSets the ROOT app manages, from its own live
+    resource summary (EXPLORE B.1: every per-cluster chain carries exactly the
+    category appset and the charts appset). Name discovery only: the appset-side
+    member lists on 3.6 are documented-untrustworthy, which is why the child
+    roster below keys on ownerReferences instead."""
+    names = []
+    for res in ((app.get("status") or {}).get("resources") or []):
+        if isinstance(res, dict) and res.get("kind") == "ApplicationSet":
+            name = res.get("name")
+            if isinstance(name, str) and name:
+                names.append(name)
+    return names
+
+
+def _charts_block_entries(path):
+    """Scan one values document for its top-level `charts:` map and return
+    {entry-name: record} — or None when the file is unreadable or the map
+    lives outside the fleet's pinned two-space block grammar (inline/flow
+    `charts: {...}` top-level bodies are unverifiable: degrade, never guess).
+    Record fields, one entry per indent-2 key, mirror how helm layers values
+    FILES (probed at the shipped helm, AD-530 C02 round2, 2026-12-30): a nil
+    body DELETES the key from the merged map; {} stays an empty map (falsy at
+    the template gate); a keyed body deep-merges own keys over the file below.
+    Scalar bodies (absent fleet-wide, and an error at the template's field
+    access anyway) read as non-empty maps here — a wrong expectation can only
+    fail the equality toward the capped fallback, never toward an early sweep.
+    The entry's OWN `enabled:` key (the L19 gate half, quoted forms included —
+    sprig prints booleans and unquoted YAML strings alike) is recorded; deeper
+    enabled keys belong to chart value-slices and never gate (L19 reads only
+    the entry's own map)."""
+    try:
+        with open(path) as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return None
+    entries = {}
+    charts_open = False
+    entry = None
+
+    def touch():
+        # Any indented content line turns a bare-key nil into a real map body.
+        rec = entries.get(entry)
+        if rec is not None:
+            rec["nil"] = False
+            rec["empty"] = False
+
+    for raw in lines:
+        line = raw.rstrip()
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if not line.startswith(" "):
+            entry = None
+            head = line.split("#", 1)[0].rstrip()
+            if head == "charts:":
+                charts_open = True
+            elif head.startswith("charts:"):
+                # Inline/flow charts maps are outside the fleet's shipped shape.
+                return None
+            else:
+                charts_open = False
+            continue
+        if not charts_open:
+            continue
+        m = re.match(r"^  ([A-Za-z0-9][A-Za-z0-9._-]*):(.*)$", line)
+        if m:
+            name = m.group(1)
+            body = m.group(2).split("#", 1)[0].strip()
+            if body == "" or body in ("null", "~"):
+                entries[name] = {"nil": True, "empty": True, "enabled": None}
+            elif body in ("{}", "[]"):
+                entries[name] = {"nil": False, "empty": True, "enabled": None}
+            elif body.startswith("{") or body.startswith("["):
+                em = re.search(r"\benabled\s*:\s*[\"']?(\w+)", body)
+                entries[name] = {
+                    "nil": False, "empty": False,
+                    "enabled": em.group(1).lower() if em else None}
+            else:
+                entries[name] = {"nil": False, "empty": False, "enabled": None}
+            entry = name
+            continue
+        if entry is None:
+            continue
+        m = re.match(r"^    enabled:(.*)$", line)
+        if m:
+            value = m.group(1).split("#", 1)[0].strip().strip("\"'").lower()
+            rec = entries[entry]
+            rec["nil"] = False
+            rec["empty"] = False
+            rec["enabled"] = value
+        elif line.startswith("    "):
+            touch()
+    return entries
+
+
+def expected_child_roster(cat, root_dir="."):
+    """The child Applications the charts appset actually owns: the HELM-MERGED
+    `charts:` map that charts/base/templates/appset-charts.yaml:16 ranges —
+    `charts/base/values.yaml`'s cluster-wide defaults (hivetools, reloader)
+    UNDER the category file `services/<cat>/prod/values.yaml` `charts:` map,
+    category winning per key with helm's file-layering semantics (null
+    deletes, {} is identity, own keys deep-merge; the live root Application
+    layers valueFiles exactly this way — the category file arrives as a
+    valueFile over the chart's own defaults). The L19 gate then applies to the
+    MERGED entry: non-empty map AND own enabled != false — so proxy-remote's
+    `hivetools: {enabled: false}` override still excludes while the base
+    defaults ride in on every other category. App names follow the template's
+    <serviceName>-<appName> law (L45; the fan-out category IS the
+    serviceName, discover_targets' root_app law). Repo-side derivation is what
+    makes roster equality deterministic without a live oracle call.
+    Residual, by ruling (plan R5): custom-values URLs and annotation
+    valuesObject also merge live — zero `charts:` keys live in
+    custom-values/*/prod-values.yaml today, and the cluster annotations are
+    out of repo reach; a future charts: key there re-opens the mismatch into
+    the capped fallback lane, fail-open, never an early sweep.
+    Returns None when either file is absent or ungrammatical — the designed
+    fallback signal, never a guess. (AD-530 C02 round2, 2026-12-30: the
+    round-1 single-file parse made live equality unreachable — review
+    MAJOR-1.)"""
+    base = _charts_block_entries(os.path.join(root_dir, "charts", "base", "values.yaml"))
+    catm = _charts_block_entries(os.path.join(root_dir, "services", cat, "prod", "values.yaml"))
+    if base is None or catm is None:
+        return None
+    names = set()
+    for name in set(base) | set(catm):
+        c = catm.get(name)
+        b = base.get(name)
+        if c is None:
+            keep = not b["nil"] and not b["empty"] and b["enabled"] != "false"
+        elif c["nil"]:
+            # Helm file layering: a category null DELETES the merged key
+            # (probe-verified), which the template gate would exclude anyway.
+            keep = False
+        else:
+            enabled = c["enabled"]
+            if enabled is None and b is not None:
+                enabled = b["enabled"]
+            has_map = (not c["empty"]) or (b is not None and not b["empty"]
+                                           and not b["nil"])
+            keep = has_map and enabled != "false"
+        if keep:
+            names.add("%s-%s" % (cat, name))
+    return names
+
+
+def _owner_keyed_children(items, root, appset_names):
+    # Live child ground truth = Applications the controller claims via
+    # ownerReference to an ApplicationSet (RESEARCH R1 impl #3 — the index key
+    # the appset controller itself reconciles on). When root-app discovery named
+    # the set's members, key on those names; otherwise any ApplicationSet owner
+    # qualifies (the root app never does — it is excluded by name).
+    names = set()
+    for a in items:
+        name = app_name(a)
+        if not name or name == root:
+            continue
+        refs = (a.get("metadata") or {}).get("ownerReferences") or []
+        for ref in refs if isinstance(refs, list) else []:
+            if isinstance(ref, dict) and ref.get("kind") == "ApplicationSet" \
+                    and (not appset_names or ref.get("name") in appset_names):
+                names.add(name)
+                break
+    return names
+
+
+def _gate_condition(appset):
+    """Error GATES only (AD-530 D12): the two named states are a loud fail.
+    Nothing here keys on condition transition stamps or text — 3.6 preserves
+    both across an unchanged regeneration, so a green condition proves nothing
+    (RESEARCH R1 §Q1)."""
+    status = appset.get("status")
+    conds = (status or {}).get("conditions") if isinstance(status, dict) else None
+    for cond in conds if isinstance(conds, list) else []:
+        if not isinstance(cond, dict):
+            continue
+        ctype = cond.get("type")
+        cstatus = cond.get("status")
+        if ctype == "ErrorOccurred" and cstatus == "True":
+            return "ErrorOccurred=True"
+        if ctype == "ResourcesUpToDate" and cstatus == "False":
+            return "ResourcesUpToDate=False"
+    return None
+
+
+def _list_applicationsets(target, token, timeout):
+    """(ok, items_or_reason): the appset surface (annotations = ack consumption,
+    conditions = error gates). Refusals and shape surprises are lane signals,
+    never fatal — the poll must degrade, not crash (D12)."""
+    url = target["url"] + "/api/v1/applicationsets"
+    try:
+        with api_request("GET", url, token.encode(), timeout) as resp:
+            payload = json.load(resp)
+    except urlerror.HTTPError as e:
+        return False, "HTTP %d" % e.code
+    except Exception as e:
+        return False, _reason(e)
+    items = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(items, list):
+        return False, "no items array"
+    return True, items
+
+
+def _patch_refresh_annotation(target, token, timeout, name):
+    """(accepted, reason): metadata-only JSON-Patch adding the self-removing
+    refresh annotation to one ApplicationSet. The annotation write is the
+    controller's cache-bypassing regen trigger and its removal is the ack
+    (RESEARCH R1 impl #2); the SPEC is never touched — a spec write would race
+    the appset controller's own regeneration. Every refusal (RBAC 403, absent
+    route 404/405, transport) answers through the capability-detect lane."""
+    pointer = "/" + APPSET_REFRESH_ANNOTATION.replace("~", "~0").replace("/", "~1")
+    url = "%s/api/v1/applicationsets/%s" % (
+        target["url"], urlparse.quote(name, safe=""))
+    body = [{"op": "add", "path": "/metadata/annotations" + pointer, "value": "true"}]
+    data = json.dumps(body).encode()
+    headers = {
+        # Same sanitize-and-let-ArgoCD-refuse posture as api_request (AC8):
+        # a stray byte fails at the auth check, not mid-fan-out here.
+        "Authorization": "Bearer " + token.encode("utf-8", "replace")
+                         .decode("utf-8", "replace"),
+        "Content-Type": "application/json-patch+json",
+    }
+    req = urlrequest.Request(url, data=data, method="PATCH", headers=headers)
+    try:
+        with _NO_REDIRECT_OPENER.open(req, timeout=timeout) as resp:
+            resp.read()
+        return True, ""
+    except urlerror.HTTPError as e:
+        return False, "HTTP %d" % e.code
+    except Exception as e:
+        return False, _reason(e)
+
+
+def _converge_after_root_sync(target, token, cfg, appset_names, expected):
+    """The bounded post-root-sync poll. Lanes (grammar pinned by the suite):
+    ack    — patches landed: done when every named appset reads WITHOUT the
+             annotation (controller consumed) AND the roster is stable-equal
+             (reads count once when there is no checkout roster to compare).
+    roster — ack channel unavailable, checkout roster available: done on two
+             consecutive equal reads matching the expected roster.
+    settle — no observable signal: today's fixed sleep, byte-for-byte (the
+             fallback floor the fleet rulings require: worst case never worse
+             than the pre-poll behavior).
+    In every lane the named error conditions fail fast (TargetError). settle_seconds
+    is a CAP, never a floor; expiry proceeds fail-open. Returns (items, lane,
+    ack_state, roster_state, missing, reads, converged)."""
+    root = target["root_app"]
+    ack_wanted = False
+    if appset_names:
+        refusals = []
+        for name in appset_names:
+            accepted, reason = _patch_refresh_annotation(
+                target, token, cfg["timeout"], name)
+            if not accepted:
+                refusals.append(reason)
+        if refusals:
+            # Capability-detect lane (D12): first refusal names why; both
+            # remaining lanes stay tested, the run continues, never crashes.
+            ack_state = "unavailable(%s)" % (
+                "; ".join(sorted(set(refusals))) or "refused")
+        else:
+            ack_state = "pending"
+            ack_wanted = True
+    else:
+        ack_state = "no-appsets"
+
+    if ack_wanted:
+        lane = "ack"
+    elif expected is not None:
+        lane = "roster"
+    else:
+        lane = "settle"
+
+    deadline = time.monotonic() + cfg["settle"]
+    if lane == "settle":
+        # No convergence signal exists for this target (not app-set-rooted, or
+        # the checkout carries no roster for it): keep the shipped fixed-settle
+        # shape exactly — the poll must not invent reads it cannot judge.
+        time.sleep(cfg["settle"])
+        return (list_applications(target, token, cfg["timeout"]), lane,
+                ack_state, "unavailable", [], 0, False)
+
+    roster_state = "mismatch" if expected is not None else "unavailable"
+    items = None
+    prev = None
+    reads = 0
+    missing = sorted(expected) if expected else []
+    while True:
+        items = list_applications(target, token, cfg["timeout"])
+        reads += 1
+        live = _owner_keyed_children(items, root, appset_names)
+        if expected is not None:
+            missing = sorted(set(expected) - live)
+            roster_state = "match" if live == expected else "mismatch"
+        if appset_names:
+            ok, payload = _list_applicationsets(target, token, cfg["timeout"])
+            if ok:
+                named = [a for a in payload if isinstance(a, dict)
+                         and (a.get("metadata") or {}).get("name") in appset_names]
+                for a in named:
+                    gate = _gate_condition(a)
+                    if gate:
+                        raise TargetError("convergence blocked: appset %s condition %s"
+                                          % (a["metadata"].get("name"), gate))
+                if lane == "ack" and named:
+                    # The ack is consumed only when EVERY named appset has lost
+                    # the annotation (the controller removes it at the end of
+                    # its reconcile); a vanished appset proves nothing.
+                    pending = any(APPSET_REFRESH_ANNOTATION in
+                                  ((a.get("metadata") or {}).get("annotations") or {})
+                                  for a in named)
+                    ack_state = "pending" if pending else "consumed"
+            elif ack_state == "pending":
+                # The ack (and the gates) are unobservable through this
+                # surface from here on; the roster lane carries the wait, and
+                # a patched annotation self-consumes as the trigger regardless.
+                ack_state = "unavailable(%s)" % payload
+        # Two consecutive equal reads that also match the repo roster: the
+        # transient-prune guard (RESEARCH R1 impl #4, issue #30473). With no
+        # comparator the ack alone carries the lane.
+        if expected is None:
+            stable = True
+        else:
+            stable = prev is not None and prev == live and live == expected
+        # An ack lane waits for consumption; a refused or unobservable ack
+        # degrades to the roster-only lane by ruling (D12) — never a silent
+        # assumption: the reason stays in ack_state.
+        ack_ready = (lane != "ack") or ack_state == "consumed" \
+            or ack_state.startswith("unavailable(")
+        converged = ack_ready and stable
+        prev = live
+        if converged:
+            break
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(POLL_STEP_SECONDS, remaining))
+    return (items, lane, ack_state, roster_state, missing, reads, converged)
+
+
 def drive_target(cfg, target, token, tail, dry=False):
     """(result, detail) tuple return ported from the relay: "ok" / "skipped"
     / "dry", with the detail strings pinned by the operator-grepped audit
@@ -469,11 +840,21 @@ def drive_target(cfg, target, token, tail, dry=False):
 
     root_phase = sync_application(target, token, cfg["timeout"], root)
 
-    # Settle, then re-list: syncing the root regenerates the child
-    # Applications from the new git, so the child pass is judged entirely on
-    # this fresh listing, never the pre-sync snapshot.
-    time.sleep(cfg["settle"])
-    items = list_applications(target, token, cfg["timeout"])
+    # Convergence poll replaces the pre-AD-530 fixed settle (D12, R1): ack
+    # consumption + ownerRef roster equality + two stable reads, capped by
+    # settle_seconds and failing OPEN to the sweep. The child pass is judged
+    # entirely on the poll's final fresh listing, never the pre-sync snapshot.
+    appset_names = []
+    for a in items:
+        if app_name(a) == root:
+            appset_names = _managed_appsets(a)
+            break
+    expected = expected_child_roster(target["name"])
+    (items, lane, ack_state, roster_state, missing, reads,
+     converged) = _converge_after_root_sync(target, token, cfg, appset_names, expected)
+    log("converge target=%s lane=%s converged=%s ack=%s roster=%s missing=%s reads=%d"
+        % (target["name"], lane, "true" if converged else "false",
+           ack_state, roster_state, ",".join(missing) if missing else "none", reads))
     children = 0
     for a in items:
         name = app_name(a)

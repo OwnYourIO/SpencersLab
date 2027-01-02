@@ -433,7 +433,10 @@ if not p2:
     bad("the landed script's --check pairs line changed shape — r1's pin reads the FILE, and the runbook quotes it")
 if p2.group(1).replace("%d", "11") not in doc_all:
     bad("the runbook's expected --check output line is not the landed `pairs: 11 targets discovered (values never printed)` (byte parity, §2.3 expectation)")
-inv = 'python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes 3'
+# The landed line threads the passes value through the step's own resolution
+# variable (AD-530 C02): pinning the pre-C02 `--passes 3` literal would re-pin
+# the runbook to bytes the workflow no longer contains.
+inv = 'python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes "$PASSES"'
 if inv not in wf_raw:
     bad("the LANDED workflow no longer contains the pinned invocation line — r1's parity source moved; re-pin the test session side")
 if "python3 scripts/argocd-fanout.py" not in doc_all:
@@ -946,12 +949,19 @@ if want r7; then
   # owns top-level tests/, while charts/<chart>/templates and values.yaml stay
   # code the fence still catches (cf-178 D27 — chart-side chunks land their test
   # half in this family, so a fence that admits only ^tests/ reddens on them).
-  SCOPE_ALLOWED='^(\.agents/notes/|\.agents/plans/|tests/|charts/[^/]+/tests/|\.pipeline/)'
+  # AD-530 C07 consumes the C06-r2 R-R7 carrier: the DOCS-LAW surfaces —
+  # .rulesync/ sources, the regenerated AGENTS.md, and the self-written skills/
+  # tree — join the allow set because the de-inline rollout chunks move docs
+  # parity in the same commit rules as their code (rulesync source+generated
+  # cohesion). Non-docs code surfaces (services/, scripts/, workflows) still
+  # trip the fence: a keyed run whose range carries them is a CODE chunk, and
+  # code chunks route through their own suites' fences, not this one.
+  SCOPE_ALLOWED='^(\.agents/notes/|\.agents/plans/|\.rulesync/|AGENTS\.md|skills/|tests/|charts/[^/]+/tests/|\.pipeline/)'
   if grep -Ev "$SCOPE_ALLOWED" "$WORK/changed.txt" | grep -q .; then
     offenders=$(grep -Ev "$SCOPE_ALLOWED" "$WORK/changed.txt" | head -20)
-    fail "r7: runbook-scope change set reaches beyond notes + plans + the test surface (pure-docs chunk by the wave table — code edits route back through coord): $(printf '%s\n' "$offenders" | head -5)"
+    fail "r7: runbook-scope change set reaches beyond notes + plans + docs-law surfaces (.rulesync/, AGENTS.md, skills/) + the test surface (pure-docs chunk by the wave table — code edits route back through coord): $(printf '%s\n' "$offenders" | head -5)"
   fi
-  ok "r7: the change set vs $FENCE_BASE stays docs+plans+tests+pipeline (scope fence, cf-159 C08 transfer)"
+  ok "r7: the change set vs $FENCE_BASE stays docs+plans+docs-law+tests+pipeline (scope fence, cf-159 C08 transfer; docs-law set widened by AD-530 C07 per the C06-r2 R-R7 carrier)"
 fi
 
 rm -rf "$WORK"
