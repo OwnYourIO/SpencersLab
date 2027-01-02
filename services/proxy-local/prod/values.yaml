@@ -60,7 +60,6 @@ charts:
   blackbox-exporter:
     namespace: default
     ServerSideApply: "true"
-    revision: ad-526-bug-proxy-local-sync-failures
   homepage:
     #version: 1.0.1 # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
     #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
