@@ -2,7 +2,7 @@ apiVersion: v2
 name: slskd
 description: slskd Soulseek daemon (no VPN for now)
 type: application
-version: 2027.1.1
+version: 2027.1.2
 appVersion: 0.26.0
 dependencies:
 - name: app-template
