@@ -65,7 +65,6 @@ charts:
     #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "false"
-    revision: ad-538-feat-generic-k8s-homepage
 
 proxy:
   middlewares: 

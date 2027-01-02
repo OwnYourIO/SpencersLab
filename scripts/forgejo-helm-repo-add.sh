@@ -11,12 +11,20 @@
 #
 # For every charts/<name>/ dir, scan `helm dependency list` for each row's
 # first URL-shaped field and register it with `helm repo add` — except
-# oci:// rows, which the shell guard keeps out (a registry reference is
-# pulled by its reference, not registered as a repo). The scan is
-# field-wise on purpose (cf-77 r2 finding — repro: declared subchart with
-# an empty repository:): an empty REPOSITORY column shifts the STATUS word
-# into the slot a naive field-3 read would take, and the awk `next`
-# terminator registers every row — an `exit` would register only the first.
+# oci:// and file:// rows, which the shell guard keeps out. A registry
+# reference is pulled by its reference, not registered as a repo. A file://
+# sibling has no handler to register against — `helm repo add` rejects the
+# scheme outright ("could not find protocol handler for: file"; the first
+# post-merge main fan reddened on charts/homepage, run 4394, AD-538
+# 2027-01-01): local deps resolve from the checkout at dependency
+# update/package time and `helm package` bundles the sibling into the
+# parent, so registration is neither needed nor possible. The awk scan
+# still matches file:// rows — every URL-shaped row stays visible and the
+# guard is the single carve point. The scan is field-wise on purpose
+# (cf-77 r2 finding — repro: declared subchart with an empty repository:):
+# an empty REPOSITORY column shifts the STATUS word into the slot a naive
+# field-3 read would take, and the awk `next` terminator registers every
+# row — an `exit` would register only the first.
 
 set -eu
 
@@ -59,7 +67,7 @@ for dir in $(ls -d charts/*/); do
   # `helm repo add <name> unpacked` breaks this step under bash -e
   # (cf-77 r2 finding — repro: declared subchart with repository: "")
   helm dependency list $dir 2> /dev/null | tail +2 | head -n -1 | awk '{ for (i = 2; i <= NF; i++) if ($i ~ /^(https?|oci|file):\/\//) { print $1, $i; next } }' | while read name url; do
-    if [[ ! "$url" =~ ^oci:// ]]; then
+    if [[ ! "$url" =~ ^(oci|file):// ]]; then
       add_repo "$name" "$url"
     fi
   done
