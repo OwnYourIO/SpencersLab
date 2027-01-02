@@ -1,0 +1,228 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-30T18:41:00-07:00, from get_card_details via agent-coord ses_d365f1aceffeAL4i7r03FQD2yc
+# writer: ses_d365f1aceffeAL4i7r03FQD2yc   role: claimed card of this run
+# degraded: the deployed wekan-mcp build (:v162 lag) answers the pre-cf-169 payload —
+#   no comments block on get_card_details; thread read via list_comments once;
+#   created_at null per the pinned server projection (timestamps: unavailable).
+id: 3fM4jXPESjobH5dFS
+card_number: 538
+title: "Generic-k8s definition chart; homepage on start.<cluster> + central proxy homepage with widgets"
+description: |
+  ## Goal
+  Integrate Homepage into start.<CLUSTER>.<DOMAIN> on every cluster, plus the central proxy homepage at start.<DOMAIN> with many of the services there. The core challenge: needed variables are strewn across clusters, charts, services, ingress, secrets, apps and custom-values, and many objects are implemented differently in different contexts.
+
+  ## Target architecture
+  A generic-k8s chart that takes a DEFINITION of supported objects. Service charts use generic-k8s with a default definition for that chart given in the chart's values.yaml; generic-k8s has templates to generate/build the requested objects. Additional service- & user-provided variables arrive via the expanded custom-values file, overriding options/templates at cluster scope and cross-cluster.
+
+  Supported object types:
+  - gateway: ingress | gateway (when ingress/IngressRoute is used vs the formal Gateway API)
+  - pvc: default | shared — default = local in k3s; shared = SeaweedFS mount
+  - eso_provider: bitwarden (currently the only supported provider; still standardize and centralize its usage for future expansion)
+  - local: flag indicating the proxied service lives in the same cluster (tracked/accounted for; placement may move elsewhere later)
+
+  Supported roles:
+  - cluster: homepage links to local URLs; PVCs and secrets expected; may have secrets to support widgets on the dashboard
+  - proxy-local: combo of many services custom-values files for generating aliased proxy name & external DNS; no PVCs; only dashboard-relevant secrets; exceptions for services that are local to the cluster
+  - proxy-remote: combo of many services custom-values files for generating aliased proxy names; no secrets even
+
+  One place to centralize into generic-k8s: the homepage annotations. Reuse some on the same page, some shared between clusters, many shared to proxy-local|remote — a library to pull from.
+
+  ## custom-values shape per service
+  High level: the service's role + default gateway, pvc, and eso_provider types; then PER CHART (or per chart deployment if used multiple times) the following sections. Object lists — each list can be EMPTY. Include and highlight anything else relevant.
+  - gateway (currently all ingress): cluster name (e.g. homepage); proxy alias; proxy-local enabled; proxy-remote enabled; sso/redirect options (identify the patterns in use, summarize them, integrate into generic-k8s)
+  - pvc: type default|local|shared; name; mount options
+  - secrets: homepage secrets; postgres secret; sso secret; admin secret (if full secret support is hard, a homepage-secrets section alone is the minimally accepted shape)
+
+  ## Homepage scope
+  - The homepage chart should be included in ALL appsets; its configmap carries an organized template (start by matching what exists on proxy-local) with a complete layout of sections and groupings — empty, to be populated upstream.
+  - Widgets are NOT yet supported; this drives much of the secret-handling needs and cross-cluster duplication. Research and implement all of the widgets below, split across a landing page (the fun stuff) and an Infra tab (the technical stuff); when in doubt, put it in fun. Expect to find existing secrets for many, and deliver a list of secrets the owner must provide.
+
+  Widget/link list:
+  https://gethomepage.dev/widgets/services/paperlessngx/
+  https://gethomepage.dev/widgets/services/prometheus/
+  https://gethomepage.dev/widgets/services/proxmox/
+  https://gethomepage.dev/widgets/services/proxmoxbackupserver/
+  https://gethomepage.dev/widgets/services/qbittorrent/
+  https://gethomepage.dev/widgets/services/radarr/
+  https://gethomepage.dev/widgets/services/slskd/
+  https://gethomepage.dev/widgets/services/sonarr/
+  https://gethomepage.dev/widgets/services/traefik/
+  https://gethomepage.dev/widgets/services/yourspotify/
+  https://gethomepage.dev/widgets/info/datetime/
+  https://gethomepage.dev/widgets/info/kubernetes/
+  https://gethomepage.dev/widgets/info/logo/
+  https://gethomepage.dev/widgets/info/openweathermap/
+  https://gethomepage.dev/widgets/info/search/
+  https://gethomepage.dev/widgets/info/resources/
+  https://gethomepage.dev/widgets/services/esphome/
+  https://gethomepage.dev/widgets/services/grafana/
+  https://gethomepage.dev/widgets/services/healthchecks/
+  https://gethomepage.dev/widgets/services/karakeep/
+  https://gethomepage.dev/widgets/services/homeassistant/
+  https://gethomepage.dev/widgets/services/immich/
+  https://gethomepage.dev/widgets/services/jellyfin/
+  https://gethomepage.dev/widgets/services/mailcow/
+  https://gethomepage.dev/widgets/services/mikrotik/
+  https://gethomepage.dev/widgets/services/ntfy/
+  https://gethomepage.dev/widgets/services/opnsense/
+  https://gethomepage.dev/widgets/services/argocd/
+  https://gethomepage.dev/widgets/services/audiobookshelf/
+  https://gethomepage.dev/widgets/services/calendar/
+
+  ## Run directives (owner)
+  1. Use agent-explore to ground how ingress, PVCs, and secrets/ExternalSecrets are used in this repo — there is repetition to extract into a shared pattern. Split the exploration by object type, plus anything else worth scouting.
+  2. From there, produce a list of questions and have agent-research investigate them IN SERIES.
+  3. After grounding and research: another research round on whether bjw-s app-template can already handle this, or whether/what to borrow (owner suspects not).
+  4. Then plan and implement.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -50
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "PRs": null
+  "Variant": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": coord-board-pr
+sessions_stack: []
+current_session: null
+checklists:
+  - id: HyHMvwPsLKagYXm3q
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: y3NZFjyQqAYTPJsBJ
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: Kn8qaLzmtqQzpJ8vT
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: ZmqWq5oBbCp8Fvu85
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Initial Deployment"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: xjpSNQREobcCjQg7Z
+    title: "Human in the Loop"
+    items:
+      - title: "Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: ss8fg2ny5zvLrH9hp
+      comment: "agent-coord claim — AD-538 run started (uncommitted-board kickoff). Session: [ad-538-feat-generic-k8s-homepage](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d365f1aceffeAL4i7r03FQD2yc) — full body: resolved tiers INHERIT (openrouter/qwen/qwen3.8-flash, owner current-model directive), Coord=PR via transition read, blank Lifecycle -> nine-stage default loop, blank HITL -> Deployment (+Planning if plan LARGE), slug ad-538-feat-generic-k8s-homepage, folder .agents/plans/2026/2026-12-ad-538-feat-generic-k8s-homepage/."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable
+attachments: []

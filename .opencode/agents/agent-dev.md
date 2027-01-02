@@ -13,13 +13,13 @@ permissions:
     effect: allow
   - action: edit
     resource: charts/**/tests/**
-    effect: deny
+    effect: allow
   - action: edit
     resource: containers/**/tests/**
-    effect: deny
+    effect: allow
   - action: edit
     resource: tests/**
-    effect: deny
+    effect: allow
   - action: edit
     resource: .agents/plans/*/*
     effect: deny

@@ -32,7 +32,8 @@ When no official chart exists:
    same-month N+1, new-month N=1 — and chart-releaser tags
    `<chart>-<version>` — never bump it by hand), `appVersion`
    (latest from Docker Hub), app-template dependency at the repo-standard
-   version (check an existing chart; currently `5.0.1`).
+   version (check an existing chart; the repo-uniform pin is `5.5.2` since
+   AD-538).
 3. Create `values.yaml` from the template below — inject service-specific env
    vars, preserve standard security contexts and resource limits, modify image
    repository/tag/ports.
@@ -157,7 +158,7 @@ version: Y.M.1  # current calendar stamp, initial seed only — build-charts.yam
 appVersion: <latest-version>  # research from Docker Hub
 dependencies:
 - name: app-template
-  version: 5.0.1  # check latest stable / an existing chart — don't blindly copy
+  version: 5.5.2  # repo-uniform pin (AD-538) — check an existing chart when advancing it
   repository: https://bjw-s-labs.github.io/helm-charts/
 ```
 

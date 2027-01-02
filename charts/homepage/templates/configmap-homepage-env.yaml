@@ -1,8 +1,40 @@
+{{- /*
+  Parent-rendered env facts. domain/clusterName/serviceName arrive as appset
+  helm parameters (charts/base/templates/appset-charts.yaml:76-81) and the
+  release name exists only in this scope — the app-template subchart cannot
+  see any of them (its own re-tpl pass runs in its .Values), which is why
+  this ConfigMap + explicit env indirection exists at all.
+
+  Start-host law (AD-538 owner Q19): every seat serves start.<base>.<domain>
+  with base = subDomain-if-set-else-clusterName — the umbrella clusterBase
+  host formula — EXCEPT the central hub, which keeps its own start.<domain>.
+  "empty clusterName" cannot identify the hub: the live proxy-local
+  Application receives clusterName=proxy-local as a parameter (read 2026-12-31)
+  and appset parameters outrank custom-values, so the hub's own category
+  (serviceName=proxy-local, AD-538 ruling 5: the proxy-local seat IS the hub)
+  is the signal. Likewise the pod host guard lists the release-local svc trio
+  templated from .Release.Name: it reproduces the hub's today-baked trio by
+  construction and follows each seat's own release name; the trio must stay
+  listed because the hub proxies to the pod through the svc name.
+
+  Issuer law (AD-538 C06): the IdP host is keycloak.host when a seat sets it,
+  else login.<domain>. The hub and the spencerslab.com seats already serve
+  that form; dev's apex publishes no Keycloak, so its block names the real
+  front (login.<domain> would point at nothing).
+*/ -}}
+{{- $base := .Values.subDomain | default .Values.clusterName | default "" -}}
+{{- if eq (.Values.serviceName | default "") "proxy-local" }}{{ $base = "" }}{{ end -}}
+{{- $start := printf "start%s.%s" (ternary (printf ".%s" $base) "" (ne $base "")) .Values.domain -}}
+{{- $issuer := .Values.keycloak.host | default (printf "login.%s" .Values.domain) -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: homepage-env
 data:
   HOMEPAGE_DOMAIN: {{ .Values.domain }}
-  HOMEPAGE_OIDC_ISSUER: https://login.{{ .Values.domain }}/realms/SpencersLab
-  HOMEPAGE_EXTERNAL_URL: https://start.{{ .Values.domain }}
+  HOMEPAGE_OIDC_ISSUER: https://{{ $issuer }}/realms/{{ .Values.keycloak.realm }}
+  HOMEPAGE_EXTERNAL_URL: https://{{ $start }}
+  # Static half of the pod's HOMEPAGE_ALLOWED_HOSTS (the $(POD_IP):3000 half
+  # composes in the app-template env — envFrom values get no kubelet
+  # expansion): this instance's served host plus the release-local svc trio.
+  HOMEPAGE_ALLOWED_HOSTS_BASE: {{ $start }},{{ .Release.Name }}:3000,{{ .Release.Name }}.{{ .Release.Namespace }}:3000,{{ .Release.Name }}.{{ .Release.Namespace }}.svc.cluster.local:3000

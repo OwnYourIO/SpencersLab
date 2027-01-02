@@ -2,7 +2,7 @@
 # charts/amd-gpu — FIRST-PARTY repo-owned chart (cf-143 C08, owner item 5).
 # Governance: DECISIONS D23 supersedes D19; the conversion facts: RESEARCH
 # §R7-Q5. The pod renders entirely from the app-template: values subtree —
-# the single app-template 5.0.1 dependency below is this chart's only
+# the single app-template dependency below is this chart's only
 # upstream, so dependency updates ride renovate as everywhere else in the
 # repo and the upstream-snapshot debt D19 carried no longer exists.
 #
@@ -42,5 +42,5 @@ dependencies:
 # law). type: daemonset is set explicitly — app-template defaults controllers
 # to deployment and a device plugin must not run as one (§R7-Q5 caveat).
 - name: app-template
-  version: 5.0.1
+  version: 5.5.2
   repository: https://bjw-s-labs.github.io/helm-charts/

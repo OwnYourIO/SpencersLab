@@ -159,6 +159,9 @@ charts:
   seaweedfs-csi-driver:
     namespace: default
     ServerSideApply: "true"
+  homepage:
+    namespace: default
+    ServerSideApply: "false"
 
   # External charts (with version and repository)
   cloudnative-pg:
@@ -199,6 +202,13 @@ ingress:
     snapcast:
       service: dev-snapcast-snapcast-http
       port: 1780
+    # AD-538: the cluster's own dashboard at start.dev.scifi.farm (this
+    # template keys clusterBase hosts off clusterName). Deliberately no
+    # serviceName key: mesh-only, no public host, no external-dns.
+    start:
+      clusterBase: true
+      service: dev-homepage
+      port: 3000
     cluster:
       clusterBase: true
       service: argocd-server

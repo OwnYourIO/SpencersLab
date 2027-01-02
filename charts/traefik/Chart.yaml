@@ -1,7 +1,7 @@
 apiVersion: v2
 name: traefik
 version: 2026.12.2
-appVersion: 2.11.10
+appVersion: v3.7.20
 dependencies:
 - name: traefik
   version: 42.4.3

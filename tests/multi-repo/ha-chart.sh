@@ -385,11 +385,11 @@ if want t4; then
   [ "$cur_v" = "$base_v" ] || fail "t4: Chart.yaml version bumped ($base_v -> $cur_v) — release.yaml owns patch bumps, NEVER hand-bump (version law)"
   ok "t4: Chart.yaml $cur_v matches the fork-point value — no hand-bump (C03 AC4 pin, still live)"
 
-  grep -q '5.0.1' "$CHART/Chart.yaml" || fail "t4: Chart.yaml lacks the app-template 5.0.1 dependency entry"
+  grep -q '5.5.2' "$CHART/Chart.yaml" || fail "t4: Chart.yaml lacks the app-template 5.5.2 dependency entry"
   grep -q 'bjw-s-labs.github.io/helm-charts' "$CHART/Chart.yaml" || fail "t4: Chart.yaml dependency repository is not the bjw-s-labs repo"
   grep -q 'condition: homeAssistant.enabled' "$CHART/Chart.yaml" \
     || fail "t4: Chart.yaml lost the condition: homeAssistant.enabled line — the container gate is the SURVIVING gate (C10 AC1 wording + Tasks bullet)"
-  ok "t4: dependency 5.0.1 + the surviving container-gate condition pinned in Chart.yaml"
+  ok "t4: dependency 5.5.2 + the surviving container-gate condition pinned in Chart.yaml"
 
   [ -f "$CHART/Chart.lock" ] || fail "t4: $CHART/Chart.lock not committed"
   if grep -Eq '^\s*#\s*dependencies|#version: 4\.3\.0' "$CHART/Chart.yaml" 2>/dev/null && ! grep -qE '^dependencies:' "$CHART/Chart.yaml"; then
@@ -442,9 +442,9 @@ PY
     "$helm_bin" dependency list "$COPY" >"$deps" 2>&1 || fail "t4: helm dependency list failed"
     # helm's status vocabulary is ok|missing|outdated (verified against helm
     # 3.16.4); the `ok` row is what AC4's "dependency list OK" means.
-    grep -E '^app-template\s+5\.0\.1\s+https://bjw-s-labs\.github\.io/helm-charts/\s+ok\s*$' "$deps" >/dev/null \
-      || { cat "$deps" >&2; fail "t4: helm dependency list lacks an app-template 5.0.1 row with status ok (missing/outdated/absent all fail — C10 AC6 keeps the dep intact)"; }
-    ok "t4: helm dependency list shows app-template 5.0.1 ok (Chart.lock consistent)"
+    grep -E '^app-template\s+5\.5\.2\s+https://bjw-s-labs\.github\.io/helm-charts/\s+ok\s*$' "$deps" >/dev/null \
+      || { cat "$deps" >&2; fail "t4: helm dependency list lacks an app-template 5.5.2 row with status ok (missing/outdated/absent all fail — C10 AC6 keeps the dep intact)"; }
+    ok "t4: helm dependency list shows app-template 5.5.2 ok (Chart.lock consistent)"
   fi
 fi
 

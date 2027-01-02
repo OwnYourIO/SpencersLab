@@ -15,7 +15,7 @@
 #     host ntfy.gpu.spencerslab.com (unchanged), TLS from default's
 #     cluster-wildcard-cert, namespace default, backend = the alias name
 #     (C23 AC2);
-#   - the app-template dependency is pinned 5.4.0 in Chart.yaml AND Chart.lock
+#   - the app-template dependency is pinned 5.5.2 in Chart.yaml AND Chart.lock
 #     AND the vendored tarball (C23 AC1, A-Q21), and the workload the bump
 #     must not change keeps its image pin v2.38.4, pod labels
 #     app.kubernetes.io/{name,instance}, probes and the existingClaim mount
@@ -42,7 +42,7 @@
 # the gate on" is the security-relevant half).
 #
 # Red posture: DESIGNED RED for the C23 re-anchored arms (kind set, alias
-# detail, umbrella entry + backend equality, 5.4.0 pin, ntfy-tls sweep)
+# detail, umbrella entry + backend equality, 5.5.2 pin, ntfy-tls sweep)
 # until C23 dev lands; the C07 arms (server.yml, credentials, iOS gate,
 # image/security, netpol flows) and the C23 regression arms (base-url,
 # no-sentinel) are green at base and stay pinned. Environment gating per
@@ -82,7 +82,7 @@ EXPECTED_KINDS = {"Deployment", "Service", "ConfigMap", "PersistentVolumeClaim",
 SERVER_YML_KEYS = {"base-url", "cache-file", "auth-file", "auth-default-access"}
 UPSTREAM_KEYS = {"upstream-base-url", "upstream-access-token"}
 NTFY_HOST = "ntfy.gpu.spencerslab.com"
-APP_TEMPLATE_PIN = "5.4.0"
+APP_TEMPLATE_PIN = "5.5.2"
 
 
 def helm_available() -> tuple[bool, str]:
@@ -184,12 +184,12 @@ def alias_services(docs: list[dict]) -> list[dict]:
             if (d.get("spec") or {}).get("type") == "ExternalName"]
 
 
-# --- C23 AC1/AC4: the 5.4.0 pin, three places -----------------------------------
+# --- C23 AC1/AC4: the 5.5.2 pin, three places -----------------------------------
 
 
 @_requires_helm
 @_requires_deps
-def test_app_template_pin_is_540():
+def test_app_template_pin_is_552():
     chart = yaml.safe_load((CHART_DIR / "Chart.yaml").read_text()) or {}
     deps = [d for d in (chart.get("dependencies") or []) if d.get("name") == "app-template"]
     assert len(deps) == 1, f"exactly one app-template dependency expected, got {len(deps)}"
@@ -231,7 +231,7 @@ def test_workload_unchanged_by_the_bump():
         f"C23 AC4: image pin moved to {ctr.get('image')!r}, want binwiederhier/ntfy:v2.38.4"
     )
     assert ctr.get("livenessProbe") and ctr.get("readinessProbe"), (
-        "C23 AC4: a probe disappeared across the 5.0.1 -> 5.4.0 bump"
+        "C23 AC4: a probe disappeared across the 5.4.0 -> 5.5.2 bump"
     )
     claims = [(v.get("persistentVolumeClaim") or {}).get("claimName")
               for v in dep["spec"]["template"]["spec"].get("volumes") or []]

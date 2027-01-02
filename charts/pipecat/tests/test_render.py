@@ -101,15 +101,15 @@ def helm_template(values: dict, extra: list[str] | None = None) -> list[dict]:
 # --- Chart shape (static — red until the chart exists) --------------------
 
 
-def test_chart_yaml_is_app_template_5_4_0_bundle():
+def test_chart_yaml_is_app_template_5_5_2_bundle():
     """C03 task 3: ANTI-HYBRID app-template bundle — app-template
-    5.4.0 dependency, no parent-side common loader."""
+    5.5.2 dependency, no parent-side common loader."""
     assert (CHART_DIR / "Chart.yaml").is_file(), "charts/pipecat/Chart.yaml missing"
     chart = yaml.safe_load((CHART_DIR / "Chart.yaml").read_text())
     assert chart.get("name") == "pipecat"
     deps = {d.get("name"): d for d in chart.get("dependencies") or []}
-    assert deps.get("app-template", {}).get("version") == "5.4.0", (
-        f"C03: app-template dep is {deps.get('app-template')!r}, want version 5.4.0")
+    assert deps.get("app-template", {}).get("version") == "5.5.2", (
+        f"C03: app-template dep is {deps.get('app-template')!r}, want version 5.5.2")
     assert "catalogVersion" not in chart, "C03: catalogVersion is not a repo chart field"
     assert not (CHART_DIR / "templates" / "common.yaml").exists(), (
         "C03: parent-side common.yaml loader — the ANTI-HYBRID shape")

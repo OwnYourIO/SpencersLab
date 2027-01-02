@@ -1,0 +1,48 @@
+{{- /* Static-named default PVCs, the hand-written repo idiom
+(charts/ntfy/templates/pvc-ntfy-default.yaml:1-25 law): the name is the
+literal leg key — a name that moves with the release strands the data on a
+rename — and consumers mount it through app-template
+persistence.<x>.existingClaim, never this chart rendering a workload. The
+shared-storage gate (references/storage-and-secrets.md §Shared storage): a
+same-named shared-storage entry means the seat runs on the shared claim, so
+the local leg renders nothing. */ -}}
+{{- range $name, $leg := .Values.pvc }}
+{{- if not $leg }}
+{{- continue }}
+{{- end }}
+{{- if eq ($leg.type | default "default") "shared" }}
+{{- continue }}
+{{- end }}
+{{- if not $leg.enabled }}
+{{- continue }}
+{{- end }}
+{{- if index $.Values "shared-storage" $name }}
+{{- continue }}
+{{- end }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+  {{- if $leg.keep }}
+  annotations:
+    # ArgoCD prune protection (slskd/erp-next idiom): deleting the release
+    # must not delete the data.
+    argocd.argoproj.io/resource-policy: keep
+  {{- end }}
+spec:
+  accessModes:
+    - {{ $leg.accessMode | default "ReadWriteOnce" }}
+  {{- if $leg.storageClass }}
+  # Named rather than left to the cluster default so the volume is the same
+  # kind everywhere the chart deploys (ntfy law).
+  storageClassName: {{ $leg.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $leg.size | quote }}
+{{- end }}

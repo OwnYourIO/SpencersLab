@@ -4,5 +4,5 @@ version: 2026.12.2
 appVersion: 1.4.x
 dependencies:
 - name: app-template
-  version: 5.0.1
+  version: 5.5.2
   repository: https://bjw-s-labs.github.io/helm-charts/

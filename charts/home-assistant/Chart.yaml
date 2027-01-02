@@ -4,7 +4,7 @@ version: 2026.12.4
 appVersion: 1.0.0
 dependencies:
 - name: app-template
-  version: 5.0.1
+  version: 5.5.2
   repository: https://bjw-s-labs.github.io/helm-charts/
   # The chart's single surviving gate (C10 owner delta 2026-11-01): the HA
   # container/subchart is flipped on per release (grow's HA is EXTERNAL, so

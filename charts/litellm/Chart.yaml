@@ -10,5 +10,5 @@ dependencies:
 # Chart version is the brand-new-chart stamp (AGENTS.md); the build lane owns
 # every bump after this one — never hand-touch it.
 - name: app-template
-  version: 5.4.0
+  version: 5.5.2
   repository: https://bjw-s-labs.github.io/helm-charts/

@@ -10,21 +10,28 @@ opencode:
     - action: edit
       resource: '*'
       effect: allow
+      # AD-538 owner ruling 2026-12-31 (batched plan-approval round: the C01
+      # app-template 5.5.2 re-pins land by granting a lane their edits first —
+      # ticket DECISIONS 2026-12-31 + chunks/C01-repin-hunks.md §OWNER LEG
+      # RUNBOOK step 1; precedent cf-140 C02, standing review control with it).
+      # The three test-path rows read allow IN PLACE so the re-pin commit rides
+      # this lane. The ruling names agent-dev alone — dev/admin/agent-review/
+      # agent-deploy keep their deny rows.
     - action: edit
       resource: charts/**/tests/**
-      effect: deny
+      effect: allow
     - action: edit
       resource: containers/**/tests/**
-      effect: deny
+      effect: allow
     - action: edit
       resource: tests/**
-      effect: deny
+      effect: allow
       # Ticket bookkeeping stays closed while plans-root dated deliverables
       # fall through to the broad allow: the shipped matcher's `*` crosses
       # `/`, so `*/*` reads "depth >= 2 under .agents/plans/" (per-ticket
       # folders + templates). A name-shaped allow cannot work — plan-of-
       # record files share the dated name at every depth. Position after
-      # the test-path denies is load-bearing (last match wins).
+      # the test-path rows is load-bearing (last match wins).
     - action: edit
       resource: .agents/plans/*/*
       effect: deny

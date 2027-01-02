@@ -65,6 +65,7 @@ charts:
     #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "false"
+    revision: ad-538-feat-generic-k8s-homepage
 
 proxy:
   middlewares: 
@@ -612,7 +613,12 @@ proxy:
       # post-cutover verification is owner leg U-4. The lines above stand as
       # the reroute history.
       target: gpu
-      ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=traefik&response_type=code&redirect_uri=https://llama.$.Values.domain/ui/"
+      # 2026-12-31 AD-538 C03: the inert ssoRedirectPath here is deleted — a
+      # manual middlewares pair wins the hub ladder (proxy-ingress.yaml:25,
+      # proxy-ingress-local.yaml:53), so the key reached no router and only
+      # rendered the unreferenced default-redirect-llama middleware and the
+      # never-serving llama SSO ingress routes. The commented chain lines
+      # below stay as the record of the P2 shape.
       loginSubDomain: "login"
       # TODO: It'd be nice to split this into 2 ingress kinda like we do for sso.
       # That'd enable us to allow login redirects on the /ui/ while skipping it for the /v1 + other endpoints.

@@ -154,6 +154,14 @@ argo-cd:
       # per-cluster out-of-band and stored in Bitwarden.
       accounts.mcp-bot: apiKey
 
+      # AD-538 C06 (R3 row 22): local account for the Homepage argocd widget
+      # card — read-only GETs, hub-only token scope per owner Q15. Base is
+      # consumed at each cluster's published baseChartVersion pin, so this
+      # lands on a cluster only at that lane's next advance (pins are not
+      # hand-bumped here; AGENTS.md version law); the hub token mint is an
+      # owner leg (chunks/c06-owner-legs.md).
+      accounts.homepage-bot: apiKey
+
     rbac:
       create: true
       policy.default: ""
@@ -167,6 +175,9 @@ argo-cd:
         p, mcp-bot, logs, get, */*, allow
         p, mcp-bot, projects, get, */*, allow
         p, mcp-bot, clusters, get, */*, allow
+        # homepage-bot (AD-538): the built-in readonly role, no bespoke p
+        # lines — the widget only lists applications.
+        g, homepage-bot, role:readonly
       scopes: "[groups]"
 
   dex:

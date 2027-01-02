@@ -42,6 +42,9 @@ charts:
     repository: https://prometheus-community.github.io/helm-charts
     namespace: default
     ServerSideApply: "true"
+  homepage:
+    namespace: default
+    ServerSideApply: "false"
 ingress:
   subdomains:
     graphs: &charts
@@ -57,6 +60,12 @@ ingress:
       service: monitoring-loki-gateway
       port: 80
     loki: *logs
+    # AD-538: the cluster's own dashboard at start.monitoring.<domain>. No
+    # serviceName key: mesh-only, no public host, no external-dns.
+    start:
+      clusterBase: true
+      service: monitoring-homepage
+      port: 3000
     cluster:
       clusterBase: true
       service: argocd-server
@@ -187,8 +196,13 @@ grafana:
     auth:
       oauth_auto_login: true
       oauth_allow_insecure_email_lookup: true # Ref: https://github.com/grafana/grafana/issues/70203
+    # AD-538 Q4 (2026-12-30): the Homepage grafana widget calls
+    # /api/admin/stats over HTTP Basic only — the SA tokens are not accepted
+    # there (R3 row 12). Reversible one-line; humans keep oauth_auto_login
+    # above. Owner legs: local server-admin user + grafana-homepage item
+    # (chunks/c06-owner-legs.md).
     auth.basic:
-      enabled: false
+      enabled: true
     auth.anonymous:
       enabled: false
   # Don't need when using keycloak.

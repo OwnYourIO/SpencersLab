@@ -66,6 +66,9 @@ charts:
     #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
+  homepage:
+    namespace: default
+    ServerSideApply: "false"
 
   # External charts (with version and repository)
   cloudnative-pg:
@@ -82,6 +85,12 @@ ingress:
     #  domain: scifi.farm
     #  service: grow-scifi-farm
     #  port: 1313
+    # AD-538: the cluster's own dashboard at start.grow.<domain>. No
+    # serviceName key: mesh-only, no public host, no external-dns.
+    start:
+      clusterBase: true
+      service: grow-homepage
+      port: 3000
     cluster:
       clusterBase: true
       service: argocd-server

@@ -43,6 +43,9 @@ charts:
     #repository: https://ownyourio.github.io/SpencersLab/
     namespace: default
     ServerSideApply: "true"
+  homepage:
+    namespace: default
+    ServerSideApply: "false"
 
 ingress:
   subdomains:
@@ -68,6 +71,12 @@ ingress:
       service: proxy-backup-prowlarr
       port: 9696
 
+    # AD-538: the cluster's own dashboard at start.proxy-backup.<domain>. No
+    # serviceName key: mesh-only, no public host, no external-dns.
+    start:
+      clusterBase: true
+      service: proxy-backup-homepage
+      port: 3000
     cluster:
       clusterBase: true
       service: argocd-server

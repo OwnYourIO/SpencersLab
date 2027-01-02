@@ -128,9 +128,10 @@ if want c3; then
   printf '%s\n' "$route" | grep -qE '^[[:space:]]+target:[[:space:]]+gpu[[:space:]]*$' \
     || fail "c3 (AC3): the proxy-local llama route target is not exactly 'gpu' — the hub still aims at gpu-ai (cutover = repo-side hub flip, batched Q6)"
   # Preservation arms: everything but the target line and the deleted
-  # llama-moe block stays byte-intact (chunk AC3).
-  printf '%s\n' "$route" | grep -qF 'redirect_uri=https://llama.$.Values.domain/ui/' \
-    || fail "c3 (AC3): the llama route ssoRedirectPath moved — only target changes; the SSO redirect stays byte-unchanged"
+  # llama-moe block stays byte-intact (chunk AC3). The redirect_uri
+  # preservation grep retired with the inert ssoRedirectPath leg AD-538 C03
+  # deleted from the hub route block (the manual chain pair wins both
+  # ladder sites) — the cf-160 retirement idiom, 2026-12-31.
   printf '%s\n' "$route" | grep -qF 'loginSubDomain: "login"' \
     || fail "c3 (AC3): loginSubDomain moved — the middleware posture stays byte-intact"
   printf '%s\n' "$route" | grep -qF 'middlewares: "kube-system-crowdsec@kubernetescrd,user-allowlist-remote@file"' \

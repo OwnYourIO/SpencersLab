@@ -1,5 +1,10 @@
 bitwardenIds:
   slskd: OVERRIDE_VIA_CUSTOM_VALUES
+  # AD-538 C06: dedicated read-only api key for the Homepage widget card
+  # (owner Q13 — the tubifarry key above is readwrite). Item mints land in
+  # custom-values/media/prod-values.yaml; unfilled, the chart renders no
+  # such entry (guard in templates/secret-slskd.yaml).
+  slskd-homepage: OVERRIDE_VIA_CUSTOM_VALUES
 
 domain: OVERRIDE_VIA_APPSET
 

@@ -132,7 +132,7 @@ PY
 
 # t7 checker: the parsed depth-2 row contract across the dev-family
 # surfaces. mode=presence asserts the exact row once per file, the stale
-# blanket resource gone (any effect), adjacency to the tests/** deny and one
+# blanket resource gone (any effect), adjacency to the tests/** row and one
 # shared index across files; mode=order asserts pivot < plans deny <
 # skills/** allow per file (C07 AC3: position is load-bearing under
 # last-match-wins).
@@ -141,7 +141,16 @@ import re, sys, yaml
 ROW = {"action": "edit", "resource": ".agents/plans/*/*", "effect": "deny"}
 OLD_RES = ".agents/plans/**"
 PIVOT = {"action": "edit", "resource": "*", "effect": "allow"}
+# AD-538 C09 leg-1 re-pin (owner ruling 2026-12-31, grant commit 46a1c2acb):
+# the agent-dev lane's tests/** anchor reads ALLOW in place — the granted
+# test-path rows. The other ten dev-family surfaces keep the deny anchor (the
+# ruling named agent-dev alone). Polarity is read FROM THE ROWS, not the file
+# name, so the t7.2 TMP control copies (renamed) pin too; the per-lane
+# polarity law lives in tests/agent-perms A2/A24. Adjacency + shared-index
+# law unchanged; the arm bites against a REVERTED grant (a pair of tests/**
+# rows, either polarity, reddens).
 TESTS = {"action": "edit", "resource": "tests/**", "effect": "deny"}
+TESTS_GRANTED = {"action": "edit", "resource": "tests/**", "effect": "allow"}
 SKILLS = {"action": "edit", "resource": "skills/**", "effect": "allow"}
 mode, files = sys.argv[1], sys.argv[2:]
 def perms(path):
@@ -163,11 +172,11 @@ for path in files:
     if mode == "presence":
         if stale:
             bad.append(f"{path}: blanket resource '{OLD_RES}' still on edit rows {stale} — C07 REPLACES it")
-        t = ix(TESTS)
-        if len(t) != 1:
-            bad.append(f"{path}: tests/** deny anchor found {len(t)} times — adjacency unprovable")
-        elif h[0] != t[0] + 1:
-            bad.append(f"{path}: depth-2 row at {h[0]} but tests/** deny at {t[0]} — want immediately after")
+        td, ta = ix(TESTS), ix(TESTS_GRANTED)
+        if len(td) + len(ta) != 1:
+            bad.append(f"{path}: tests/** anchor (deny or AD-538 granted allow) found {len(td) + len(ta)} times — adjacency unprovable")
+        elif h[0] != (td or ta)[0] + 1:
+            bad.append(f"{path}: depth-2 row at {h[0]} but tests/** anchor at {(td or ta)[0]} — want immediately after")
         else:
             idxs.append(h[0])
     else:  # order
@@ -674,14 +683,14 @@ if want t7; then
     [ -f "$f" ] || fail "t7.1 [C07 AC1]: $f missing — the six dev-family sources and their six generated mirrors (the `dev` alias twin retired by Q-A) are this arm's surface"
   done
   python3 "$TMP/t7rows.py" presence "${DEVFILES[@]}" \
-    || fail "t7.1 [C07 AC1]: parsed row contract broken over the 7 sources + 7 mirrors — want the exact {edit, .agents/plans/*/*, deny} row once per file, immediately after the tests/** deny, at one shared index, with the blanket .agents/plans/** row gone (reason above; red until C07 dev lands the replace, green-now shape is the old row at index 4)"
+    || fail "t7.1 [C07 AC1]: parsed row contract broken over the dev-family sources + mirrors — want the exact {edit, .agents/plans/*/*, deny} row once per file, immediately after the tests/** row (deny on every lane except the AD-538 C09 granted agent-dev pair, which reads allow in place), at one shared index, with the blanket .agents/plans/** row gone (reason above; planner/review still carry the pre-C07 blanket row — their own leg, not the grant)"
   for f in "${DEVFILES[@]}"; do
     grep -qF -- '.agents/plans/*/*' "$f" \
       || fail "t7.1 [C07 AC1]: second-net literal grep finds no '.agents/plans/*/*' byte in $f — the parse passed but the literal is missing (mirrors are regenerated, never hand-edited)"
     hits=$(grep -nF -- '.agents/plans/**' "$f" || true)
     [ -z "$hits" ] || fail "t7.1 [C07 AC1]: the old blanket resource '.agents/plans/**' survives in $f — C07 REPLACES it, and a stale blanket deny anywhere in the list re-closes the plans-root deliverables (last match wins): $hits"
   done
-  ok "t7.1 [C07 AC1]: depth-2 row exactly once per file across all twelve surfaces, same parsed index, immediately after the tests/** deny; blanket resource absent (yaml parse + literal second net)"
+  ok "t7.1 [C07 AC1]: depth-2 row exactly once per file across all twelve surfaces, same parsed index, immediately after the tests/** row (allow on the granted agent-dev pair, deny elsewhere); blanket resource absent (yaml parse + literal second net)"
 
   python3 "$TMP/t7rows.py" order "${DEVFILES[@]}" \
     || fail "t7.2 [C07 AC3]: ordering invariant broken in some dev-family file — the plans deny must sit AFTER the edit-'*' allow pivot (a deny before it is dead code under last-match-wins) and BEFORE the skills/** context allow (those allows must stay plans-path-free) — reason above"
@@ -704,7 +713,10 @@ if want t7; then
 
   # Verdict arms exactly as C07 AC4, on the agent-dev-local source AND mirror
   # (the spec's named exemplar pair). Controls are the unchanged classes AC4
-  # lists, as concrete paths.
+  # lists, as concrete paths. AD-538 C09 leg-1 re-pin (owner ruling
+  # 2026-12-31): the tests/** control flips deny->allow on this pair — the
+  # granted lane reads allow through the shipped matcher's own last-match
+  # order; every plans/bookkeeping verdict above it is unchanged.
   mapfile -t VERDICTS <<EOF
 edit|$RUNBOOK|allow
 edit|$TICKET/STATE.json|deny
@@ -715,7 +727,7 @@ edit|$TICKET/DECISIONS.md|deny
 edit|.agents/plans/templates/PLAN.md|deny
 edit|skills/seaweedfs-debug/SKILL.md|allow
 edit|.agents/notes/2026-11-10-seaweedfs-incident-findings.md|allow
-edit|tests/seaweedfs-debug/surface.sh|deny
+edit|tests/seaweedfs-debug/surface.sh|allow
 edit|AGENTS.md|deny
 EOF
   for f in "${DEVFILES[0]}" "${DEVFILES[1]}"; do
@@ -731,7 +743,7 @@ EOF
   if python3 "$TMP/policy.py" "${DEVFILES[0]}" "$(cat "$TMP/verdicts-flip.txt")" >/dev/null 2>&1; then
     fail "t7.3 control: the flipped expectation ('$RUNBOOK' = deny) was ACCEPTED — the verdict arm is vacuous; either the depth-2 deny did not land or the simulator stopped tracking the shipped matcher"
   fi
-  ok "t7.3 [C07 AC4]: root deliverable allow; STATE/plan-of-record/chunks/FRICTION/DECISIONS/templates deny; controls skills-allow, notes-allow, tests-deny, AGENTS.md-deny — on source AND mirror; flipped-expectation control caught"
+  ok "t7.3 [C07 AC4]: root deliverable allow; STATE/plan-of-record/chunks/FRICTION/DECISIONS/templates deny; controls skills-allow, notes-allow, tests-allow (AD-538 C09 granted lane), AGENTS.md-deny — on source AND mirror; flipped-expectation control caught"
 
   RS=""
   if command -v rulesync >/dev/null 2>&1; then RS="rulesync"

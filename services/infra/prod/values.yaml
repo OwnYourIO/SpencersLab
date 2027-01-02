@@ -63,6 +63,9 @@ charts:
     #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
+  homepage:
+    namespace: default
+    ServerSideApply: "false"
 
 ingress:
   subdomains:
@@ -105,6 +108,12 @@ ingress:
       service: infra-forgejo-http
       port: 3000
 
+    # AD-538: the cluster's own dashboard at start.infra.<domain>. No
+    # serviceName key: mesh-only, no public host, no external-dns.
+    start:
+      clusterBase: true
+      service: infra-homepage
+      port: 3000
     cluster:
       clusterBase: true
       service: argocd-server

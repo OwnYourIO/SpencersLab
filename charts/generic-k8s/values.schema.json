@@ -1,0 +1,160 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "global": { "type": "object" },
+    "role": { "type": "string", "enum": ["cluster", "proxy-local", "proxy-remote"] },
+    "domain": { "type": "string" },
+    "clusterName": { "type": "string" },
+    "subDomain": { "type": "string" },
+    "local": { "type": "boolean" },
+    "namespace": { "type": "string" },
+    "emitHubObjects": { "type": "boolean" },
+    "shared-storage": { "type": "object" },
+    "gateway": { "type": "object", "additionalProperties": { "$ref": "#/definitions/gatewayLeg" } },
+    "pvc": { "type": "object", "additionalProperties": { "$ref": "#/definitions/pvcLeg" } },
+    "eso": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "type": "string", "enum": ["bitwarden"] },
+        "target": { "type": "string" },
+        "items": { "type": "object", "additionalProperties": { "type": "string" } },
+        "legs": { "type": "object", "additionalProperties": { "$ref": "#/definitions/esoLeg" } },
+        "store": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "create": { "type": "boolean" },
+            "name": { "type": "string" },
+            "url": { "type": "string" },
+            "timeout": { "type": "string" }
+          }
+        }
+      }
+    },
+    "homepage": { "type": "object", "additionalProperties": { "$ref": "#/definitions/homepageBlock" } },
+    "hub": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "middlewares": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "entrypoint": { "type": "string" },
+            "userAuth": { "type": "string" },
+            "allowList": { "type": "string" },
+            "allowListRemote": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "gatewayLeg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "enum": ["ingress", "gateway"] },
+        "clusterBase": { "type": "boolean" },
+        "serviceNameHost": { "type": "string" },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path"],
+            "properties": {
+              "path": { "type": "string" },
+              "pathType": { "type": "string", "enum": ["Prefix", "Exact", "ImplementationSpecific"] }
+            }
+          }
+        },
+        "port": { "type": "integer" },
+        "targetService": { "type": "string" },
+        "sso": {
+          "type": "string",
+          "enum": ["", "none", "app-oidc", "hub-default", "redirect", "ip-wall", "inherited"]
+        },
+        "middlewares": { "type": "string" },
+        "externalDns": { "type": "boolean" },
+        "ingressRoute": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "priority": { "type": "integer" },
+            "middlewares": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "annotations": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "pvcLeg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "size"],
+      "properties": {
+        "type": { "type": "string", "enum": ["default", "shared"] },
+        "enabled": { "type": "boolean" },
+        "size": { "type": "string" },
+        "accessMode": {
+          "type": "string",
+          "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadOnlyMany", "ReadWriteOncePod"]
+        },
+        "mountPath": { "type": "string" },
+        "storageClass": { "type": "string" },
+        "keep": { "type": "boolean" },
+        "shared": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["collection", "replication", "path"],
+          "properties": {
+            "collection": { "type": "string" },
+            "replication": { "type": "string" },
+            "diskType": { "type": "string" },
+            "path": { "type": "string" }
+          }
+        }
+      }
+    },
+    "esoLeg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["itemKey", "store", "property"],
+      "properties": {
+        "itemKey": { "type": "string", "minLength": 1 },
+        "store": { "type": "string", "enum": ["bitwarden-login", "bitwarden-uri", "bitwarden-fields"] },
+        "property": { "type": "string" }
+      }
+    },
+    "homepageBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "homepageEnabled": { "type": ["string", "boolean"] },
+        "homepageGroup": { "type": "string" },
+        "homepageName": { "type": "string" },
+        "homepageDescription": { "type": "string" },
+        "homepageIcon": { "type": "string" },
+        "homepageWeight": { "type": ["string", "number"] },
+        "homepageInstance": { "type": "string" },
+        "homepageHref": { "type": "string" },
+        "homepageApp": { "type": "string" },
+        "homepageSiteMonitor": { "type": "string" },
+        "homepagePing": { "type": ["string", "boolean"] },
+        "homepageStatusStyle": { "type": "string" },
+        "homepageExternal": { "type": ["string", "boolean"] },
+        "homepagePodSelector": { "type": "string" },
+        "homepageWidgetType": { "type": "string" },
+        "homepageWidgetUrl": { "type": "string" },
+        "homepageWidgetKey": { "type": "string" },
+        "homepageWidgetHeaders": { "type": "object", "additionalProperties": { "type": "string" } },
+        "homepageWidgetExtra": { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean"] } }
+      }
+    }
+  }
+}

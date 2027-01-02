@@ -5,10 +5,12 @@ description: Create or modify Helm charts and ArgoCD service wiring in the Spenc
 
 # Helm Chart Creation (SpencersLab)
 
-End-to-end workflow for adding services to SpencersLab. All charts in `charts/`
-are built on the bjw-s `app-template` library chart and are deployed by ArgoCD
-ApplicationSets. **ArgoCD applies everything — never `kubectl apply` from this
-repo.**
+End-to-end workflow for adding services to SpencersLab. Every workload
+chart in `charts/` is built on the bjw-s `app-template` library chart
+and deployed by ArgoCD ApplicationSets — the one exception is
+`charts/generic-k8s`, the dep-less sibling definition chart consumers
+pull as a `file://` dep (`references/generic-k8s.md`). **ArgoCD
+applies everything — never `kubectl apply` from this repo.**
 
 Related skills:
 
@@ -62,6 +64,12 @@ Deep-dives in `references/` (read on demand, not upfront):
   publication, the search widget, and the `external`/icon rules for the
   population. Read before adding Homepage entries or changing the hub
   population.
+- `references/generic-k8s.md` — the definition-chart workflow pattern:
+  gateway/pvc/eso/homepage leg maps (empty renders nothing), the
+  role switches and SSO enum, the `file://` sibling-dep consumption
+  shape, the custom-values per-app block, and the sentinel/guard law.
+  Read before touching `charts/generic-k8s/` or authoring a definition
+  block (gateway/pvc/eso legs) in any chart.
 
 ## Repo context locations
 
@@ -276,9 +284,13 @@ Helm override gotchas hit while testing renders:
 
 ## Known gotchas (CRITICAL)
 
-- All charts use the bjw-s **app-template** dependency (repo standard is
-  currently `5.0.1` — check an existing chart or bjw-s-labs.github.io for the
-  latest; do not copy stale versions from old docs).
+- Every workload chart uses the bjw-s **app-template** dependency at the
+  repo-uniform pin `5.5.2` (AD-538 owner ruling Q1: 2026-12-31 swept all
+  dependents to it; a new chart pins the same and checks bjw-s-labs.github.io
+  only when deliberately advancing the fleet). The single exception is
+  `charts/generic-k8s` — zero deps by ruling (dep-less sibling, R4 §B); it is
+  consumed via `repository: file://../generic-k8s`, never by nesting a second
+  app-template copy.
 - PostgreSQL clusters use the **CloudNativePG** operator
   (`postgresql.cnpg.io/v1 Cluster`).
 - MariaDB/MySQL instances use the **mariadb-operator**
@@ -287,6 +299,14 @@ Helm override gotchas hit while testing renders:
   only on single-node clusters; never sidecar a MariaDB container for new
   services. Templates in `references/chart-templates.md`.
 - All secrets use **external-secrets + Bitwarden** — no other secret mechanism.
+- **Native `externalSecrets:` is on the floor**: app-template ≥5.2.0 (repo pin
+  `5.5.2` since AD-538) renders simple ExternalSecrets from the
+  `app-template.externalSecrets:` values key — the path for consumers with a
+  static roster. Guard-shaped per-leg rosters stay generic-k8s templates (the
+  native list is replace-wholesale, no per-leg disable); `rawResources` remains
+  the escape hatch for what native classes cannot render (Traefik CRDs, PVs,
+  extra SecretStores). Migrating the existing hand-written ES templates is its
+  own lane.
 - **Domain references live in secret templates**, not values.yaml.
 - Use the `OVERRIDE_VIA_CUSTOM_VALUES` sentinel for Bitwarden IDs in
   `services/**/values.yaml`; real UUIDs only in `custom-values/`.
@@ -327,10 +347,10 @@ Helm override gotchas hit while testing renders:
     passthrough, e.g. `charts/snapcast/values.yaml:1-2`; the new-chart norm
     is `app-template.global` — mosquitto/qdrant/radiance set it there.)
   - Never a `catalogVersion` field in Chart.yaml — zero in the repo.
-  - Dep stanza spelling: `name: app-template`, `version: 5.0.1`,
+  - Dep stanza spelling: `name: app-template`, `version: 5.5.2`,
     `repository: https://bjw-s-labs.github.io/helm-charts/`
     (`charts/radiance/Chart.yaml:14-16`) — the three-line name/version/repository
-    spelling is identical across all 56, extra fields allowed
+    spelling is identical across all dependents, extra fields allowed
     (`charts/home-assistant/Chart.yaml:13` carries a `condition:` line).
     Template: `references/chart-templates.md` Chart.yaml pattern.
   - PVCs: the hand-written idiom — `persistence.<name>.existingClaim` in

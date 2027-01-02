@@ -16,6 +16,373 @@ homepage:
   bitwardenIds:
     homepage: e6d60b0f-d203-40a4-9b0b-b52f001391f0
     homepage-sso: 8ae630f7-af46-4cc5-aab4-b52f00136e90
+  # AD-538 C07 — hub population (plan rulings 7-10, R1 §A/§B, R3 §A). Helm
+  # list-replace (C04 carry): services/widgets here REPLACE the chart
+  # defaults wholesale, so the search entry re-lists verbatim. URL law
+  # (ruling 10): widget.url is fetched SERVER-side by the homepage pod —
+  # same-cluster residents ride in-cluster Service DNS, cross-cluster cards
+  # ride the owning cluster's own hop name (the exact host the hub
+  # ExternalName proxies already target, e.g. jellyfin.spencerslab.com —
+  # served by that cluster's traefik, which carries no auth middleware,
+  # R2 §0); the SSO-fronted public hop would 401 a widget fetch (R3 §C),
+  # so it stays href-only (the human click path). Credential law (ruling
+  # 6): every key is a {{HOMEPAGE_VAR_*}} placeholder (zero plaintext, R1
+  # §D); an un-minted item means its leg renders no Secret key, so the
+  # card that would use it ships COMMENTED with an OWNER-MINT/CONFIRM
+  # marker naming its chunks/c06-owner-legs.md row — flipping is
+  # uncomment-the-card, and for cards grouped under the empty flow nodes
+  # (Players/Videos/Music: []) dropping the [] in the same edit.
+  # Multi-widget cards (jellyfin nowPlaying+stats) are services.yaml-only
+  # (R1 §A, owner Q18); the
+  # three hub residents (torrents/streams/stream) stay annotation-side —
+  # no services.yaml twin, that renders double cards (C07 note).
+  homepageConfig:
+    services:
+      - Players: []
+          # OWNER-MINT: jellyfin-homepage (runbook §1 row 7)
+          # - Jellyfin:
+          #     href: https://player.spencerslab.com/
+          #     icon: jellyfin.png
+          #     description: Jellyfin media server
+          #     widgets:
+          #       - type: jellyfin
+          #         url: https://jellyfin.spencerslab.com
+          #         key: "{{HOMEPAGE_VAR_JELLYFIN}}"
+          #         enableBlocks: true
+          #         enableNowPlaying: true
+          #       - type: jellyfin
+          #         url: https://jellyfin.spencerslab.com
+          #         key: "{{HOMEPAGE_VAR_JELLYFIN}}"
+          #         fields: [movies, series, episodes]
+          # OWNER-MINT: audiobookshelf-homepage (runbook §1 row 8)
+          # - Audiobookshelf:
+          #     href: https://audiobook-player.spencerslab.com/
+          #     icon: audiobookshelf.png
+          #     description: Audiobookshelf library
+          #     widget:
+          #       type: audiobookshelf
+          #       url: https://audiobookshelf.spencerslab.com
+          #       key: "{{HOMEPAGE_VAR_ABS}}"
+          # OWNER-MINT: slskd-homepage (runbook §1 row 4)
+          # - Soulseek:
+          #     icon: slskd.png
+          #     description: slskd file sharing
+          #     widget:
+          #       type: slskd
+          #       url: https://slskd.spencerslab.com
+          #       key: "{{HOMEPAGE_VAR_SLSKD}}"
+      - Apps:
+          # OWNER-MINT: paperless-homepage (runbook §1 row 1)
+          # - Paperless:
+          #     href: https://documents.spencerslab.com/
+          #     icon: paperless-ngx.png
+          #     description: Paperless-ngx documents
+          #     widget:
+          #       type: paperlessngx
+          #       url: https://paperless.spencerslab.com
+          #       key: "{{HOMEPAGE_VAR_PAPERLESS}}"
+          # OWNER-MINT: karakeep-homepage (runbook §1 row 5)
+          # - Karakeep:
+          #     href: https://bookmarks.spencerslab.com/
+          #     icon: karakeep.png
+          #     description: Karakeep bookmarks
+          #     widget:
+          #       type: karakeep
+          #       url: https://karakeep.spencerslab.com
+          #       key: "{{HOMEPAGE_VAR_KARAAKEEP}}"
+          # OWNER-MINT: immich-homepage (runbook §1 row 6)
+          # - Immich:
+          #     href: https://pictures.spencerslab.com/
+          #     icon: immich.png
+          #     description: Immich photos
+          #     widget:
+          #       type: immich
+          #       url: https://immich.spencerslab.com
+          #       key: "{{HOMEPAGE_VAR_IMMICH}}"
+          #       # v4.0.1 (charts/immich) is past the v1.118 API split (R1 §B)
+          #       version: 2
+          # OWNER-MINT: homeassistant-homepage (runbook §1 row 9; grow's HA.
+          # url and token both ride the item — password = token, URI field =
+          # base URL, mirroring the homeassistant-mcp item shape)
+          # - Home Assistant:
+          #     icon: home-assistant.png
+          #     description: Home Assistant
+          #     widget:
+          #       type: homeassistant
+          #       url: "{{HOMEPAGE_VAR_HA_URL}}"
+          #       key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
+          #       fields: [people_home, lights_on, switches_on]
+          - Mailcow:
+              href: https://mail.spencerslab.com/
+              icon: mailcow.png
+              description: Mailcow mailboxes
+              widget:
+                type: mailcow
+                url: https://mail.spencerslab.com
+                key: "{{HOMEPAGE_VAR_MAILCOW}}"
+          # OWNER-MINT: ntfy-homepage (runbook §1 row 10, via the §3 exec leg)
+          # + topic pick (§2 row 7) — the gpu mesh hop is ntfy.<gpu apex>
+          # - Ntfy:
+          #     icon: ntfy.png
+          #     description: ntfy notifications
+          #     widget:
+          #       type: ntfy
+          #       url: https://ntfy.gpu.spencerslab.com
+          #       topic: "<OWNER-VALUE: topic per runbook §2 row 7>"
+          #       key: "{{HOMEPAGE_VAR_NTFY_TOKEN}}"
+          #       fields: [title, message, priority, lastReceived]
+          # Calendar has no credential of its own — it piggybacks the ENABLED
+          # *arr widgets by group+name and fetches plain .ics URLs server-side
+          # (no CalDAV upstream, R1 §B). Placed in Apps per the C07 note;
+          # layout tab Home. Integrations must flip only WITH their cards: an
+          # integration aimed at a commented service proxies a 403 through
+          # /api/services/proxy and paints a visible error line in this live
+          # card (r1-source: getServiceWidget miss + error && !hideErrors in
+          # sonarr.jsx/ical.jsx) — ruling 5/6 law, r1 evidence.
+          - Calendar:
+              icon: mdi-calendar-month
+              description: Arr + WeKan schedule
+              widget:
+                type: calendar
+                view: monthly
+                integrations:
+                  # flip when the Sonarr card mints (runbook §1 row 2)
+                  # - type: sonarr
+                  #   service_group: Downloads
+                  #   service_name: Sonarr
+                  # flip when the Radarr card mints (runbook §1 row 3)
+                  # - type: radarr
+                  #   service_group: Downloads
+                  #   service_name: Radarr
+                  - type: lidarr
+                    service_group: Downloads
+                    service_name: Lidarr
+                  # OWNER-MINT: wekan-homepage (runbook §1 row 13) — flip when
+                  # minted; the whole tokenized URL IS the secret (ruling 9).
+                  # NQ1 settled 2026-12-31 (live): the route answers 401
+                  # unauthenticated (not 404) at the home-cluster hop
+                  # wekan.spencerslab.com -> home-wekan:8080 (readonly-home
+                  # ingress read); only the token mint is missing.
+                  # - type: ical
+                  #   name: WeKan
+                  #   url: "{{HOMEPAGE_VAR_ICS_WEKAN}}"
+                  #   params:
+                  #     showName: true
+          # One further ics slot per owner feed (Q11): mint
+          # calendar-ics-<name>, add items key + ICS_<NAME> leg (the literal
+          # env name HOMEPAGE_VAR_ICS_<NAME>, wrapped in double braces at
+          # authoring time) to the chart roster, then append here:
+          # - type: ical
+          #   name: <Feed>
+      - Infra:
+          # Hub ArgoCD UI (the cluster: clusterBase ingress host). The
+          # OWNER-MINT: argocd-homepage widget block (runbook §1 row 15)
+          # waits for the base lane's homepage-bot account to advance
+          # on-cluster (charts/base edit, C06) AND the token mint.
+          - Cluster:
+              href: https://cluster.proxy-local.spencerslab.com/
+              icon: argo-cd.png
+              description: ArgoCD (hub)
+              # widget:
+              #   type: argocd
+              #   url: http://argocd-server
+              #   key: "{{HOMEPAGE_VAR_ARGOCD_TOKEN}}"
+          # OWNER: the HUB Traefik widget ships COMMENTED (r1 blocker 1) —
+          # proxy-local's kube-system traefik Service exposes web/websecure
+          # ONLY (charts/traefik ports: map; the :8080 there is the
+          # pod-internal startupProbe/dashboard entrypoint, deliberately not
+          # route-reachable — the chart's own comment says so). A real hub
+          # dashboard target is a charts/traefik ports: decision, separate
+          # lane. The charts/homepage SEAT default stays live: the base-
+          # managed k3s Services DO carry traefik:8080 (verified home +
+          # monitoring 2026-12-31).
+          # - Traefik:
+          #     icon: traefik.png
+          #     description: Traefik dashboard
+          #     widget:
+          #       type: traefik
+          #       url: http://traefik.kube-system.svc.cluster.local:8080
+          #       fields: [routers, services, middleware]
+          - Prometheus:
+              href: https://prometheus.spencerslab.com/
+              icon: prometheus.png
+              description: Prometheus (monitoring)
+              widget:
+                type: prometheus
+                # Live-verified 2026-12-31: prometheus-ingress serves
+                # prometheus.spencerslab.com on the monitoring cluster
+                # (readonly-monitoring read, zero middlewares — owning-hop
+                # class, r1 deviation A); API unauthenticated in-cluster
+                # (R3 row 2). href rides the same resolved host — the
+                # metrics.* alias publishes nowhere (its external-dns label
+                # is commented, r1 MAJOR 3).
+                url: https://prometheus.spencerslab.com
+                fields: [targets_up, targets_down, targets_total]
+          # OWNER-MINT: grafana-homepage (runbook §1 row 12 — the C06
+          # auth.basic flip is the chart-side half; needs the owner's
+          # local server-admin user). KEPT per owner Q4.
+          # - Grafana:
+          #     href: https://graphs.spencerslab.com/
+          #     icon: grafana.png
+          #     description: Grafana (monitoring)
+          #     widget:
+          #       type: grafana
+          #       url: https://grafana.spencerslab.com
+          #       username: "{{HOMEPAGE_VAR_GRAFANA_USER}}"
+          #       password: "{{HOMEPAGE_VAR_GRAFANA_PASS}}"
+          - Mikrotik:
+              icon: mikrotik.png
+              description: RouterOS edge
+              widget:
+                type: mikrotik
+                # LAN IP is the grounded exporter target (R3 row 19);
+                # REST needs the api/api-rest service ENABLED on the
+                # router — owner config-check, runbook §2 row 6.
+                url: https://10.0.99.253
+                username: "{{HOMEPAGE_VAR_MIKROTIK_USER}}"
+                password: "{{HOMEPAGE_VAR_MIKROTIK_PASS}}"
+          # OWNER-MINT: proxmox (runbook §1 row 11; PVEAuditor token) —
+          # no PVE host is evidenced in git, url is OWNER-VALUE at
+          # populate time.
+          # - Proxmox:
+          #     icon: proxmox.png
+          #     widget:
+          #       type: proxmox
+          #       url: "https://<OWNER-VALUE pve-host>:8006"
+          #       username: "{{HOMEPAGE_VAR_PVE_USER}}"
+          #       password: "{{HOMEPAGE_VAR_PVE_PASS}}"
+          #       fields: [vms, lxc, resources.cpu, resources.mem]
+          # OWNER-CONFIRM: PBS host (runbook §2 row 1 — zero PBS
+          # evidence in git; card ships only once the host exists).
+          # - Proxmox Backup:
+          #     icon: proxmox-backup-server.png
+          #     widget:
+          #       type: proxmoxbackupserver
+          #       url: "https://<OWNER-VALUE pbs-host>:8007"
+          #       username: "{{HOMEPAGE_VAR_PBS_USER}}"
+          #       password: "{{HOMEPAGE_VAR_PBS_PASS}}"
+          # OWNER-CONFIRM: OPNsense box (runbook §2 row 2) — the roster
+          # carries no legs for it yet; mint the pair AND add the
+          # items/legs before placing the card (guarded-off per Q12).
+          # OWNER-CONFIRM: healthchecks instance (runbook §2 row 3) —
+          # legs exist (key = item password, url = item URI field).
+          # - Healthchecks:
+          #     icon: healthchecks.png
+          #     widget:
+          #       type: healthchecks
+          #       url: "{{HOMEPAGE_VAR_HEALTHCHECKS_URL}}"
+          #       key: "{{HOMEPAGE_VAR_HEALTHCHECKS}}"
+          # OWNER-CONFIRM: ESPHome dashboard URL + auth (runbook §2 row
+          # 5) — external instance, no repo surface; legs missing until
+          # the owner confirms (guarded-off per Q12).
+      - Videos: []
+          # metube (stream) and pinchflat (streams) are hub residents with
+          # live pod status — annotation cards only (C07 note 87).
+      - Music: []
+          # OWNER-CONFIRM: Your-Spotify deployment (runbook §2 row 5) — the
+          # app is absent from the fleet and the roster carries no leg for
+          # it; add items+legs pair after the owner confirms, then place
+          # the card here (guarded-off per Q12).
+      - Downloads:
+          - Lidarr:
+              href: https://music.spencerslab.com/
+              icon: lidarr.png
+              description: Lidarr music downloads
+              widget:
+                type: lidarr
+                url: https://lidarr.spencerslab.com
+                key: "{{HOMEPAGE_VAR_LIDARR}}"
+          # OWNER-MINT: sonarr (runbook §1 row 2; one key covers sonarr-4k)
+          # - Sonarr:
+          #     href: https://shows.spencerslab.com/
+          #     icon: sonarr.png
+          #     description: Sonarr TV downloads
+          #     widget:
+          #       type: sonarr
+          #       url: https://sonarr.spencerslab.com
+          #       key: "{{HOMEPAGE_VAR_SONARR}}"
+          #       enableQueue: true
+          # OWNER-MINT: radarr (runbook §1 row 3; one key covers radarr-4k)
+          # - Radarr:
+          #     href: https://movies.spencerslab.com/
+          #     icon: radarr.png
+          #     description: Radarr movie downloads
+          #     widget:
+          #       type: radarr
+          #       url: https://radarr.spencerslab.com
+          #       key: "{{HOMEPAGE_VAR_RADARR}}"
+          #       enableQueue: true
+          # OWNER-MINT: qbittorrent-homepage (runbook §1 row 16; mediarium-qb
+          # reuse branch §2 row 4). NO services.yaml card: the hub qb already
+          # exists as the annotation `torrents` resident card — a twin here
+          # renders double cards (C07 note). At mint, attach umbrella-side on
+          # that entry (single-widget annotations are supported at v2.11, R1 §C):
+          # homepageWidgetType: qbittorrent, homepageWidgetUrl:
+          # http://proxy-local-qbittorrent-main:8080 (resident, same-cluster
+          # DNS), homepageWidgetExtra: {username: "{{HOMEPAGE_VAR_QBIT_USER}}",
+          # password: "{{HOMEPAGE_VAR_QBIT_PASS}}"} — session login, the image
+          # is v5.0.4 below the 5.2 API-key floor (R3 row 5).
+    widgets:
+      # Header info widgets are TAB-GLOBAL (R1 §A constraint — the tab filter
+      # covers service/bookmark groups only); array order is display order
+      # with weather/search/datetime right-aligned (R1 §B).
+      - logo:
+          icon: homepage.png
+      - kubernetes:
+          # Own cluster only, single-cluster discovery (R3 §C); the chart's
+          # ClusterRole already covers listNode + getNodeMetrics (R1 §B).
+          cluster:
+            show: true
+            cpu: true
+            memory: true
+          nodes:
+            show: true
+      # resources: SKIPPED fleet-wide — on Kubernetes it measures the
+      # homepage pod, not the node (R1 §B; plan ruling 8).
+      - openmeteo:
+          # Keyless weather, live default (plan ruling 8). OWNER-VALUE: the
+          # lab-site coordinates (NQ3) — 0.0/0.0 is FALSY upstream (v2.11.0
+          # `options.latitude && options.longitude`), so until they land the
+          # tile renders the geolocation button, not weather (works over the
+          # seat's HTTPS; r1 evidence).
+          latitude: 0.0
+          longitude: 0.0
+          units: metric
+      # OWNER-MINT: openweathermap (runbook §1 row 14) — flip live once the
+      # One-Call key mints. Q16's "both weathers live" reads live-ON-MINT
+      # (DECISIONS rework): substitution only replaces names PRESENT in env
+      # (v2.11.0 config.js), so an un-minted card ships the literal
+      # sentinel into a live fetch -> 401 -> the widget's visible "API
+      # Error" tile, not gated by hideErrors (r1 BLOCKER 2, ruling 5/6).
+      # - openweathermap:
+      #     # OWNER-VALUE: same lab-site coordinates as openmeteo (NQ3)
+      #     latitude: 0.0
+      #     longitude: 0.0
+      #     units: metric
+      #     apiKey: "{{HOMEPAGE_VAR_OWM_KEY}}"
+      - search:
+          # Re-listed: list-replace semantics (C04 carry). Hub hop stays —
+          # the gpu SearXNG answers behind search.__DOMAIN__ for every
+          # seat; own-cluster overrides are per-seat data tasks.
+          provider: custom
+          url: https://search.__DOMAIN__/search?q=
+          target: _self
+          suggestionUrl: https://search.__DOMAIN__/autocompleter?q=
+          showSearchSuggestions: true
+      - datetime:
+          text_size: md
+  # AD-538 C06 free re-wires (hub = the widget consumer): mailcow's read-only
+  # key is services/monitoring/prod/values.yaml:126-128, mikrotik's login pair
+  # custom-values/monitoring/prod-values.yaml:17-19, lidarr's API key
+  # custom-values/media/prod-values.yaml:82 — same values, new legs, no
+  # mints. Every other chart-internal items key stays at its sentinel: the
+  # guard renders no leg until the owner mint lands (chunks/c06-owner-legs.md).
+  generic-k8s:
+    eso:
+      items:
+        mailcow: 082a5ebe-78b1-4a1e-aefb-b101003c1765
+        mikrotik: 87082494-47f1-4efc-926e-b1df016b9428
+        lidarr: a72c6761-d069-4374-bb6f-b4cb01769a89
 
 base:
   bitwardenIds:

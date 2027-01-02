@@ -11,5 +11,5 @@ dependencies:
 # chart-root context the subchart cannot reach (`.Values.namespace`, the resolved
 # host, the explicit server.yml key set).
 - name: app-template
-  version: 5.4.0
+  version: 5.5.2
   repository: https://bjw-s-labs.github.io/helm-charts/

@@ -1,0 +1,57 @@
+{{- /* LAN IngressRoute leg (traefik.io/v1alpha1 — no app-template class
+exists for it at any 5.x, R4 §2b, so it is generic-k8s's own object). Gated
+per-leg on ingressRoute.enabled, off by default: the hub umbrella renders its
+own LAN docs today. Match form and the priority-100 law mirror
+services/proxy-local/prod/templates/proxy/proxy-ingress-local.yaml:36-45 —
+the LAN route must beat the ingress-shim routers, whose default priority is
+the rule length (llama-moe 403 incident, 2026-10-11). Homepage IngressRoute
+discovery additionally REQUIRES gethomepage.dev/href on the doc
+(homepage-dashboard.md §Discovery) — supply it via the leg's homepage block. */ -}}
+{{- range $name, $leg := .Values.gateway }}
+{{- if not $leg }}
+{{- continue }}
+{{- end }}
+{{- $ir := $leg.ingressRoute | default dict }}
+{{- if $ir.enabled }}
+{{- if not $.Values.domain }}
+{{- fail (printf "generic-k8s: gateway.%s.ingressRoute needs a non-empty domain" $name) }}
+{{- end }}
+{{- $host := include "gk.host" (dict "root" $ "name" $name "leg" $leg) }}
+{{- $chain := include "gk.sso.chain" (dict "root" $ "name" $name "leg" $leg) }}
+{{- $hp := index $.Values.homepage $name }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: {{ $name | replace "." "-" }}-local-ingress
+  namespace: {{ $.Values.namespace }}
+  {{- with $hp }}
+  annotations:
+    {{- include "gk.homepage.annotations" . | trim | nindent 4 }}
+  {{- end }}
+spec:
+  entryPoints:
+    - web
+    - websecure
+  tls:
+    secretName: {{ include "gk.tlsSecret" $leg }}
+  routes:
+    - match: Host(`{{ $host }}`) && (ClientIP(`10.0.0.0/16`) || ClientIP(`192.168.0.0/16`))
+      kind: Rule
+      priority: {{ $ir.priority | default 100 }}
+      services:
+        - name: {{ include "gk.backendName" (dict "leg" $leg "name" $name) | quote }}
+          port: {{ $leg.port | default 443 }}
+      {{- if $ir.middlewares }}
+      middlewares:
+        {{- range $mw := $ir.middlewares }}
+        - name: {{ $mw | quote }}
+        {{- end }}
+      {{- else if $chain }}
+      middlewares:
+        {{- range $mw := splitList "," $chain }}
+        - name: {{ $mw | quote }}
+        {{- end }}
+      {{- end }}
+{{- end }}
+{{- end }}

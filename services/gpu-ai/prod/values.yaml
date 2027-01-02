@@ -57,6 +57,9 @@ charts:
     # "true" is KEPT: it eases the one-time args field-ownership watch on the
     # source flip (plan Rollout notes).
     ServerSideApply: "true"
+  homepage:
+    namespace: default
+    ServerSideApply: "false"
 
   # [2026-11-28 cf-160 C02] The radiance family (radiance, radiance-q27,
   # radiance-flash-tp1, radiance-q27-tp2 — one chart dir, four releases, the
@@ -116,6 +119,13 @@ ingress:
       service: gpu-ai-llama-swap
       port: 8080
 
+    # AD-538: the cluster's own dashboard at start.gpu-ai.<domain>
+    # (clusterBase key + clusterName, the llama hop's shape). No serviceName:
+    # mesh-only, no public host — gpu-ai public renders stay retired (cf-160).
+    start:
+      clusterBase: true
+      service: gpu-ai-homepage
+      port: 3000
     cluster:
       clusterBase: true
       service: argocd-server

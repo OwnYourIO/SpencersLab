@@ -1,0 +1,68 @@
+{{- /* Shared SeaweedFS pair — the static PV + binding PVC of the S&S recipe
+(§Shared storage pattern 4, immich pvc-pictures-seaweedfs.yaml as the in-chart
+prior). PV-side facts: storageClassName "" + volumeName on the claim is the
+static bind; Retain survives release deletion; RWX is the point (many pods,
+filer-over-FUSE mount sidecar); state DBs never ride this class (SQLite must
+stay RWO local-path, B.3 caveat). */ -}}
+{{- range $name, $leg := .Values.pvc }}
+{{- if not $leg }}
+{{- continue }}
+{{- end }}
+{{- if ne ($leg.type | default "default") "shared" }}
+{{- continue }}
+{{- end }}
+{{- if not $leg.enabled }}
+{{- continue }}
+{{- end }}
+{{- $shared := required (printf "generic-k8s: pvc.%s type shared needs the shared block (collection/replication/path)" $name) $leg.shared }}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ $name }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+spec:
+  accessModes:
+    - {{ $leg.accessMode | default "ReadWriteMany" }}
+  capacity:
+    storage: {{ $leg.size | quote }}
+  csi:
+    driver: seaweedfs-csi-driver
+    volumeHandle: {{ $name }}
+    volumeAttributes:
+      collection: {{ $shared.collection | quote }}
+      replication: {{ $shared.replication | quote }}
+      path: {{ $shared.path | quote }}
+      {{- if $shared.diskType }}
+      diskType: {{ $shared.diskType | quote }}
+      {{- end }}
+    readOnly: false
+  persistentVolumeReclaimPolicy: Retain
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+  {{- if $leg.keep }}
+  annotations:
+    argocd.argoproj.io/resource-policy: keep
+  {{- end }}
+spec:
+  # Empty string is the explicit no-default-class pin that makes the static
+  # volumeName bind deterministic — omitting the key instead would let the
+  # cluster default provisioner mint a NEW volume.
+  storageClassName: ""
+  volumeName: {{ $name }}
+  accessModes:
+    - {{ $leg.accessMode | default "ReadWriteMany" }}
+  resources:
+    requests:
+      storage: {{ $leg.size | quote }}
+{{- end }}

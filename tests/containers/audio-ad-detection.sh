@@ -3,7 +3,7 @@
 # containers/audio-ad-detection (the headless .NET 11 worker that taps the
 # home snapcast stream, fingerprints it with SoundFingerprinting 18.0.0, and
 # publishes ad events to Home Assistant over MQTT), charts/audio-ad-detection
-# (app-template 5.0.1, calendar version), and the services/home/prod wiring.
+# (app-template 5.5.2, calendar version), and the services/home/prod wiring.
 # Modeled on tests/containers/forgejo-runner.sh: no docker daemon exists in
 # agent sessions, so the gate is a static contract + hadolint, and the build
 # leg reports the designed-passing shape "docker build => no-daemon,
@@ -65,7 +65,7 @@
 #             SNAP_STREAM_ID tap pin (re-run C01: SpencersStream per Q2; the
 #             verdict-(a) custom-values absence relic is deleted — its
 #             replacement presence law is t34's arm (e)), Chart.yaml pins
-#             (apiVersion v2, calendar Y.M.N, app-template 5.0.1)
+#             (apiVersion v2, calendar Y.M.N, app-template 5.5.2)
 # t30-t31 C05  whole-plan validation re-entry (helm lint + the full suite
 #             minus this arm), plan-of-record pin of the ruled defaults
 #             (drift reddens); the re-run's t30 follows the re-pinned arms
@@ -1060,8 +1060,8 @@ if want t29; then
         fail "t29: Chart.yaml version is not in the calendar release shape Y.M.N (unpadded month; e.g. 2026.11.1) — the release pipeline (build-charts.yaml) owns the bump (never hand-bump); a 1.0.0-style literal or 0.0.0 is a hand-edit signal"
       grep -qE 'app-template' "$CHART_YAML" ||
         fail "t29: no app-template dependency in Chart.yaml"
-      grep -qE '5\.0\.1' "$CHART_YAML" ||
-        fail "t29: the app-template dependency is not 5.0.1 (repo standard, verified across all 55 charts)"
+      grep -qE '5\.5\.2' "$CHART_YAML" ||
+        fail "t29: the app-template dependency is not 5.5.2 (repo standard, verified across all 63 charts)"
       grep -qF 'https://bjw-s-labs.github.io/helm-charts/' "$CHART_YAML" ||
         fail "t29: the app-template repository is not https://bjw-s-labs.github.io/helm-charts/"
     fi
@@ -1083,7 +1083,7 @@ if want t29; then
           fail "t29: no stream-assignment comment within 3 lines above SNAP_STREAM_ID (AC3: the comment must describe a stream assignment)"
       fi
     fi
-    if [ "$fail_count" -eq "$A" ]; then ok "t29: charts: entry in the existing shape; no ingress subdomain; Chart.yaml (v2, calendar Y.M.N, app-template 5.0.1); SNAP_STREAM_ID pinned at SpencersStream with its stream-assignment comment"; fi
+    if [ "$fail_count" -eq "$A" ]; then ok "t29: charts: entry in the existing shape; no ingress subdomain; Chart.yaml (v2, calendar Y.M.N, app-template 5.5.2); SNAP_STREAM_ID pinned at SpencersStream with its stream-assignment comment"; fi
   fi
 fi
 

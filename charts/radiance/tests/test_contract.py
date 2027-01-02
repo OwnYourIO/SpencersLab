@@ -4,7 +4,7 @@
 # birth pin is closed history, cf-161 re-anchor; release.yaml owns every later
 # bump), appVersion == the engine tag (the ENGINE version —
 # stilldeadcode/radiance, NOT the vllm-radiance fork's numbering), exactly
-# one dep app-template 5.0.1 (charts/vllm idiom), Chart.lock committed +
+# one dep app-template 5.5.2 (charts/vllm idiom), Chart.lock committed +
 # vendored tgz parity with the vllm contract leg. The CI workflow is the
 # clone-of-idiom per C02 task: triggers + dep-update + pytest + lint + the
 # TWO render legs, the service extraction hardened `d.get('radiance') or {}`
@@ -60,25 +60,25 @@ def test_ac5_chart_metadata_floors():
         "ENGINE version (RESEARCH RQ0), not any vllm-radiance fork number"
     )
     deps = meta.get("dependencies") or []
-    assert deps == [{"name": "app-template", "version": "5.0.1",
+    assert deps == [{"name": "app-template", "version": "5.5.2",
                      "repository": "https://bjw-s-labs.github.io/helm-charts/"}], (
-        "C02: Chart.yaml dependencies must be EXACTLY app-template 5.0.1 on the sibling "
+        "C02: Chart.yaml dependencies must be EXACTLY app-template 5.5.2 on the sibling "
         f"repository form (charts/vllm idiom); deps: {deps}"
     )
 
 
 def test_ac1_chart_lock_and_vendored_dependency():
     """vendored-tgz absence parity with the charts/vllm contract leg: lock
-    pins exactly app-template 5.0.1, its tgz is present after the dependency
+    pins exactly app-template 5.5.2, its tgz is present after the dependency
     update, and no stale common-*.tgz exists."""
     lock = CHART_DIR / "Chart.lock"
     assert lock.is_file(), "C02 AC1: Chart.lock missing (helm dependency update output, committed)"
     deps = yaml.safe_load(lock.read_text()).get("dependencies", [])
-    assert len(deps) == 1 and deps[0].get("name") == "app-template" and str(deps[0].get("version")) == "5.0.1", (
-        f"C02: Chart.lock must pin EXACTLY app-template 5.0.1, got {deps}"
+    assert len(deps) == 1 and deps[0].get("name") == "app-template" and str(deps[0].get("version")) == "5.5.2", (
+        f"C02: Chart.lock must pin EXACTLY app-template 5.5.2, got {deps}"
     )
-    assert list(CHART_DIR.glob("charts/app-template-5.0.1.tgz")), (
-        "C02: the vendored charts/app-template-5.0.1.tgz is missing (run helm dependency "
+    assert list(CHART_DIR.glob("charts/app-template-5.5.2.tgz")), (
+        "C02: the vendored charts/app-template-5.5.2.tgz is missing (run helm dependency "
         "update charts/radiance; the tgz dir stays gitignored, Chart.lock is the committed artifact)"
     )
     assert not list(CHART_DIR.glob("charts/common-*.tgz")), (

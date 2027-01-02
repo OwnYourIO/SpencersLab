@@ -38,9 +38,9 @@ dependencies:
   condition: warpgateInstance.enabled
 # The repo app-template idiom (skills/helm-chart-creation ANTI-HYBRID) for
 # the two app-template roles: one dep, which bundles the common library
-# internally. 5.4.0 per A-Q21 (the merged chart inherits C23's pin through the
-# vendored tarball). The scaffold role renders no workload at all and rides
-# this dep as the roster shape every charts/ member carries.
+# internally. 5.5.2 per the AD-538 repo-wide pin ruling, superseding the
+# 5.4.0 partial floor A-Q21/C23 set. The scaffold role renders no workload at
+# all and rides this dep as the roster shape every charts/ member carries.
 - name: app-template
-  version: 5.4.0
+  version: 5.5.2
   repository: https://bjw-s-labs.github.io/helm-charts/

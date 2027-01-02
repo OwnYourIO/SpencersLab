@@ -1,33 +1,43 @@
+{{- /*
+  The five /app/config files render from .Values.homepageConfig as PLAIN data
+  (AD-538 C04): no tpl anywhere — homepage substitutes {{HOMEPAGE_VAR_*}} env
+  placeholders itself when it loads the config (R1 §D), so the bodies must
+  survive to the file verbatim and every ConfigMap stays credential-free.
+  __DOMAIN__ is the one render-time interpolation (the appset-injected
+  domain), consumed below the YAML layer so it cannot collide with the
+  HOMEPAGE_VAR syntax.
+  Order law: layout group order IS the dashboard order (R1 §A) and Helm sorts
+  map keys in range/toYaml, so homepageConfig.settings.layout is an ordered
+  list of single-key maps.
+*/ -}}
+{{- define "homepage.dataYaml" -}}
+{{- toYaml .value | replace "__DOMAIN__" .domain | nindent .indent -}}
+{{- end -}}
+{{- $cfg := .Values.homepageConfig -}}
+{{- $dom := .Values.domain -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: homepage-config
 data:
   settings.yaml: |
-    title: Homepage
-    background: https://unsplash.com/photos/SrASYZZpyjw/download?force=true
+{{- omit $cfg.settings "layout" | toYaml | replace "__DOMAIN__" $dom | nindent 4 }}
+{{- with $cfg.settings.layout }}
     layout:
-      Players:
-      Apps:
-      Budgets:
-      Infra:
-      Farm:
-      Videos:
-      Music:
-      Downloads:
+{{- range . }}
+{{- range $group, $opts := . }}
+      {{ $group }}:
+{{- with $opts }}
+{{- toYaml . | replace "__DOMAIN__" $dom | nindent 8 }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
   kubernetes.yaml: |
-    mode: cluster
-    ingress: true
-    traefik: true
-    gateway: false
+{{- include "homepage.dataYaml" (dict "value" $cfg.kubernetes "domain" $dom "indent" 4) }}
   services.yaml: |
-    []
+{{- include "homepage.dataYaml" (dict "value" (default (list) $cfg.services) "domain" $dom "indent" 4) }}
   bookmarks.yaml: |
-    []
+{{- include "homepage.dataYaml" (dict "value" (default (list) $cfg.bookmarks) "domain" $dom "indent" 4) }}
   widgets.yaml: |
-    - search:
-        provider: custom
-        url: https://search.{{ .Values.domain }}/search?q=
-        target: _self
-        suggestionUrl: https://search.{{ .Values.domain }}/autocompleter?q=
-        showSearchSuggestions: true
+{{- include "homepage.dataYaml" (dict "value" (default (list) $cfg.widgets) "domain" $dom "indent" 4) }}

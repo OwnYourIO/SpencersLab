@@ -120,6 +120,9 @@ charts:
     #repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
+  homepage:
+    namespace: default
+    ServerSideApply: "false"
 
 ingress:
   subdomains:
@@ -269,6 +272,14 @@ ingress:
       service: home-pt750
       port: 5000
 
+    # AD-538: the cluster's own dashboard. This template's clusterBase leg
+    # honors the top-level subDomain (the home-lab naming gotcha), so the
+    # host is start.home-lab.<domain> — mirrored in custom-values/home's
+    # homepage.generic-k8s block. No serviceName: mesh-only, no public host.
+    start:
+      clusterBase: true
+      service: home-homepage
+      port: 3000
     cluster:
       clusterBase: true
       service: argocd-server

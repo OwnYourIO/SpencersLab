@@ -1,0 +1,15 @@
+apiVersion: v2
+name: generic-k8s
+description: >-
+  Definition compiler for the gateway/pvc/eso/homepage-annotation vocabulary —
+  renders the object classes the repo bans keep outside the bjw-s workload
+  library (static-named claims, SeaweedFS PV pairs, leg-list ExternalSecrets,
+  thin SecretStores, Ingress/IngressRoute legs) from empty-by-default leg maps.
+type: application
+# Brand-new-chart calendar seed (the only hand-set version); build-charts.yaml
+# mints every stamp after this one.
+version: 2026.12.1
+# Zero dependencies, deliberately (AD-538 R4 §B). A second dep pulling the
+# workload library is a measured crash and the parent-side hybrid shape is
+# forbidden repo-wide (ANTI-HYBRID). Consumers add this chart as a file://
+# sibling dep beside their workload library at the same pin.

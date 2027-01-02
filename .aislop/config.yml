@@ -18,6 +18,13 @@ exclude:
   # ESO template references resolved from Bitwarden at sync time, not embedded
   # secrets, and security/hardcoded-secret flags them (AD-385 Q3).
   - charts/*/templates/secret-*.yaml
+  # custom-values/ is law-restricted (AGENTS.md) to Bitwarden item UUIDs —
+  # vault POINTERS, never secret bytes — plus {{HOMEPAGE_VAR_*}} runtime-env
+  # placeholders (AD-538 R1 §D). security/hardcoded-secret flags both the
+  # `password:`/`username:` placeholder lines and the UUID values, the same
+  # false-positive class AD-385 Q3 excluded for secret-templates above
+  # (AD-538 C07 CI-gate leg, 2026-12-31).
+  - custom-values/**
 engines:
   format: true
   lint: true

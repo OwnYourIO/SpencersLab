@@ -4,5 +4,13 @@ version: 2026.12.9
 appVersion: v2.11.0
 dependencies:
 - name: app-template
-  version: 5.0.1
+  version: 5.5.2
   repository: https://bjw-s-labs.github.io/helm-charts/
+# Definition sibling (AD-538): renders the widget-keys ExternalSecret from
+# the generic-k8s: subtree below. file:// resolves at manifest generation
+# because the Application carries manifest-generate-paths ".;.." — a
+# repository URL would have to point at a published artifact that does not
+# exist pre-merge.
+- name: generic-k8s
+  version: 2026.12.1
+  repository: file://../generic-k8s

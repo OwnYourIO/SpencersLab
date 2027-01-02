@@ -4,6 +4,226 @@ bitwardenIds:
 
 domain: OVERRIDE_VIA_APPSET
 
+# Appset helm parameter (charts/base/templates/appset-charts.yaml:78-79) —
+# the cluster's own name. Feeds the start-host composition in the homepage-env
+# ConfigMap; the hub seat receives "proxy-local" too, so the env template
+# keys the hub form off serviceName, not off emptiness (see that template).
+clusterName: ""
+# Umbrella top-level value passed into every child (appset-charts.yaml:36-37).
+# Beats clusterName for the clusterBase host form — the same
+# subDomain-if-set-else-clusterName law the umbrella ingress templates apply.
+subDomain: ""
+
+# Platform IdP realm (R2 §A-P5: one realm fronts the fleet; the traefik and
+# hivetools keycloak.realm value pattern).
+keycloak:
+  realm: SpencersLab
+  # Issuer host for HOMEPAGE_OIDC_ISSUER (AD-538 C06). Empty keeps the
+  # login.<domain> derivation — right for spencerslab.com seats, where the
+  # hub publishes that host. Dev's apex (scifi.farm) publishes no Keycloak
+  # front, so custom-values/dev sets the real issuer host there.
+  host: ""
+
+# The five /app/config files as plain data (AD-538 C04) — the DEFAULT equals
+# today's hub content plus the tabs-enabled `tab:` keys (hub-parity ruling),
+# per-instance differences ride the custom-values homepage: block.
+homepageConfig:
+  settings:
+    title: Homepage
+    background: https://unsplash.com/photos/SrASYZZpyjw/download?force=true
+    # Dashboard order follows layout order (R1 §A) and Helm sorts map keys,
+    # so this is an ordered list of single-key maps, not a map.
+    layout:
+      - Players:
+          tab: Home
+      - Apps:
+          tab: Home
+      - Budgets:
+          tab: Home
+      - Infra:
+          tab: Infra
+      - Farm:
+          tab: Home
+      - Videos:
+          tab: Home
+      - Music:
+          tab: Home
+      - Downloads:
+          tab: Home
+  kubernetes:
+    mode: cluster
+    ingress: true
+    traefik: true
+    # gateway stays false: discovery reads the live Ingress/IngressRoute
+    # pair; no seat serves HTTPRoutes yet (R1 §C).
+    gateway: false
+  # Per-seat default cards (AD-538 C07): the compact Infra set every cluster
+  # instance earns for free — zero-cred rows live, everything else is seat
+  # data. URL law (plan ruling 10): widget.url is fetched server-side, so
+  # it rides in-cluster Service DNS only — no public host is baked in here
+  # (the search hub hop below is the one explicit exception, and the
+  # __DOMAIN__ token renders the seat's own apex). The fun stack stays
+  # hub-first: per-cluster population is a data task once mints resolve
+  # (each seat re-lists this whole list — Helm list-replace, C04 carry).
+  services:
+    - Infra:
+        - Traefik:
+            icon: traefik.png
+            description: Traefik dashboard
+            widget:
+              # --api.insecure is fleet law (charts/base traefik-config.yaml,
+              # inherited k3s config) and the base-MANAGED SEATS' kube-system
+              # traefik Service carries the dashboard on 8080 (live read
+              # 2026-12-31 on home + monitoring: ports 80/443/8080,
+              # targetPort traefik). The hub is the exception — charts/traefik
+              # exposes only web/websecure there, so proxy-local's own
+              # Traefik widget card stays commented (see the OWNER note in
+              # custom-values/proxy-local).
+              type: traefik
+              url: http://traefik.kube-system.svc.cluster.local:8080
+              fields: [routers, services, middleware]
+        # Per-cluster ArgoCD UI + widget (runbook §1 row 15): the mesh host
+        # is cluster.<clusterName>.<domain> (the umbrella's cluster: entry)
+        # — the chart cannot compose clusterName inside plain config data,
+        # so the seat fills both at populate time. Token fan is hub-only
+        # until per-cluster minting is ruled (owner Q15).
+        # - Cluster:
+        #     href: https://cluster.<OWNER-VALUE clusterName>.<domain>/
+        #     icon: argo-cd.png
+        #     description: ArgoCD
+        #     widget:
+        #       type: argocd
+        #       url: http://argocd-server
+        #       key: "{{HOMEPAGE_VAR_ARGOCD_TOKEN}}"
+        # Prometheus: no fleet-wide default URL — same-cluster DNS answers
+        # only on the monitoring seat (http://monitoring-kube-prometheus-
+        # prometheus:9090); other seats reach the mesh hop and state their
+        # own URL at populate time (zero-cred widget either way).
+  bookmarks: []
+  widgets:
+    # Header roster (C07): the zero-cred info widgets on every seat. Tab-
+    # global per R1 §A — header widgets cannot hide behind the Infra tab.
+    - logo:
+        icon: homepage.png
+    - kubernetes:
+        # Sees its OWN cluster only (R3 §C); ClusterRole covers the calls
+        # (R1 §B verified against the current RBAC).
+        cluster:
+          show: true
+          cpu: true
+          memory: true
+        nodes:
+          show: true
+    # resources: skipped fleet-wide — container-scoped on k8s (R1 §B,
+    # plan ruling 8); the kubernetes widget above is the node truth.
+    - search:
+        # Hub hop by default — SearXNG lives on gpu only, so a seat without
+        # a local instance keeps this URL (the one public-host exception,
+        # C07/AC5). The gpu seat overrides with its in-cluster service
+        # instead (gpu/prod/values.yaml searxng entry): url
+        # http://gpu-searxng:8080/search?q= + suggestionUrl
+        # http://gpu-searxng:8080/autocompleter?q=.
+        provider: custom
+        url: https://search.__DOMAIN__/search?q=
+        target: _self
+        suggestionUrl: https://search.__DOMAIN__/autocompleter?q=
+        showSearchSuggestions: true
+    - datetime:
+        text_size: md
+
+# generic-k8s sibling-dep subtree (AD-538 ruling 1). Only the empty shape
+# lands here: the widget-keys leg roster is authored in C06 and each seat's
+# domain/clusterName facts arrive via its custom-values homepage.generic-k8s
+# block (C05), because appset top-level parameters are invisible to a
+# subchart. Empty legs render zero objects (plan ruling 3).
+generic-k8s:
+  role: cluster
+  gateway: {}
+  pvc: {}
+  eso:
+    provider: bitwarden
+    # Target Secret for the HOMEPAGE_VAR_* keys (R1 §D). Not the auth Secret:
+    # the roster is envFrom'd alongside it with optional: true, so an
+    # all-guarded (pre-mint) render leaves the pod startable.
+    target: homepage-widgets
+    # The R3 §A roster (AD-538 C06): legs are authored ONCE here, items are
+    # POPULATED per seat — an item key left at the sentinel renders no leg
+    # (generic-k8s guard), so unfilled mints stay inert instead of leaving
+    # the ES NotReady and bricking the pod (plan ruling 6; the
+    # custom-values/gpu:213-215 posture, guarded off here). Item names
+    # follow the <service>-homepage law (R3 §B); mailcow, mikrotik and
+    # lidarr re-use EXISTING in-repo items (free re-wires — the hub's
+    # custom-values/proxy-local block carries their committed UUIDs). The
+    # owner-mint table with the generate-where instructions is
+    # chunks/c06-owner-legs.md.
+    items:
+      mailcow: OVERRIDE_VIA_CUSTOM_VALUES
+      mikrotik: OVERRIDE_VIA_CUSTOM_VALUES
+      lidarr: OVERRIDE_VIA_CUSTOM_VALUES
+      paperless-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      qbittorrent-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      sonarr: OVERRIDE_VIA_CUSTOM_VALUES
+      radarr: OVERRIDE_VIA_CUSTOM_VALUES
+      slskd-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      karakeep-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      immich-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      jellyfin-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      audiobookshelf-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      homeassistant-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      ntfy-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      proxmox: OVERRIDE_VIA_CUSTOM_VALUES
+      proxmoxbackupserver: OVERRIDE_VIA_CUSTOM_VALUES
+      healthchecks: OVERRIDE_VIA_CUSTOM_VALUES
+      argocd-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      openweathermap: OVERRIDE_VIA_CUSTOM_VALUES
+      grafana-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+      wekan-homepage: OVERRIDE_VIA_CUSTOM_VALUES
+    # secretKey = the literal env name homepage substitutes (R1 §D). One
+    # further ics slot per owner feed: add an items key plus a
+    # HOMEPAGE_VAR_ICS_<NAME> login/password leg (Q11 closed the first
+    # feed to WeKan — ICS_WEKAN).
+    legs:
+      HOMEPAGE_VAR_MAILCOW: {itemKey: mailcow, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_MIKROTIK_USER: {itemKey: mikrotik, store: bitwarden-login, property: username}
+      HOMEPAGE_VAR_MIKROTIK_PASS: {itemKey: mikrotik, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_LIDARR: {itemKey: lidarr, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_PAPERLESS: {itemKey: paperless-homepage, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_QBIT_USER: {itemKey: qbittorrent-homepage, store: bitwarden-login, property: username}
+      HOMEPAGE_VAR_QBIT_PASS: {itemKey: qbittorrent-homepage, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_SONARR: {itemKey: sonarr, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_RADARR: {itemKey: radarr, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_SLSKD: {itemKey: slskd-homepage, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_KARAAKEEP: {itemKey: karakeep-homepage, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_IMMICH: {itemKey: immich-homepage, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_JELLYFIN: {itemKey: jellyfin-homepage, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_ABS: {itemKey: audiobookshelf-homepage, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_HA_TOKEN: {itemKey: homeassistant-homepage, store: bitwarden-login, property: password}
+      # The item's URI field carries the HA base URL — the bitwarden-uri
+      # store is property-less, mirroring the homeassistant-mcp item shape.
+      HOMEPAGE_VAR_HA_URL: {itemKey: homeassistant-homepage, store: bitwarden-uri, property: ""}
+      HOMEPAGE_VAR_NTFY_TOKEN: {itemKey: ntfy-homepage, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_PVE_USER: {itemKey: proxmox, store: bitwarden-login, property: username}
+      HOMEPAGE_VAR_PVE_PASS: {itemKey: proxmox, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_PBS_USER: {itemKey: proxmoxbackupserver, store: bitwarden-login, property: username}
+      HOMEPAGE_VAR_PBS_PASS: {itemKey: proxmoxbackupserver, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_HEALTHCHECKS: {itemKey: healthchecks, store: bitwarden-login, property: password}
+      # Instance URL rides the same item's URI field (R3 row 13).
+      HOMEPAGE_VAR_HEALTHCHECKS_URL: {itemKey: healthchecks, store: bitwarden-uri, property: ""}
+      # argocd-homepage holds THIS cluster's homepage-bot token
+      # (per-cluster item naming, argocd-mcp-media precedent; hub mint first
+      # per Q15 — see the runbook).
+      HOMEPAGE_VAR_ARGOCD_TOKEN: {itemKey: argocd-homepage, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_OWM_KEY: {itemKey: openweathermap, store: bitwarden-login, property: password}
+      HOMEPAGE_VAR_GRAFANA_USER: {itemKey: grafana-homepage, store: bitwarden-login, property: username}
+      HOMEPAGE_VAR_GRAFANA_PASS: {itemKey: grafana-homepage, store: bitwarden-login, property: password}
+      # Whole tokenized .ics URL in the PASSWORD property (Q11): the URL IS
+      # the secret, fetched server-side with no auth header (R1 §B).
+      HOMEPAGE_VAR_ICS_WEKAN: {itemKey: wekan-homepage, store: bitwarden-login, property: password}
+    store:
+      # Pilot seats live in `default`, where charts/external-secrets-bitwarden
+      # already deployed the stores (owner Q17 vocabulary, unused here).
+      create: false
+
 app-template:
   global:
     nameOverride: &chartName homepage
@@ -46,24 +266,34 @@ app-template:
                 fieldRef:
                   apiVersion: v1
                   fieldPath: status.podIP
-            # The domain is injected from the parent-rendered homepage-env
-            # ConfigMap: app-template tpl's env in its own .Values scope,
-            # where the top-level domain is invisible. Only a container env
-            # entry expands $(POD_IP)/$(DOMAIN) at pod start, and explicit
-            # env wins over envFrom for the same name.
-            DOMAIN:
+            # The domain/cluster/release facts are rendered by the parent
+            # into the homepage-env ConfigMap: app-template tpl's env in its
+            # own .Values scope, where the top-level parameters are invisible.
+            # Only a container env `value:` string gets kubelet $(VAR)
+            # expansion — envFrom values never do, and explicit env wins over
+            # envFrom for the same name — so the static half of the host guard
+            # comes from the ConfigMap and the pod-IP half composes here.
+            HOMEPAGE_ALLOWED_HOSTS_BASE:
               valueFrom:
                 configMapKeyRef:
                   name: homepage-env
-                  key: HOMEPAGE_DOMAIN
+                  key: HOMEPAGE_ALLOWED_HOSTS_BASE
             HOMEPAGE_ALLOWED_HOSTS:
-              value: "start.$(DOMAIN),$(POD_IP):3000,proxy-local-homepage:3000,proxy-local-homepage.default:3000,proxy-local-homepage.default.svc.cluster.local:3000"
+              value: "$(HOMEPAGE_ALLOWED_HOSTS_BASE),$(POD_IP):3000"
               dependsOn:
                 - POD_IP
-                - DOMAIN
+                - HOMEPAGE_ALLOWED_HOSTS_BASE
           envFrom:
             - secretRef:
                 name: homepage
+            # generic-k8s renders the widget-keys Secret (literal
+            # HOMEPAGE_VAR_* env names — homepage substitutes env and has no
+            # native secret refs, R1 §D). optional: true because every leg is
+            # sentinel-guarded — pre-mint the Secret does not exist and the
+            # pod must still start.
+            - secretRef:
+                name: homepage-widgets
+                optional: true
             - configMapRef:
                 name: homepage-env
           probes:

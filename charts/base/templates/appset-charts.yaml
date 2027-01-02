@@ -33,8 +33,13 @@ spec:
                   namespace: {{ $chartConfig.namespace | default "default" }}
                   ServerSideApply: {{ $chartConfig.ServerSideApply | default "false" | quote }}
                   {{- $extraValues := dict "shared-storage" (index $.Values "shared-storage") }}
+                  {{- /* Element field (AD-538 C10): feeds the gated
+                         generic-k8s.subDomain parameter in the templatePatch;
+                         the values-slice copy below stays for the root
+                         .Values.subDomain readers. */}}
                   {{- if hasKey $.Values "subDomain" }}
                   {{- $_ := set $extraValues "subDomain" (index $.Values "subDomain") }}
+                  subDomain: {{ index $.Values "subDomain" }}
                   {{- end }}
                   values: {{ merge $extraValues (index $.Values $appName) | toJson }}
                   serviceName: {{ index $.Values "serviceName" }}
@@ -83,6 +88,24 @@ spec:
                 value: '{{ `{{ .appName }}` }}'
               - name: namespace
                 value: '{{ `{{ .namespace }}` }}'
+
+              # AD-538 C10 (owner ruling 2027-01-01): host facts must reach the
+              # generic-k8s SUBCHART, which cannot see the root parameters above.
+              # Dotted --set keys land inside its subtree, and parameters outrank
+              # the valueFiles/valuesObject layers — so this injection supersedes
+              # the custom-values mirror lines the moment a category's base pin
+              # carries it; mirror removal is C10-b, never before the pin advances.
+              # Unconditional like the root params: charts not consuming
+              # generic-k8s carry an unused root map (root-schema census,
+              # chunks/C10.md — closed-root schemas: zero consumers).
+              - name: generic-k8s.domain
+                value: '{{ `{{ index .metadata.annotations "domain" }}` }}'
+              - name: generic-k8s.clusterName
+                value: '{{ `{{ index .metadata.annotations "clusterName" }}` }}'
+              {{ `{{- if hasKey . "subDomain" }}` }}
+              - name: generic-k8s.subDomain
+                value: '{{ `{{ .subDomain }}` }}'
+              {{ `{{- end }}` }}
 
               {{ `{{- if eq .appName "k8s-monitoring" }}` }}
               - name: k8s-monitoring.cluster.name

@@ -20,7 +20,14 @@ container images (`containers/`). **ArgoCD applies everything — never
 
 ## Where things live
 
-- `charts/<name>/` — Helm charts, all built on the bjw-s app-template library.
+- `charts/<name>/` — Helm charts; every workload chart builds on the bjw-s
+  app-template library at the repo-uniform dep pin `5.5.2` (owner ruling
+  AD-538 Q1 — the sweep moved all dependents together; Chart.yaml and
+  Chart.lock move as one). `charts/generic-k8s/` is the dep-less sibling
+  definition chart: gateway/pvc/eso/homepage-annotation leg maps, consumed
+  by service charts as a `file://../generic-k8s` Chart.yaml dependency so
+  the relative path resolves from the repo checkout (AD-538; pattern doc:
+  `skills/cicd-helm-chart-creation/references/generic-k8s.md`).
 - `services/<category>/<env>/` — ApplicationSets + values per category
   (gpu, home, infra, media, monitoring, proxy-local, proxy-remote, …).
 - `custom-values/<category>/` — private overrides (Bitwarden UUIDs) via `bitwardenIds`.

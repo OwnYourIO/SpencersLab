@@ -11,6 +11,10 @@ charts:
   # no external-secrets operator (see custom-values/proxy-remote): hivetools
   # renders an unconditional ExternalSecret, and its MCP servers currently have
   # no OIDC — neither belongs on the public zero-trust edge.
+  # AD-538 Q9 (2026-12-31): the same no-ESO law keeps homepage out of this
+  # edge's charts: and ingress roster — R2 §C: the edge carries only
+  # geoblock + https, identity is enforced on the hub hop, so a per-cluster
+  # dashboard seat is inexpressible here by design, not an oversight.
   hivetools:
     enabled: false
 
@@ -93,8 +97,9 @@ proxy:
       enabled: true
     llama:
       enabled: true
-    homepage:
-      enabled: true
+    # 2026-12-31 AD-538 C03: the homepage host enablement that lived at this
+    # spot is DELETED — the hub subdomain renamed to start (d23bf4f65, main
+    # e2d98c6fa) and the edge host served nothing after that.
     start:
       enabled: true
     # 2026-11-28 cf-160 C03 (batched Q7 OWNER override): the llama-moe edge

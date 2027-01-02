@@ -116,15 +116,15 @@ def _pod_containers(workload: dict) -> list[dict]:
 # --- Chart shape (static — red until the chart exists) --------------------
 
 
-def test_chart_yaml_is_app_template_5_4_0_bundle():
-    """C02 task 1: ANTI-HYBRID app-template bundle — app-template 5.4.0
+def test_chart_yaml_is_app_template_5_5_2_bundle():
+    """C02 task 1: ANTI-HYBRID app-template bundle — app-template 5.5.2
     dependency, no parent-side common loader, no catalogVersion."""
     assert (CHART_DIR / "Chart.yaml").is_file(), "charts/wyoming-openai/Chart.yaml missing"
     chart = yaml.safe_load((CHART_DIR / "Chart.yaml").read_text())
     assert chart.get("name") == "wyoming-openai"
     deps = {d.get("name"): d for d in chart.get("dependencies") or []}
-    assert deps.get("app-template", {}).get("version") == "5.4.0", (
-        f"C02: app-template dep is {deps.get('app-template')!r}, want version 5.4.0")
+    assert deps.get("app-template", {}).get("version") == "5.5.2", (
+        f"C02: app-template dep is {deps.get('app-template')!r}, want version 5.5.2")
     assert deps["app-template"].get("repository") == \
         "https://bjw-s-labs.github.io/helm-charts/"
     assert "catalogVersion" not in chart, "C02: catalogVersion is not a repo chart field"

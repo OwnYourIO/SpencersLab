@@ -1,7 +1,7 @@
 # charts/amd-gpu provenance contract — RE-AUTHORED for the C08 T-A conversion:
 # the D19 vendored-fork story (fork point 0.22.0, tag amd-gpu-helm-0.22.0,
 # index digest, refresh policy) becomes the D23 FIRST-PARTY note — the chart
-# is repo-owned, the app-template 5.0.1 dep is its only upstream, and the
+# is repo-owned, the app-template 5.5.2 dep is its only upstream, and the
 # moved facts are line-for-line traceable (§R7-Q5). The blob-identity legs
 # die with the vendored files, honestly: a first-party chart has no fork
 # point to record, and the refresh debt the governance line carried no longer
@@ -45,9 +45,9 @@ def test_chart_yaml_first_party_floors():
         f"C08: appVersion {meta.get('appVersion')!r}, want {A.PLUGIN_TAG} (keeps its image-pairing meaning)"
     )
     deps = meta.get("dependencies") or []
-    assert deps == [{"name": "app-template", "version": "5.0.1",
+    assert deps == [{"name": "app-template", "version": "5.5.2",
                      "repository": "https://bjw-s-labs.github.io/helm-charts/"}], (
-        "C08 T-A: Chart.yaml must carry EXACTLY the app-template 5.0.1 dependency (mirror "
+        "C08 T-A: Chart.yaml must carry EXACTLY the app-template 5.5.2 dependency (mirror "
         f"charts/radiance — first-party idiom, zero parent loader); deps: {deps}"
     )
 
@@ -59,11 +59,11 @@ def test_chart_lock_and_vendored_tgz():
     lock = CHART_DIR / "Chart.lock"
     assert lock.is_file(), "C08 T-A: charts/amd-gpu/Chart.lock missing (helm dependency update output, committed)"
     deps = yaml.safe_load(lock.read_text()).get("dependencies", [])
-    assert len(deps) == 1 and deps[0].get("name") == "app-template" and str(deps[0].get("version")) == "5.0.1", (
-        f"C08 T-A: Chart.lock must pin EXACTLY app-template 5.0.1, got {deps}"
+    assert len(deps) == 1 and deps[0].get("name") == "app-template" and str(deps[0].get("version")) == "5.5.2", (
+        f"C08 T-A: Chart.lock must pin EXACTLY app-template 5.5.2, got {deps}"
     )
-    assert list(CHART_DIR.glob("charts/app-template-5.0.1.tgz")), (
-        "C08 T-A: the vendored charts/app-template-5.0.1.tgz is missing (run helm dependency update "
+    assert list(CHART_DIR.glob("charts/app-template-5.5.2.tgz")), (
+        "C08 T-A: the vendored charts/app-template-5.5.2.tgz is missing (run helm dependency update "
         "charts/amd-gpu before rendering — the fresh-tree trap, FRICTION §12)"
     )
 

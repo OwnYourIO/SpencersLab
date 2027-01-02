@@ -435,6 +435,11 @@ charts:
     chart: warpgate
     namespace: default
     ServerSideApply: "false"
+  # AD-538 dashboard seat (internal chart, rides main — no revision pin;
+  # the hub seat stays the only one fronted publicly).
+  homepage:
+    namespace: default
+    ServerSideApply: "false"
 
   # External charts (with version and repository)
   cloudnative-pg:
@@ -635,6 +640,13 @@ ingress:
     #  service: gpu-archon
     #  port: 3737
 
+    # AD-538: the cluster's own dashboard at start.gpu.<domain>, on the
+    # generic route beside the C26 LAN hosts. No serviceName key: mesh-only,
+    # no public host, no external-dns — the edge alias stays the hub's job.
+    start:
+      clusterBase: true
+      service: gpu-homepage
+      port: 3000
     cluster:
       clusterBase: true
       service: argocd-server

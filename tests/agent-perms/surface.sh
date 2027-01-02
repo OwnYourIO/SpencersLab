@@ -278,23 +278,29 @@ cat >"$TMP/permdelta.py" <<'PY'
 #    in equal order (rulesync re-serializes bytes — dict/sequence equality is
 #    the honest mirror invariant, and ordering is what last-match-wins makes
 #    load-bearing, so it must be pinned);
-#  - the pivot rule (deny for test, allow for dev) is the FIRST edit rule;
-#  - the new rule (allow for test, deny for dev) exists with the exact shape
-#    and sits AFTER the pivot — before it, the pivot silently wins.
-# argv: role(test|dev) then the file pairs (source, generated).
+#  - the pivot rule (deny for test, allow for the dev lanes) is the FIRST
+#    edit rule;
+#  - the top-level tests/** rule exists with the role's pinned effect and sits
+#    AFTER the pivot — before it, the pivot silently wins.
+# Roles: test = deny-baseline lane re-opening tests (dead shape, agent-test
+# retired AD-504 C04); dev = the agent-dev GRANTED shape (AD-538 C09 leg-1,
+# owner ruling 2026-12-31: the three test-path rows read allow in place, the
+# position law unchanged); denytests = the still-revoked lanes (agent-deploy —
+# the ruling named agent-dev alone).
+# argv: role then the file pairs (source, generated).
 import re, sys, yaml
 role = sys.argv[1]
 files = sys.argv[2:]
 PIVOT = {"action": "edit", "resource": "*",
          "effect": "deny" if role == "test" else "allow"}
-NEW = {"action": "edit", "resource": "tests/**",
-       "effect": "allow" if role == "test" else "deny"}
+TESTS_EFFECT = "deny" if role == "denytests" else "allow"
+NEW = {"action": "edit", "resource": "tests/**", "effect": TESTS_EFFECT}
 SIBLINGS = ["charts/**/tests/**", "containers/**/tests/**"]
-# The pre-existing chart/container test rules keep the OPPOSITE effect of the
-# baseline (the deny-baseline test role grants them; the allow-baseline dev
-# role revokes them) — pinning the wrong effect here would red on a healthy
-# tree and bury the real missing-rule red underneath false findings.
-SIBLING_EFFECT = "allow" if role == "test" else "deny"
+# The chart/container test rules share the top-level tests/** polarity (the
+# deny-baseline test role and the granted dev role read allow; denytests reads
+# deny) — pinning the wrong effect here would red on a healthy tree and bury
+# the real missing-rule red underneath false findings.
+SIBLING_EFFECT = TESTS_EFFECT
 def perms(path):
     m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
     assert m, f"{path}: no YAML frontmatter"
@@ -314,7 +320,7 @@ for f in files:
     new = [i for i in at if p[i] == NEW]
     if not new:
         errs.append(f"{f}: the top-level tests/** '{NEW['effect']}' rule is MISSING "
-                    f"(red before C01 dev phase — {role} block does not know top-level tests/ exists)")
+                    f"(the {role} role's pinned test-path shape moved silently)")
     elif not piv or piv[0] > new[0]:
         errs.append(f"{f}: tests/** rule present but BEFORE its pivot — last match wins, the {role} baseline would silently override it")
     elif len(new) != 1:
@@ -1111,11 +1117,13 @@ if want a1; then
   ok "A1[AD-504 C04]: agent-test source + generated twin absent (deleted with the agent; A31 pins the roster/done-gate shape)"
 fi
 
-# --- A2: dev-variant pairs — tests/** deny after the edit-allow pivot (AC2) -----
+# --- A2: dev-variant pairs — tests/** allow after the edit-allow pivot (AC2) -----
 # cf-58 C02 re-pin: the single pair became TWO variant pairs; the tests/**
-# deny-after-pivot contract is asserted on both, and the retired pre-split
+# row-after-pivot contract is asserted on both, and the retired pre-split
 # pair is pinned GONE (its presence with a stale mirror is how role renames
-# leave silent behavior behind).
+# leave silent behavior behind). AD-538 C09 leg-1 re-pin (owner ruling
+# 2026-12-31): the row's effect flipped deny->allow with the lane grant —
+# same position law, the arm now bites against a REVERTED grant.
 # Q-D mirror-lag probe (owner ruling 2026-12-11, dev commit 3cb4bf8c0): the
 # sources lost every opencode_worktree_create row and .opencode/** regenerates
 # only at C06, so a source/mirror pair is asymmetric across this window by
@@ -1134,8 +1142,8 @@ if want a2; then
   done
   python3 "$TMP/permdelta.py" dev "$DEV_SRC" "$DEV_GEN" \
     || { qtd_note "$DEV_SRC" "$DEV_GEN" "A2" \
-         || fail "A2[AC2]: agent-dev tests/** deny contract not satisfied (deny absent — red before C03 dev phase)"; }
-  ok "A2[AC2]: agent-dev (source + mirror) carries the edit-allow baseline with the top-level tests/** deny after it; chart/container test denies intact; parsed rule lists identical across the pair"
+         || fail "A2[AC2]: agent-dev test-path ALLOW contract not satisfied (allow absent — stale pin pre-dating the AD-538 C09 leg-1 grant, owner ruling 2026-12-31)"; }
+  ok "A2[AC2]: agent-dev (source + mirror) carries the edit-allow baseline with the top-level tests/** allow after it; chart/container test allows intact; parsed rule lists identical across the pair"
 fi
 
 # --- A3: stale-text sweep — matrix rows + drift incident (AC3) -----------------
@@ -3543,10 +3551,10 @@ fi
 if want a24; then
   python3 "$TMP/permdelta.py" dev "$DEV_SRC" "$DEV_GEN" \
     || { qtd_note "$DEV_SRC" "$DEV_GEN" "A24" \
-         || fail "A24[cf-140 C05 + AD-296 C03]: agent-dev source/mirror rule-list parity or the tests/** deny contract is broken (the grant row's mirror half is unproven)"; }
-  python3 "$TMP/permdelta.py" dev "$DEPLOY_SRC" "$DEPLOY_GEN" \
+         || fail "A24[cf-140 C05 + AD-538 C09]: agent-dev source/mirror rule-list parity or the tests/** allow contract is broken (the grant row's mirror half is unproven)"; }
+  python3 "$TMP/permdelta.py" denytests "$DEPLOY_SRC" "$DEPLOY_GEN" \
     || { qtd_note "$DEPLOY_SRC" "$DEPLOY_GEN" "A24" \
-         || fail "A24[cf-140 C05 + AD-296 C03]: agent-deploy source/mirror rule-list parity is broken (the grant row's mirror half is unproven)"; }
+         || fail "A24[cf-140 C05 + AD-296 C03]: agent-deploy source/mirror rule-list parity or its tests/** deny shape is broken (the grant named agent-dev alone — a moved deploy row is this red)"; }
   grantcheck() {  # $1 = file; exit 0 = the single-row position pin holds
     python3 - "$1" <<'PY'
 import re, sys, yaml

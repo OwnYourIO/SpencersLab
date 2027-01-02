@@ -1,0 +1,90 @@
+# generic-k8s definition vocabulary (AD-538). Every object roster is a MAP
+# keyed by its identifier: Helm deep-merges maps and replaces lists, so a
+# consumer EXTENDS legs (adds/re-points one key) instead of overwriting the
+# set (R4 §1b). All defaults are empty — a bare render emits zero objects.
+# Facts arrive inside this subtree: the appset's top-level domain/clusterName
+# parameters are invisible to a subchart (AD-538 ruling 1), so each seat's
+# custom-values block sets generic-k8s: {domain, clusterName, subDomain?}.
+
+# Which cluster this release runs on. Gates the host shape, the SSO enum
+# branch and the external-dns posture (R2 §E matrix).
+role: cluster
+
+domain: ""      # apex domain (e.g. spencerslab.com); "" = no host renders
+clusterName: "" # host base under the subDomain-if-set-else-clusterName law
+subDomain: ""   # non-empty overrides clusterName as the host base
+
+# Proxied service lives in this cluster. Accounted for in the vocabulary; no
+# v1 template branches on it (placement may move later — card's `local` line).
+local: true
+
+# Namespace for every leg object (static-name idiom: claims and Secrets are
+# cross-referenced by hand-written consumers in a deploy-time namespace).
+namespace: default
+
+# Hub double-render guard: proxy-local legs compose the SSO middleware-chain
+# ANNOTATION STRINGS only under this explicit opt-in; the Middleware objects
+# themselves stay hub-owned (charts/traefik). Off = the umbrella's live
+# templates keep rendering their own docs and nothing collides.
+emitHubObjects: false
+
+# Name -> override, the appset-injected shared-storage gate of the S&S law:
+# a default leg with a same-named entry here renders nothing (consumers
+# re-point to the shared claim instead). Reaching this map as a subchart
+# value requires the seat's generic-k8s: block (same injection law as domain).
+shared-storage: {}
+
+# Gateway legs: {<name>: {type: ingress|gateway, clusterBase: bool,
+#   serviceNameHost: "", paths: [{path, pathType}], port:, targetService:,
+#   sso: <role-keyed enum>, middlewares: "" (free-string escape hatch),
+#   externalDns: bool, ingressRoute: {enabled, priority, middlewares: []},
+#   annotations: {}}}}.
+# gateway.type: gateway is vocabulary-only in v1 — accepted by the schema,
+# refused loudly at render (dormant, AD-538 owner Q2: no HTTPRoute consumer).
+gateway: {}
+
+# PVC legs: {<name>: {type: default|shared, enabled: bool, size: 1Gi,
+#   accessMode: ReadWriteOnce, mountPath: "" (consumer documentation — this
+#   chart renders no workload), storageClass: ""|local-path, keep: bool,
+#   shared: {collection, replication, diskType, path} (type=shared only)}}.
+pvc: {}
+
+# ExternalSecret leg roster. One ES per release, target `eso.target`, its
+# data keys LITERAL env names (HOMEPAGE_VAR_*): homepage substitutes env at
+# render-side and has zero native secret refs (R1 §D), so the Secret is the
+# only place credentials exist. `items:` maps itemKey -> Bitwarden UUID
+# (custom-values fills it); a leg whose itemKey is absent or still the
+# OVERRIDE_VIA_CUSTOM_VALUES sentinel renders NO entry — unfilled sentinels
+# would brick the pod, so the roster ships guarded-off (plan ruling 6).
+# Store names are hardcoded per provider — the eso_provider standardization
+# point (Scout C C.5: all 100 existing ES templates hardcode them).
+eso:
+  provider: bitwarden # the only provider today; enum-gated for expansion
+  target: ""
+  items: {}
+  legs: {}
+  # Thin per-namespace SecretStore (owner Q17). Default OFF: the pilot seats
+  # live in `default`, where charts/external-secrets-bitwarden already
+  # deployed the stores. When ON, renders in .Release.Namespace dialing the
+  # shared bw-cli by FQDN (warpgate thin-store precedent, Scout C C.5).
+  store:
+    create: false
+    name: bitwarden-login
+    url: "" # e.g. http://bitwarden-cli.default.svc.cluster.local:8087
+    timeout: 30s
+
+# Homepage annotation inputs, keyed by gateway leg name:
+# {<gateway-leg>: {homepageEnabled, homepageGroup, homepageName, ...}} —
+# the same homepage* key semantics as the three live emitters (EXPLORE D.4),
+# composed by gk.homepage.annotations into the gethomepage.dev/* map.
+homepage: {}
+
+# Hub middleware names for the enum -> chain composition (proxy-local legs
+# under emitHubObjects). Names, not objects: they live in kube-system on the
+# hub (services/proxy-local/prod/values.yaml:72-76 roster).
+hub:
+  middlewares:
+    entrypoint: ""
+    userAuth: ""
+    allowList: ""
+    allowListRemote: ""

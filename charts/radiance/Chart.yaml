@@ -20,5 +20,5 @@ dependencies:
 # loader and no second dep (the repo idiom's verbatim law, shared by every
 # app-template chart's Chart.yaml).
 - name: app-template
-  version: 5.0.1
+  version: 5.5.2
   repository: https://bjw-s-labs.github.io/helm-charts/

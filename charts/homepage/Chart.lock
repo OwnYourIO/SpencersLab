@@ -1,6 +1,9 @@
 dependencies:
 - name: app-template
   repository: https://bjw-s-labs.github.io/helm-charts/
-  version: 5.0.1
-digest: sha256:0ea7893a5c4e7912803d25b11be6afb43be2c349680fbccbcab9c70155fe4b9b
-generated: "2026-12-28T09:53:55.358390031-07:00"
+  version: 5.5.2
+- name: generic-k8s
+  repository: file://../generic-k8s
+  version: 2026.12.1
+digest: sha256:477f3d9fa33865823543bcd132b9a16d9992daadee3739e85f7800f283196d12
+generated: "2026-12-31T02:12:21.059876203-07:00"

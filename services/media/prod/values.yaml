@@ -75,6 +75,9 @@ charts:
     namespace: default
     ServerSideApply: "false"
     revision: ad-522-feat-pilot-mediarium
+  homepage:
+    namespace: default
+    ServerSideApply: "false"
 
 ingress:
   subdomains:
@@ -198,6 +201,12 @@ ingress:
     #  service: media-unpackerr
     #  port: ????
 
+    # AD-538: the cluster's own dashboard at start.media.<domain>. No
+    # serviceName key: mesh-only, no public host, no external-dns.
+    start:
+      clusterBase: true
+      service: media-homepage
+      port: 3000
     cluster:
       clusterBase: true
       service: argocd-server

@@ -1,0 +1,69 @@
+{{- /* Networking-v1 Ingress legs from the gateway map (class traefik, the
+generic-ingress law). A leg renders at most one doc; its host form is decided
+by gk.host (clusterBase mesh host / serviceNameHost public alias / bare name). */ -}}
+{{- range $name, $leg := .Values.gateway }}
+{{- if not $leg }}
+{{- continue }}
+{{- end }}
+{{- if eq ($leg.type | default "ingress") "gateway" }}
+{{- fail (printf "generic-k8s: gateway.%s.type=gateway is dormant in v1 — the enum value is accepted (AD-538 Q2) but rendering refuses until a Gateway-API consumer lands (zero HTTPRoutes repo-wide, Scout A §1C)" $name) }}
+{{- end }}
+{{- if not $.Values.domain }}
+{{- fail (printf "generic-k8s: gateway.%s needs a non-empty domain — host facts arrive inside the generic-k8s subtree (AD-538 ruling 1), never the parent chart's top level" $name) }}
+{{- end }}
+{{- $host := include "gk.host" (dict "root" $ "name" $name "leg" $leg) }}
+{{- $public := not $leg.clusterBase }}
+{{- $chain := include "gk.sso.chain" (dict "root" $ "name" $name "leg" $leg) }}
+{{- $hp := index $.Values.homepage $name }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name | replace "." "-" }}-ingress
+  namespace: {{ $.Values.namespace }}
+  {{- if or $chain $leg.annotations $hp (and $public $leg.externalDns (eq $.Values.role "proxy-local") $.Values.emitHubObjects) }}
+  annotations:
+    {{- if $chain }}
+    traefik.ingress.kubernetes.io/router.middlewares: {{ $chain | quote }}
+    {{- if and (not $leg.middlewares) (eq $leg.sso "redirect") }}
+    # The redirect arm outranks nothing by rule length; keep it under the
+    # callback/LAN routes (10 public vs 15/150, proxy-ingress law).
+    traefik.ingress.kubernetes.io/router.priority: "10"
+    {{- end }}
+    {{- end }}
+    {{- if and $public $leg.externalDns (eq $.Values.role "proxy-local") $.Values.emitHubObjects }}
+    # Public hub docs CNAME to the edge hop; mesh legs publish nothing.
+    external-dns.alpha.kubernetes.io/target: "proxy-remote.{{ $.Values.domain }}"
+    {{- end }}
+    {{- range $k, $v := ($leg.annotations | default dict) }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+    {{- with $hp }}
+    {{- include "gk.homepage.annotations" . | trim | nindent 4 }}
+    {{- end }}
+  {{- end }}
+  {{- if and $public $leg.externalDns }}
+  # Never on clusterBase docs — mesh hosts have no public DNS (Scout A §5).
+  labels:
+    external-dns: "enabled"
+  {{- end }}
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - {{ $host | quote }}
+      secretName: {{ include "gk.tlsSecret" $leg }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          {{- range $p := ($leg.paths | default (list (dict "path" "/" "pathType" "Prefix"))) }}
+          - path: {{ $p.path | default "/" | quote }}
+            pathType: {{ $p.pathType | default "Prefix" }}
+            backend:
+              service:
+                name: {{ include "gk.backendName" (dict "leg" $leg "name" $name) | quote }}
+                port:
+                  number: {{ $leg.port | default 443 }}
+          {{- end }}
+{{- end }}
