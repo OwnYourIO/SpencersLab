@@ -1,6 +1,6 @@
 apiVersion: v2
 name: langgraph
-version: 2027.1.1
+version: 2027.1.2
 appVersion: '0.2'
 dependencies:
 - name: app-template
