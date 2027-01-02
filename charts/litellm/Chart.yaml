@@ -1,6 +1,6 @@
 apiVersion: v2
 name: litellm
-version: 2027.1.2
+version: 2027.1.3
 appVersion: "1.114.0"
 dependencies:
 # The repo app-template idiom (the verbatim law every app-template
