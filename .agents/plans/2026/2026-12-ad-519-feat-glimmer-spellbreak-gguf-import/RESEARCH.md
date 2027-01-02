@@ -571,3 +571,417 @@ only what is already established, with unproven items marked as such.
   2.13.0 release notes, no `rad-info` output. Upstream probing
   was stopped by coord; those gaps are the reason the verdict is
   INCONCLUSIVE rather than NO.
+## Research round 3 — LiteLLM `order` groups: "remember the last good deployment" for `Medium` (2026-12-30)
+
+Question restated: orders 1–3 parked/down, order 4 live, every `Medium`
+query pays ~10 s pre-response re-walking the dead levels. Does LiteLLM
+have a sticky/last-good mode for an `order` group, and what actually
+controls the walk cost? Sources read directly this round: LiteLLM docs
+(main, `last_updated: 2026-12-30`) + `BerriAI/litellm` `main` code
+(`router.py`, `router_utils/cooldown_handlers.py`, `constants.py`) +
+issue #50029. **Version caveat up front:** the fleet pins
+`ghcr.io/berriai/litellm:1.115.1` (`charts/litellm/values.yaml:998`);
+the docs/code above are main, which already cites v1.117.0/v1.118.0
+features. Everything below marked "verify in 1.115.1" must be checked
+against the pinned image before use.
+
+### TL;DR
+
+1. **No `routing_strategy: sticky` / `sticky_session` exists.** Stickiness
+   is a pre-call check (`session_affinity` / `deployment_affinity`), not
+   a strategy — and it pins the *first* deployment a session lands on,
+   not the last good one. Alone it does **not** cut the walk: a pinned
+   but down deployment is retried first on every request.
+2. **The walk is retry-driven, not order-driven.** `order` is a priority
+   sequence with a **separate `num_retries` loop per level**; the repo's
+   `num_retries: 2` burns up to 3 attempts per dead level. `order` is
+   not a weight.
+3. **Down lanes are not cooled on first failure here.** `allowed_fails`
+   is unset, so the rate-based rule needs ≥5 requests/minute at >50%
+   failure (in-memory, per process); connection-refused is retryable
+   and `APIConnectionError` strings are explicitly never cooled. Hence
+   every request re-walks. `cooldown_time: 15` only bites once a
+   deployment actually enters cooldown.
+4. **`enable_health_check_routing: true` (router_settings) does not
+   probe anything** while `general_settings.background_health_checks`
+   stays unset (D41, deliberate). Proactive removal needs the
+   background loop, whose probes are real chat completions — not a
+   `/health` ping.
+5. **Fix shape: make first failure cool, scoped to Medium**
+   (`model_info.allowed_fails: 0` + longer `model_info.cooldown_time` on
+   the four Medium members), optionally one attempt per dead level.
+   Session affinity is a second, optional layer, gated on header
+   forwarding. Blocking verification: the exception class for a
+   connection-refused `hosted_vllm` lane in 1.115.1.
+
+### 1. Sticky routing — what exists, what it does, its limits
+
+- **No sticky strategy.** `Router.__init__`'s `routing_strategy` is a
+  `Literal["simple-shuffle", "least-busy", "usage-based-routing",
+  "latency-based-routing", "cost-based-routing"]`
+  (`litellm/router.py:158`, main). The config_settings reference lists
+  the same five (`docs/proxy/config_settings.md`, router_settings
+  table). `sticky` / `sticky_session` appear nowhere in the docs or
+  code read this round; the only "sticky" hits are the unrelated
+  `LITELLM_SENSITIVE_ROUTING_TTL` env var and the `deployment_affinity`
+  prose. **Verdict: no such knob.**
+- **Session affinity is the real mechanism** —
+  `router_settings.optional_pre_call_checks: ["session_affinity"]`,
+  a router pre-call check that runs *before* the strategy and narrows
+  candidates to the pinned deployment (`docs/routing.md`,
+  "Session Affinity (Sticky Sessions)"). Session id comes from
+  `x-litellm-session-id` (or `x-litellm-trace-id`, any
+  `x-<vendor>-session-id`) or `metadata.session_id`. It works under
+  `simple-shuffle` (the repo's strategy), `least-busy`,
+  `usage-based-routing-v2`, `latency-based-routing`,
+  `cost-based-routing` — **not** under legacy `usage-based-routing`
+  (v1) or a custom strategy. Pin is scoped per model group *and*
+  caller (virtual key / JWT user); every request refreshes it, so
+  `deployment_affinity_ttl_seconds` (default 3600) bounds *idle* time,
+  not conversation length. If the pinned deployment is in cooldown or
+  removed from the group, the request falls through to the strategy
+  over healthy deployments and **the pin is kept** (since v1.97.0;
+  before that, re-pin to the replacement). So it remembers the
+  *first* deployment, and returns to it when healthy — the opposite
+  polarity from "last good".
+- **`session_affinity_repin_on_failover: true`** (docs, PR #48206)
+  moves the pin to a successful replacement, but only when the
+  original is *in cooldown or removed* at success time — and only on
+  the async path. **Verify in 1.115.1**: the docs do not state the
+  version it landed in, and main cites it as current while the fleet
+  pins 1.115.1. Even where present, repinning alone does not help a
+  connection-refused lane that never enters cooldown (§2).
+- **Storage: in-memory unless Redis is configured** ("Pins live in the
+  router cache. With Redis configured they are shared across proxy
+  instances; without Redis each instance keeps its own.",
+  `docs/routing.md`). For this single-replica proxy that is
+  acceptable — pins die on restart, which is fine — but it means no
+  sharing if a second replica ever appears.
+- **`deployment_affinity`** pins by virtual-key hash instead of
+  session id (`docs/response_api.md` session-continuity section: "All
+  requests from same API key … ❌ Reduces quota by # of users"). Worse
+  fit than session affinity here: one deployment per key, no
+  parallelism across the group, same first-not-last polarity.
+- **Header-forwarding caveat (live bug report).** Issue #50029
+  (OpenCode client, `session_affinity` configured): requests from one
+  session spread across endpoints. Maintainer reproduced on main
+  2026-12-17 and stickiness *held* when the session header reached
+  the proxy; the reporter suspected Caddy/`oauth2-proxy` stripping
+  it. So affinity is header-dependent and fails silently when the
+  ingress chain drops the header. Whether `x-litellm-session-id` /
+  `X-Session-Id` survives the ai-router ingress to `gpu-litellm` is
+  **unverified** — a live probe leg, not an assumption.
+
+### 2. The walk-cost knobs
+
+- **`order` = preference sequence, not weight.** "Set `order` in
+  `litellm_params` to prioritize deployments. Lower values = higher
+  priority. When multiple deployments share the same `order`, the
+  routing strategy picks among them" (`docs/proxy/load_balancing.md`,
+  Deployment Ordering). On failure the router tries the next level;
+  "Each order level has its own number of retries before it escalates
+  to the next" and then falls through to `fallbacks`
+  (`docs/proxy/load_balancing.md` / `docs/routing.md` Basic Reliability).
+  `weight` is a separate, within-level pick probability under
+  `simple-shuffle` — irrelevant here (one deployment per level).
+- **`num_retries` is per level.** "Each order level has its own retry
+  loop" (`docs/router/learn/reliability.md`, Order fallbacks).
+  Current repo values: `num_retries: 2`, `retry_after: 2`
+  (`charts/litellm/values.yaml:264-265`). Worst case for `Medium` =
+  3 dead levels × 3 attempts, plus the live level. `num_retries` can
+  be set per deployment in `litellm_params` and overrides the global
+  (`docs/routing.md`, "Where `num_retries` can be set": header >
+  body > deployment `litellm_params` > `litellm_settings`).
+  `model_group_retry_policy` is SDK-only in the config_settings
+  reference, so per-group scoping on the proxy is via per-deployment
+  `litellm_params.num_retries` or a global `retry_policy`.
+- **Backoff.** Wait is zero while the group has other healthy
+  deployments; otherwise exponential backoff 0.5 s → 8 s, floored at
+  `retry_after`, plus up to 0.75 s jitter (`docs/router/learn/reliability.md`).
+  The ~10 s owner sees is therefore attempt-count × per-attempt
+  connect cost (plus backoff only once no healthy pick remains), not a
+  single timeout — `timeout: 7200` is not in play for a refused
+  connection. This round does not decompose the 10 s further; the
+  fix is attempt count + cooldown, not timeout tuning.
+- **`cooldown_time` (repo: 15 s) only matters after a cooldown
+  decision.** Without `allowed_fails` / `allowed_fails_policy`, the
+  router cools on: 429 immediately; >50% failure in the current minute
+  with ≥5 total requests (`DEFAULT_FAILURE_THRESHOLD_MINIMUM_REQUESTS`
+  = 5, `DEFAULT_FAILURE_THRESHOLD_PERCENT` = 0.5,
+  `litellm/constants.py`); or a non-retryable status
+  (`docs/routing.md`, "When are deployments cooled down?"). The
+  100%-failure branch needs ≥1000 requests
+  (`SINGLE_DEPLOYMENT_TRAFFIC_FAILURE_THRESHOLD`). Success/failure
+  counters for this rule are **in-memory, per process, 60 s TTL**
+  (`docs/router/learn/reliability.md` Cooldowns). A connection error
+  is retryable (`should_retry(500) == True`, `litellm/utils.py`), and
+  `_is_cooldown_required` returns `False` when the exception string
+  contains `APIConnectionError` (`litellm/router_utils/cooldown_handlers.py:379`).
+  Net effect on this fleet: a refused `hosted_vllm` lane is **not**
+  cooled on the first failure, so every request re-walks orders 1–3.
+  This is the root cause of the 10 s, not `cooldown_time` being too
+  short. Once a deployment *is* cooled, the cooldown filter drops it
+  from every pick until TTL expiry; there is no probe and no early
+  reset on success.
+- **`allowed_fails` (unset in repo) is the lever.** Setting it makes
+  the router count failures instead of using the rate rule: "A
+  deployment will then cool down once it has failed more than that
+  many calls in `cooldown_time`" (`docs/routing.md` Cooldowns;
+  `allowed_fails: 0` = cool on the first counted failure).
+  `allowed_fails` / `cooldown_time` can be set per deployment under
+  `model_info` (deployment value wins over router value;
+  `allowed_fails` must be in `model_info`, not `litellm_params`, or
+  it leaks into the upstream request). **Caveat:** with
+  `allowed_fails` set, 429/401/404 *count* toward the limit instead of
+  cooling immediately, and lone-deployment groups are protected from
+  the rate rule — scoping it to the four `Medium` members avoids the
+  global blast radius. No chart test currently forbids
+  `model_info.allowed_fails` (grep: no matches in `charts/litellm/`).
+- **`max_fallbacks` (repo: 3, default 5).** Bounds the fallback walk's
+  depth (`docs/router/learn/reliability.md`: "A depth counter stops
+  the walk at `max_fallbacks` (default 5…)"; config_settings default
+  5). The repo treats 3 as the hop budget for a 4-level group
+  (C07 review note; `DECISIONS.md` C07 ruling) — a 5th member would
+  need it raised. It does not cap attempts *within* a level; that is
+  `num_retries`.
+- **`fallbacks` vs `context_window_fallbacks`.** `fallbacks` = generic
+  cross-group failover after `num_retries` is exhausted *and* all
+  `order` levels are tried (`docs/proxy/reliability.md`). The repo
+  has **no `fallbacks:` list at all** (`EXPLORE.md` §M1) — `Medium`
+  has no cross-group escape, by design. `context_window_fallbacks`
+  fires only on `ContextWindowExceededError` (requires
+  `enable_pre_call_checks: true`); a matching rule takes precedence
+  over later `order` levels and is terminal — if its chain is
+  exhausted the request errors rather than continuing to `order` or
+  `fallbacks` (`docs/proxy/reliability.md`, "Context error fallback
+  precedence"). Adding `fallbacks: {Medium: [...]}` would not cut the
+  10 s: it fires only after all four levels have already failed.
+- **Affinity + cooldown interaction.** A pinned deployment in
+  cooldown falls through (pin kept); a pinned deployment that is
+  merely down but *not cooled* is tried first again. So affinity
+  without the `allowed_fails` fix does not remove the walk — it
+  re-orders it. Conversely, with cooldowns working, affinity is
+  redundant for the dead-level problem; its only added value is
+  session → deployment stability for KV-cache locality.
+
+### 3. `enable_health_check_routing` + `order` — the preconditions
+
+- The flag removes down members from rotation **only via the
+  background probe loop**. `docs/proxy/health_check_routing.md`:
+  `general_settings.background_health_checks: true` +
+  `health_check_interval` + `enable_health_check_routing: true` →
+  a failed probe excludes the deployment until the next cycle clears
+  it. The config_settings reference lists `enable_health_check_routing`
+  in **both** `general_settings` and `router_settings` tables, so the
+  repo's `router_settings` placement (`values.yaml:339`) is valid —
+  but the probe pair (`background_health_checks`,
+  `health_check_interval`) is `general_settings`-only and both are
+  unset here (D41, `values.yaml:145-161`: the loop sends one
+  synthetic probe to every deployment per interval and the probes
+  crash the llama.cpp engines llama-swap fronts). With the pair off,
+  the flag's only live effect is the reactive/cooldown half — the
+  chart tests pin exactly this reading
+  (`charts/litellm/tests/test_fallback_chain.py:96-99`).
+- **Probes are real chat completions, not `/health` pings.**
+  `docs/proxy/health.md`: `GET /health` "sends a real test request to
+  each of those deployments … costs a few tokens per deployment";
+  probe mode defaults to `/chat/completions` with
+  `health_check_max_tokens: 16`. A replicas-0 lane's probe fails hard
+  (connection refused) and would be excluded — the desired outcome —
+  but every live lane also pays one generation per interval. That is
+  why fleet-wide re-enabling was ruled out in D41.
+- **Scoping exists if the owner wants it:** `general_settings.background_health_check_model_groups: ["Medium"]`
+  limits probing/routing to listed groups; unlisted groups keep
+  normal behaviour (`docs/proxy/health_check_routing.md` Step 5).
+  `model_info.disable_background_health_check: true` opts a single
+  deployment out. Two traps: `health_check_staleness_threshold`
+  defaults to 600 s and does **not** follow `health_check_interval`
+  (set it explicitly to 2 × interval); and if `allowed_fails_policy`
+  is used, `cooldown_time` must exceed `health_check_interval` or the
+  failure counter resets between cycles.
+- **`health_check_retries` does not exist** in the current docs
+  (config_settings / health_check_routing / health references read
+  this round — no such key). Health-check tolerance is governed by
+  `allowed_fails_policy` (per-error-type thresholds) or, with no
+  policy, first-failure exclusion. Do not set a `health_check_retries`
+  key; it would be an unknown key.
+- **All-cooled behaviour.** With `enable_health_check_routing` +
+  an `allowed_fails_policy`, when every candidate is cooled down the
+  router picks one anyway instead of raising
+  (`docs/router/learn/reliability.md`). Without a policy, all-cooled
+  raises `RouterRateLimitError` — the "Medium all-cooled 429" in
+  `EXPLORE.md` §M. Per-deployment `allowed_fails` on Medium members
+  (no policy) keeps the raise behaviour; acceptable, since a
+  genuinely all-down `Medium` should 429 rather than retry a dead
+  lane. Flagging as a behaviour choice, not a defect.
+
+### 4. Recommended config shape — single-replica proxy
+
+Goal: try the last successful deployment first, fall through on
+failure, re-cool bad ones. In LiteLLM terms that is *cooldown-first,
+affinity-second* — there is no last-good memory primitive, so the
+shape below fakes it with first-failure cooldown + (optional)
+session pins.
+
+```yaml
+# charts/litellm/values.yaml — router_settings (unchanged except noted)
+router_settings:
+  routing_strategy: simple-shuffle   # unchanged
+  num_retries: 2                     # unchanged globally
+  retry_after: 2                     # unchanged
+  max_fallbacks: 3                   # unchanged — 4-level budget
+  enable_pre_call_checks: true       # unchanged
+  enable_health_check_routing: true  # unchanged (reactive half only)
+  cooldown_time: 15                  # unchanged — global default for
+                                     # non-Medium groups
+  # NO background_health_checks / health_check_interval — D41 stands.
+
+# On each of the four Medium deployments (model_list entries):
+model_info:
+  allowed_fails: 0      # first counted failure cools this deployment
+  cooldown_time: 60     # longer than the global 15: a parked lane
+                       # stays out long enough to stop the walk, but
+                       # recovers hands-off
+# On orders 1-3 only (not order 4, the live tail):
+litellm_params:
+  num_retries: 0        # one attempt per dead level, then fall
+                       # through — deployment value overrides global
+```
+
+Why this shape: `allowed_fails: 0` + `cooldown_time: 60` turns the
+first refusal into a 60 s exclusion (the cooldown filter then skips
+the level outright — no attempt at all), which is the only thing
+that makes a request land straight on the live member. Per-deployment
+scoping keeps the global rate-based rule (and its lone-deployment
+protection) for every other group. `num_retries: 0` on the head
+levels halves the residual first-failure cost from 3 attempts to 1.
+`order` stays as the deterministic preference; `max_fallbacks: 3`
+stays; `fallbacks` stays absent (no cross-group escape wanted).
+Session affinity is **not** in the shape — see below.
+
+Optional second layer, only after header forwarding is proven:
+
+```yaml
+router_settings:
+  optional_pre_call_checks: ["session_affinity"]
+  model_group_affinity_config: {"Medium": ["session_affinity"]}
+  # session_affinity_repin_on_failover: true  # verify in 1.115.1 first
+```
+
+Pins live in the router's in-memory cache — correct for a
+single-replica proxy, lost on restart. Do **not** add
+`deployment_affinity` (pins every request of a key to one deployment).
+
+### Contradictions and how to weigh them
+
+1. **Docs say `enable_health_check_routing` lives in
+   `general_settings`; the repo (and the config_settings reference)
+   put it in `router_settings`.** The config_settings reference lists
+   it in *both* tables, and `Router.__init__` takes it as an argument
+   (`router.py:117`), so `router_settings` is live, not dead config.
+   The health_check_routing page's general_settings examples are a
+   simplification, not a placement law. Weigh: keep the repo's
+   placement; the missing piece is only the background pair.
+2. **`docs/routing.md` cooldown table vs. code.** The doc table
+   implies a 5 s default cooldown on 429 / non-retryable errors; the
+   code gates cooldown on the rate rule when `allowed_fails` is unset
+   (`cooldown_handlers.py:_should_cooldown_deployment`), so a single
+   429 cools only when the group has ≥2 deployments
+   (`exception_status_int == 429 and not is_single_deployment_model_group`)
+   and a connection error cools only after the volume thresholds.
+   Code governs; the doc table is the simplified version.
+3. **Issue #50029 ("sticky sessions broken") vs. the docs' promise.**
+   The maintainer reproduced on main (2026-12-17) and stickiness
+   held when the session header reached the proxy; the reporter's
+   likely cause was header stripping by Caddy/`oauth2-proxy`. Weigh:
+   the feature works, but it is header-dependent and fails silently —
+   never enable it on the assumption the header arrives.
+4. **`health_check_retries` was asked about; it appears in none of
+   the current references.** Treat as a non-existent knob (the
+   tolerance surface is `allowed_fails_policy`), not as a
+   version-renamed key — no rename is evidenced.
+
+### Implications for the plan
+
+- **The 10 s is a cooldown-threshold artefact, not a timeout or
+  `order` defect.** No timeout, `order` re-numbering, or `fallbacks`
+  change fixes it. The chunk that fixes it sets per-deployment
+  `allowed_fails` / `cooldown_time` on the four `Medium` members
+  (and, optionally, `num_retries: 0` on orders 1–3) — a
+  `charts/litellm/values.yaml` + golden re-capture + census-pin move,
+  same shape as C07. No `services/`, `containers/`, or chart-template
+  change; no new key in `general_settings` (D41 stands).
+- **Do not "fix" this by enabling background health checks
+  fleet-wide.** The probes are real generations; the D41 crash class
+  (llama.cpp behind llama-swap) is why the pair is off. If proactive
+  removal is ever wanted, scope it to `["Medium"]` with interval
+  ≥ 600 s and an explicit `health_check_staleness_threshold`.
+- **Session affinity is a separate, optional follow-up**, gated on
+  (a) a header-forwarding probe through the ingress, (b) confirming
+  `session_affinity_repin_on_failover` exists in 1.115.1, and (c)
+  the cooldown fix landing first (affinity without cooldown re-orders
+  the walk, it does not remove it). `deployment_affinity` is not
+  recommended for this group.
+- **No `fallbacks:` for `Medium`.** The group has no cross-group
+  escape by design; adding one fires only after all four levels fail
+  and does not help latency. `context_window_fallbacks` stays
+  untouched (terminal-rung law).
+
+### Open questions
+
+1. **Blocking:** what exception class/status does a connection-refused
+   `hosted_vllm` lane produce in 1.115.1? If the exception string
+   contains `APIConnectionError`, `_is_cooldown_required` suppresses
+   cooldown entirely and `allowed_fails: 0` will not cool — then the
+   only proactive removal is the scoped background health checks.
+   Settle with one live probe: park a Medium member, send a request,
+   then check whether the next request skips it (latency + logs).
+2. Does `session_affinity_repin_on_failover` (and
+   `model_group_affinity_config`) exist in the pinned 1.115.1 image?
+   Docs are main (2026-12-30) and cite v1.117.0/v1.118.0 features.
+3. Does `x-litellm-session-id` / `X-Session-Id` survive the
+   ai-router ingress to `gpu-litellm`? (#50029 failure mode.)
+4. Owner call: 60 s per-deployment cooldown on Medium members vs. a
+   longer "parked" period (e.g. 300 s) — and whether all-cooled
+   should still 429 (current behaviour) rather than pick a cooled
+   deployment anyway (needs `allowed_fails_policy` +
+   `enable_health_check_routing`, which changes counting semantics).
+
+### Sources (round 3 — only sources actually read)
+
+- LiteLLM Router — Load Balancing (routing strategies, cooldowns,
+  session affinity, weighted failover):
+  https://docs.litellm.ai/docs/routing.md
+- LiteLLM Proxy — Load Balancing (Deployment Ordering / `order`):
+  https://docs.litellm.ai/docs/proxy/load_balancing.md
+- Fallbacks (Provider Failover) — `fallbacks` vs
+  `context_window_fallbacks`, precedence:
+  https://docs.litellm.ai/docs/proxy/reliability.md
+- Health Check Driven Routing — background loop preconditions,
+  `allowed_fails_policy`, staleness:
+  https://docs.litellm.ai/docs/proxy/health_check_routing.md
+- Health — probe is a real chat completion; scoping knobs:
+  https://docs.litellm.ai/docs/proxy/health.md
+- Retries, fallbacks and cooldowns (learn) — per-level retry loops,
+  cooldown cache semantics, all-cooled pick:
+  https://docs.litellm.ai/docs/router/learn/reliability.md
+- Proxy config_settings reference — `enable_health_check_routing` in
+  both tables, `max_fallbacks` default 5, `num_retries` default 2:
+  https://docs.litellm.ai/docs/proxy/config_settings.md
+- Responses API session continuity — `deployment_affinity` semantics:
+  https://docs.litellm.ai/docs/response_api.md
+- `litellm/router.py` (main) — strategy Literal, `enable_health_check_routing`
+  Router arg: https://github.com/BerriAI/litellm/blob/main/litellm/router.py
+- `litellm/router_utils/cooldown_handlers.py` (main) — cooldown gating,
+  `APIConnectionError` suppression, rate rule:
+  https://github.com/BerriAI/litellm/blob/main/litellm/router_utils/cooldown_handlers.py
+- `litellm/constants.py` (main) — failure-threshold defaults:
+  https://github.com/BerriAI/litellm/blob/main/litellm/constants.py
+- Issue #50029 "Sticky Session not working" (header-stripping
+  failure mode; maintainer repro 2026-12-17):
+  https://github.com/BerriAI/litellm/issues/50029
+- Repo evidence read this round: `charts/litellm/values.yaml:145-171`
+  (D41), `:254-267`, `:328-340`, `:990-1009` (tag 1.115.1);
+  `charts/litellm/tests/test_fallback_chain.py:86-99`;
+  `EXPLORE.md` §M1; `DECISIONS.md` C07 ruling; `chunks/C07.md`
+  review note (max_fallbacks budget).

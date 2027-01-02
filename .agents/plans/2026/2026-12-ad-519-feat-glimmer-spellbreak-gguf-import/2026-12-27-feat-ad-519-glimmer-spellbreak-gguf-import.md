@@ -88,6 +88,17 @@ without it the helm-guarded tests mass-skip).
   charts/radiance/tests -q` (pre-existing baseline 13 failures — no
   new ones); `npx aislop ci --changes`. No live conversion claim: the
   `replicas: 1` flip and the conversion receipt are owner acts.
+- C08 Medium-cooldown validation: `helm lint charts/litellm` +
+  `helm template charts/litellm`; `pytest charts/litellm/tests -q`
+  (baseline 121 passed); `pytest charts/radiance/tests -q`
+  (pre-existing baseline 13 failures — no new ones); `npx aislop ci
+  --changes`; `npx rulesync generate --check` (no rulesync change
+  expected — C08 touches no `.rulesync/` source). The blocking
+  live-probe leg (coord/deploy, after the config lands and litellm
+  restarts, orders 1–3 down / order 4 up) is separate from dev's
+  Commands: one `Medium` call, then a second immediate call read back
+  for cooled-member skip + pre-first-token latency. Does-not-cool →
+  `plan_status: needs-replan`, never a green on render/tests alone.
 
 ## Chunks
 | id  | title | size | wave | depends_on | why the dependency |
@@ -97,6 +108,9 @@ without it the helm-guarded tests mass-skip).
 | C03 | Containerised import attempt: `containers/radiance-glimmer-import/` (Dockerfile + `import.sh` entrypoint) with the `--arch museglimmer` retry, deleting the C02 workflow | M | 3 | [C02] | C02's run 3908 proved the GGUF reads but the arch name mismatches (`muse-glimmer` vs plugin `museglimmer`); the retry is a container run, not a workflow dispatch, and C03 supersedes the workflow form |
 | C04 | Boot-time import as a `radiance-build` init container: chart-owned `build.sh` FORM + `build:` sub-map for the spellbreak entry, fetch FORM skips `build:` entries, `radiance-build` initContainer (radiance image, `sh /scripts/build.sh`) | M | 4 | [] | Owner direction 2026-12-28 supersedes the C03 container as the boot path: the live spellbreak pod dies in the fetch init on PLACEHOLDER pack facts; the import must be an init container like `radiance-fetch`, not a standalone container/Job/workflow. C04 is independent of C01–C03's artifacts (it edits only the chart + spellbreak block) and needs no evidence beyond run 3908's `--arch museglimmer` retry shape. C01–C03 stand done and untouched. |
 | C05 | BF16-safetensors + Radiance-recipe import as the build FORM (GGUF path closed): safetensors+recipe branch of `build.sh` (12-shard sha256-gated download loop, chart-owned `museglimmer-ct` recipe), spellbreak `build:` replaced by the safetensors source | M | 5 | [C04] | The GGUF pack-as-is path is PROVEN dead on live evidence (both `--quant` probes fail identically on `gguf_ftype_15`; `museglimmer` serves only `(unquantised)` / `compressed-tensors` — DECISIONS 2026-12-28). C05 builds on the C04 `build:` FORM and the C04-fix `.part`→`.gguf` rename (head `6b3f8e37c`, PR #653); the GGUF branch is preserved byte-identically for other entries. |
+| C06 | Build-init GPU claim: `amd.com/gpu-r9700: "2"` in both requests and limits of the spellbreak build-init override + `--gpus 0,1` on the safetensors `rad-convert` invocation only (GGUF branch byte-preserved) | S | 6 | [C05] | Owner report 2026-12-30: the overnight BF16 recipe build ran on the host backend (~19 h) because the `radiance-build` init container was CPU-only. **Done** (STATE C06, review APPROVED). |
+| C07 | Seat the spellbreak lane as the `Medium` order-4 failover member (litellm row byte-identical to the lane row, census pins + golden re-capture, docs) | M | 7 | [C05] | Owner direction 2026-12-30: the four-member group needs the tail seat; a head seat would make every `Medium` call pay a refused connect before a live member, and `max_fallbacks: 3` is exactly the hop budget a 4-member group needs. **Done** (STATE C07, review APPROVED; PR #692 open). |
+| C08 | Medium cooldown shape (RESEARCH round 3 §4): `model_info.allowed_fails: 0` + `model_info.cooldown_time: 60` on all four Medium members, `litellm_params.num_retries: 0` on orders 1–3 only (order 4 inherits global `2`); golden re-capture + shape test; blocking live-probe leg | M | 8 | [C07] | C07 seated order 4, so the group is the four-member walk the owner pays ~10 s on (orders 1–3 down live, order 4 up, and `allowed_fails` unset means a refused lane never cools). The probe must run against the four-member shape C07 landed — on a 3-member group it would prove nothing about the tail. |
 
 ## Wave order
 1. **Gate G-IMPORT (coord, pre-chunk — not a chunk). RE-AUTHORED at replan
@@ -185,6 +199,18 @@ without it the helm-guarded tests mass-skip).
    is NOT re-applied; no drafter in C05 (gated source — Q16).
    `replicas:` stays 0 in Git; the conversion is a live receipt on
    the owner's flip. C05 claims render + tests only.
+8. C06 — build-init GPU claim (done). C07 — spellbreak seated as the
+   `Medium` order-4 failover member (done; PR #692 open).
+9. C08 (wave 8, depends_on C07) — Medium cooldown shape, RESEARCH
+   round 3 §4: `model_info.allowed_fails: 0` + `model_info.cooldown_time:
+   60` on all four Medium members, `litellm_params.num_retries: 0` on
+   orders 1–3 only (order 4 inherits the global `2`), golden re-capture
+   and a shape test; `order` / `max_fallbacks` / `fallbacks` /
+   `context_window_fallbacks` / `simple-shuffle` / global
+   `cooldown_time: 15` untouched, `session_affinity` and
+   `background_health_checks` explicitly out (D41). Dev claims render +
+   tests only; the blocking live-probe leg (coord/deploy, orders 1–3
+   down / order 4 up) decides done vs `needs-replan`.
 
 ## Initial Deployment (the ONE `charts:` entry)
 - Entry: category `gpu`, appName `radiance-glimmer-spellbreak-tp2`, file
@@ -274,3 +300,7 @@ plan carries no open input.
 - **Q14 (C05, 208-tensor Q8_0/imatrix protection).** Does the recipe preserve the GGUF's 208-tensor Q8_0 protection? — recommended/best-guess taken: NO — the recipe quantises q/o by gptq and k/v by bf16 cast; the imatrix and Q8_0 protection are properties of the GGUF source and are dropped with it (no published Radiance recipe recreates diff-vs-base protection — RESEARCH.md Q2). Best guess on effect: k/v bf16 is higher fidelity than Q8_0 for those two projections, so the loss concentrates on q_proj/o_proj — impact: recorded as an explicit open question in DECISIONS; quality receipt is the owner's live conversion + serve check, not a chunk gate.
 - **Q15 (C05, flag surface).** Does 2.13.0 accept `--recipe`, `--kv-cache-dtype i8`, `--max-ctx 1048576`, and `--set quantization_config.quant_method=compressed-tensors` on a safetensors-dir input? — recommended/best-guess taken: pass exactly the brief's invocation (`--arch --recipe --kv-cache-dtype --max-ctx -o <dir>`) and NO `--set` — `--recipe`/`--kv-cache-dtype`/`--max-ctx` are evidenced in pre-2.13 fork docs and cf-255 2.9.0 usage only; `--set` is gostar77-only evidence — impact: a rejected flag fails loud at boot (live receipt), never silently serves a wrong pack; adding `--set` is a follow-up if the receipt shows a descriptor mismatch.
 - **Q16 (C05, drafter).** Where does a DFlash2 drafter come from for the `museglimmer_ct` pack? — recommended/best-guess taken: NO source pinned in C05 — `meta-models/Muse-Glimmer-1.5-30B-DFlash2` returned 401 (gated) on planner read — so C05 ships a trunk-only recipe (no `dflash.*` rules, no `--draft-model`) and keeps `RADIANCE_NUM_SPECULATIVE_TOKENS: "15"` byte-identical — impact: if a trunk-only pack cannot serve with spec tokens 15, the owner flips spec to 0 and a follow-up adds `build.draft:` + `dflash.*` rules once a non-gated source is pinned; the follow-up shape is pinned in `chunks/C05.md`.
+- **Q17 (C08, BLOCKING).** Does a connection-refused `hosted_vllm` lane cool under `allowed_fails: 0` in pinned 1.115.1, or does `_is_cooldown_required` suppress cooldown on an `APIConnectionError` string? — recommended/best-guess taken: config lands and the live-probe leg decides (second immediate `Medium` call must skip the cooled members with reduced pre-first-token latency); does-not-cool → `plan_status: needs-replan`, never a green on render/tests alone — impact: C08 cannot be marked done without the probe; a probe with orders 1–3 not actually down is inconclusive, never a pass (see QUESTIONS.md 2026-12-30 C08 entries).
+- **Q18 (C08, order 4 retries).** `num_retries: 0` on all four Medium members or orders 1–3 only? — recommended/best-guess taken: orders 1–3 only; order 4 gets no `num_retries` key and inherits the global `2` — impact: the live tail keeps its last-resort retry budget if it itself fails.
+- **Q19 (C08, cooldown length).** Per-deployment `cooldown_time` for Medium — `60` (RESEARCH §4) or a longer "parked" period? — recommended/best-guess taken: `60` on all four, global `15` untouched — impact: a parked lane stays out long enough to stop the walk but recovers hands-off; the global move would lengthen every other group's hold-out.
+- **Q20 (C08, session affinity).** Does `x-litellm-session-id` survive the ai-router ingress to `gpu-litellm` (#50029)? — recommended/best-guess taken: unproven, `session_affinity` explicitly OUT of C08 — impact: enabling it on an unproven header path fails silently, and without working cooldowns it re-orders the walk instead of removing it; a header-forwarding probe + `session_affinity_repin_on_failover` existence check in 1.115.1 gate any follow-up.

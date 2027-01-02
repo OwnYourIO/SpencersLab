@@ -124,10 +124,13 @@ model_list:
     api_base: http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     model: hosted_vllm/muse-glimmer-30b-i4r
+    num_retries: 0
     order: 1
     stream_timeout: 7200
     timeout: 7200
   model_info:
+    allowed_fails: 0
+    cooldown_time: 60
     id: medium-glimmer-q4-tp2
     max_input_tokens: 1048576
     reasoning_effort_levels:
@@ -142,10 +145,13 @@ model_list:
     api_base: http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     model: hosted_vllm/swift-flash-tp2
+    num_retries: 0
     order: 2
     stream_timeout: 7200
     timeout: 7200
   model_info:
+    allowed_fails: 0
+    cooldown_time: 60
     id: medium-swift-flash-tp2
     max_input_tokens: 524288
     reasoning_effort_levels:
@@ -159,10 +165,13 @@ model_list:
     api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     model: hosted_vllm/qwen3.8-flash-next-tp2
+    num_retries: 0
     order: 3
     stream_timeout: 7200
     timeout: 7200
   model_info:
+    allowed_fails: 0
+    cooldown_time: 60
     id: medium-flash-tp2
     max_input_tokens: 524288
     reasoning_effort_levels:
@@ -180,6 +189,8 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
+    allowed_fails: 0
+    cooldown_time: 60
     id: medium-glimmer-spellbreak-tp2
     max_input_tokens: 1048576
     reasoning_effort_levels:

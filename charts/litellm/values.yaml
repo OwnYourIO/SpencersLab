@@ -416,6 +416,12 @@ config: &litellmConfig
       max_input_tokens: 1048576
       supports_reasoning: true
       reasoning_effort_levels: ["none", "low", "high", "xhigh"]
+  # AD-519 C08 (dated 2026-12-30): the per-deployment cooldown overrides
+  # below exist because a refused hosted_vllm lane is never cooled on
+  # first failure without allowed_fails, so every Medium request re-walks
+  # the dead orders. The global cooldown_time stays 15 — it is every
+  # other group's default, and raising it would hold single-rung lanes
+  # out longer; only Medium needs the 60 s hold-out.
   # AD-441 (dated 2026-12-22): Medium is a Git-owned baseline group.
   # Members are deliberately unanchored and literal, so a future Medium
   # backend change can be made dynamically via API/MCP — DB rows are
@@ -430,11 +436,14 @@ config: &litellmConfig
       timeout: 7200
       stream_timeout: 7200
       order: 1
+      num_retries: 0
     model_info:
       id: medium-glimmer-q4-tp2
       max_input_tokens: 1048576
       supports_reasoning: true
       reasoning_effort_levels: ["none", "low", "medium", "high", "xhigh"]
+      allowed_fails: 0
+      cooldown_time: 60
   - model_name: Medium
     litellm_params:
       model: hosted_vllm/swift-flash-tp2
@@ -443,11 +452,14 @@ config: &litellmConfig
       timeout: 7200
       stream_timeout: 7200
       order: 2
+      num_retries: 0
     model_info:
       id: medium-swift-flash-tp2
       max_input_tokens: 524288
       supports_reasoning: true
       reasoning_effort_levels: ["none", "low", "medium", "xhigh"]
+      allowed_fails: 0
+      cooldown_time: 60
   - model_name: Medium
     litellm_params:
       model: hosted_vllm/qwen3.8-flash-next-tp2
@@ -456,11 +468,14 @@ config: &litellmConfig
       timeout: 7200
       stream_timeout: 7200
       order: 3
+      num_retries: 0
     model_info:
       id: medium-flash-tp2
       max_input_tokens: 524288
       supports_reasoning: true
       reasoning_effort_levels: ["none", "low", "medium", "xhigh"]
+      allowed_fails: 0
+      cooldown_time: 60
   # AD-519 C07 (owner direction 2026-12-30): the spellbreak lane seats as the
   # failover TAIL, not the head — it is parked at replicas 0 like its lane row
   # below, and a low order would make every Medium request pay that connection
@@ -481,6 +496,8 @@ config: &litellmConfig
       max_input_tokens: 1048576
       supports_reasoning: true
       reasoning_effort_levels: ["none", "low", "medium", "high", "xhigh"]
+      allowed_fails: 0
+      cooldown_time: 60
   # AD-441 (dated 2026-12-22): Large is a placeholder row. It routes to
   # openrouter/qwen/qwen3.8-2.4t-a95b through LiteLLM's built-in
   # OpenRouter provider, using os.environ/OPENROUTER_API_KEY. No key is

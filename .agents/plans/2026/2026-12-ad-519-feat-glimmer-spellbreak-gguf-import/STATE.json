@@ -168,6 +168,32 @@
         }
       ]
     },
+    "C08": {
+      "status": "done",
+      "wave": 8,
+      "depends_on": ["C07"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d36a42692ffek2AJAEsMBg1SQq",
+      "review_session": "ses_d3682cd05ffeOvNm4DDC7cKk9V",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d36a42692ffek2AJAEsMBg1SQq",
+          "status": "DONE",
+          "commit": "54c3cc35f",
+          "branch": "ad-519-spellbreak-medium-seat",
+          "note": "Medium members: model_info.allowed_fails: 0 + cooldown_time: 60 (orders 1-4); num_retries: 0 on orders 1-3 only. Golden +11 lines Medium-only, 5 new tests bite on pre-C08 tree. No session_affinity / background_health_checks / routing_strategy_args added. Live-probe leg (does connection-refused cool under allowed_fails: 0 in 1.115.1?) still open — gates C08 done vs needs-replan per DECISIONS 2026-12-30."
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d3682cd05ffeOvNm4DDC7cKk9V",
+          "status": "APPROVED",
+          "note": "AC1-AC7 verified; globals untouched; forbidden-key grep clean; golden byte-equal to fresh render; radiance FAILED set byte-identical to base-files run. AC8 live-probe leg not claimed."
+        }
+      ]
+    },
     "C07": {
       "status": "done",
       "wave": 7,
@@ -193,6 +219,17 @@
           "note": "Byte-parity, 13 mechanical census-pin updates (no loosening; uniqueness teeth now plants a 5th member), golden +18/-0 byte-equal to a fresh render, docs/rulesync current, zero diff outside charts/litellm. All reds identical to origin/main baseline."
         }
       ]
+    },
+    "C08": {
+      "status": "pending",
+      "wave": 8,
+      "depends_on": ["C07"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "dev_session": null,
+      "review_session": null,
+      "handoffs": []
     },
     "C06": {
       "status": "done",
@@ -285,6 +322,16 @@
   "blocked": [],
   "deferred": [],
   "prs": [
+    {
+      "number": 693,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/693",
+      "head": "ad-519-spellbreak-medium-seat",
+      "base": "main",
+      "head_sha": "14d29a013",
+      "state": "open",
+      "ci": "GREEN on d31997692 (aislop 4198 + rulesync 4199); catch-up merge of main (14d29a013) read back mergeable: true",
+      "note": "C08 — Medium cooldown shape (allowed_fails: 0, cooldown_time: 60, num_retries: 0 on orders 1-3); live-probe leg still open: connection-refused cooling under allowed_fails: 0 in 1.115.1 unproven"
+    },
     {
       "number": 692,
       "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/692",
