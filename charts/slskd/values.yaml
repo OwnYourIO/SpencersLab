@@ -86,6 +86,8 @@ app-template:
             capabilities:
               drop:
                 - ALL
+              add:
+                - DAC_OVERRIDE
 
   service:
     slskd:
