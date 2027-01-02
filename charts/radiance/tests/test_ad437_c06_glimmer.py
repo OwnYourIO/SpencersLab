@@ -286,6 +286,9 @@ def test_ac1_glimmer_hits_are_the_new_surfaces_only():
         # [AD-519 C05: the safetensors build-form tests name the
         # spellbreak glimmer lane — sanctioned, not strays]
         r"|charts/radiance/tests/test_ad519_c05_build\.py"
+        # [AD-537 C01: the runtime-adapter FORM tests name the glimmer
+        # lanes in their absence needles — sanctioned, not strays]
+        r"|charts/radiance/tests/test_ad537_lora_form\.py"
         r"|storm-runs/"
         r")")
     files = subprocess.run(

@@ -1,0 +1,31 @@
+# CARD.yaml — AD-537 (card snapshot the coord wrote from one get_card_details read at kickoff; NOT a file store)
+# format home: skills/wekan/wekan-mcp Card details block section (cited, not restated)
+card:
+  id: rTWu4iR2Ri3mn5ZyF
+  number: 537
+  board: TNQJ2BrXenZovngTS            # AI-Dev
+  list: qZ9CLZqCRbv7NQQ6R             # Executing
+  swimlane: jLzy39L7djCRr67SF         # In Process
+  title: "feat: swift-spellbreak — runtime Spellbreak PEFT adapter on Swift IQ4R TP2 + Small/Medium Uncensored litellm"
+  # description: full adapted scope is on the card body (verbatim request text; see card), summarized in STATE/plan
+labels: {}                             # none (no Repo:/Provider:/Pipeline:/Research label)
+custom_fields:
+  Coord: coord-board-pr                # = PR mode (pre-AD-504 id; transition read: Board PR -> PR)
+  Provider: null                       # unset -> run assumes Local
+  Interactive: null                    # unset -> Async default (owner is in-session this run)
+  Parallel sessions: null              # unset -> effective 4
+  Sessions: null                       # not yet written-back (post-plan)
+  Difficulty: null                     # retired field, records null
+  Effort: coord/explore/research/plan/test/code/review-chunk/review-full/deploy: null
+checklists:
+  Type:        { feat: true }          # ticked (rest false)
+  Human in the Loop: { Planning: true, Deployment: true }  # ticked (Research/Final Review false)
+  Lifecycle:   {}                      # blank -> standard default loop (9 names incl. Deployment)
+  Model(s):    {}                      # blank -> inherit (owner: use this session's model)
+  Services:    {}                      # blank; run touches services/gpu + charts/{radiance,litellm} + agent-context tests (noted, un-ticked)
+dependencies: []                       # no related-to/blocks/fixes edges
+attachments: []                        # none
+comments:
+  - "coord claim comment (session link, model=inherited openrouter/qwen/qwen3.8-flash max, lane -pr, checklist answers, slug, multirun note); count reported 0 on re-read — record stands in this dump"
+# staleness stamp: this dump reflects the card as set by the coord at kickoff; reconciler refreshes on human change.
+# multirun: this is the 4th attempt; sibling cards AD-534/535/536 hold the same ask (owner chose a 4th).

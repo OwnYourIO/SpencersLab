@@ -120,7 +120,8 @@ def test_c31_group_rows_render():
     cfg = A.rendered_config()
     names = [str(e.get("model_name")) for e in _rows(cfg)]
     # AD-519: 27 -> 28 (spellbreak lane row) -> 29 (C07 spellbreak Medium seat).
-    assert len(names) == 29, f"render carries {len(names)} rows, want 29 (AD-519 spellbreak lane + seat)"
+    # AD-537: 29 -> 32 (the Uncensored pair + the swift-spellbreak child lane row).
+    assert len(names) == 32, f"render carries {len(names)} rows, want 32 (AD-519 lane + seat; AD-537 pair + child lane)"
     assert names.count("Listen") == 1 and names.count("Speak") == 2 \
         and names.count("Embedding") == 1
     groups = [e for e in _rows(cfg)

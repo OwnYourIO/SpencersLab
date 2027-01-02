@@ -3497,21 +3497,153 @@ radiance-swift-tp2:
     # answers 2026-12-12). THE PACK IS THE POINT — and it is the SAME FILE:
     # the pair stages djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R
     # swift-qwen4-iq4r-v4-bf16ple.rad (62,602,891,264 B = 58.30 GiB, lfs
-    # f72cfdae…2100, built on radiance 2.9.0 = the fleet pin) BYTE-FOR-BYTE, so
-    # this lane's radianceFetch below is the TP1's byte-identical: shared marker,
-    # this lane's first boot fetches NOTHING, and the REAL FETCH happens once,
-    # at the first boot of whichever lane comes up (the q435 pair precedent —
-    # the D55a pack-share idiom). The D43 pack truth holds: modelPath, the env
-    # RADIANCE_MODEL_PATH below, and the config's model entry move together or
-    # not at all.
-    modelPath: /models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad
-    # The four DATA answers the chart's generic staging FORM substitutes. PACK
-    # is deliberately not one of them: PACK is the modelPath above, which is
-    # what keeps a retarget from fetching one file and serving another.
-    radianceFetch:
-      lfsSha: f72cfdae26f5f1dca2c2d664078aa88905a00681ed5e4f81d14fb542a94f2100
-      url: https://huggingface.co/djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R/resolve/main/swift-qwen4-iq4r-v4-bf16ple.rad
-      marker: /models/radiance/.staged-$LFS_SHA
+    # f72cfdae…2100, built on radiance 2.9.0) BYTE-FOR-BYTE, so this lane's
+    # per-entry fetch below is the TP1's byte-identical: shared marker, this
+    # lane's first boot fetches NOTHING, and the REAL FETCH happens once, at
+    # the first boot of whichever lane comes up (the q435 pair precedent — the
+    # D55a pack-share idiom).
+    # [AD-537 C02 (owner decision 1, QUESTIONS Q1 answered live 2026-12-30),
+    # dated — THE LANE MOVES TO THE C27 FLEET `models:` FORM. One entry, one
+    # pod: the base keeps answering its own served id and the Spellbreak PEFT
+    # adapter rides the SAME entry as a runtime lora: child card (`<base>:
+    # spellbreak` — engine behaviour, not a second entry). Every serving byte
+    # below is the env-era fifteen moved intact — the D43 pack truth now reads
+    # on the entry: its RADIANCE_MODEL_PATH, its fetch url/lfsSha and the
+    # rendered config's model key are one fact written once; the single-entry
+    # modelPath key is gone and the entry keys are the source. PACK is still
+    # not a fetch scalar — PACK is the entry path, which is what keeps a
+    # retarget from fetching one file and serving another.]
+    models:
+      - RADIANCE_MODEL_PATH: /models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad
+        # The served id is this lane's own (honest-id law: the peers hop and
+        # the catalog trio route by it, and on 2.x it IS the config's models:
+        # entry key). The -tp2 suffix follows the q27/q435 TP2 siblings'
+        # spelling, and it must stay distinct from
+        # swift-qwen4-35b-radiance-tp1: one id advertised by two peers gets
+        # no route at all. [AD-537, dated: the adapter's colon child is
+        # /v1/models fleet-front behaviour — this key is NOT re-spelled and
+        # the child id joins no catalog (DECISIONS 2026-12-30).]
+        RADIANCE_SERVED_ID: swift-qwen4-35b-tp2
+        # RADIANCE_TP "2" EQUALS this pod's claim pin (the cross-channel law
+        # the suite charges per lane): two R9700s, claimed 2 of 2 in both
+        # resource maps in the controller block below.
+        RADIANCE_TP: "2"
+        # THE TENSOR WIRE — the sibling TP2 grammar, authored by every TP2
+        # lane on this fleet and by no TP1 lane (one card splits nothing). The
+        # split law behind it: the router is replicated so both ranks route
+        # alike and each rank computes its slice of every routed expert, which
+        # is collective traffic, and wht6 is the wire the siblings name for it.
+        RADIANCE_TP_WIRE: wht6
+        # THE NATIVE 1M WINDOW — the owner's 1M-on-both ruling, and the point
+        # this TP2 DIVERGES from the q435-tp2 sibling: at 1M this lane is
+        # TERMINAL (no context-window-fallbacks hop). The window is priced
+        # tight at two ranks — ~13.1 GiB of KV per rank plus ~10.5 of weights
+        # against 29.30 claimable on a 32 GiB card, the q435-tp2 analysis —
+        # declare-solvable but tight against the buffers; the boot print
+        # adjudicates, and being terminal the overflow errors are the
+        # documented shape.
+        RADIANCE_MAX_MODEL_LEN: "1048576"
+        # THE KV CLASS — i4r: the pair shares the rotated 4-bit trunk class
+        # (each rank keeps one KV head at ratio 8, so the same row set resolves
+        # at both ranks — the q435-tp2 sibling's D55 chain). A REQUIRED input
+        # the FORM carries no default for.
+        RADIANCE_KV_CACHE_DTYPE: "i4r"
+        # MAX-NUM-SEQS 16 — THE SESSION COUNT, mirroring the q435-tp2 D55
+        # ruling. Authored, not composed: 16 differs from the FORM's shipped
+        # fallback 8, and under the ENV_DEFAULTED/D-20 law a value that
+        # differs from the fallback MUST carry the byte. The receipt bar
+        # follows the env to 16 by the D-16 per-lane law; the boot print
+        # adjudicates the 1M-window worst case.
+        RADIANCE_MAX_NUM_SEQS: "16"
+        # THE N-GRAM (PLE) TABLE — disk, and at two ranks this byte carries
+        # more weight than it does on the TP1 lane: the PLE layer is REPLICATED
+        # but all ranks gather through ONE shared row cache over the SAME file,
+        # each miss read once with no cross-rank barrier. Disk therefore stays
+        # one ~38 GiB file for the pod, the rows stream through the bounded
+        # O_DIRECT cache, and the table never enters the pod's host RSS. A
+        # filesystem without direct I/O REFUSES the boot rather than falling
+        # back — the /models claim premise the whole fleet shares.
+        RADIANCE_NGRAM_PLACEMENT: disk
+        # THE PARKING TIER, the family figure 16384: it lands inside the pod
+        # cgroup, so the pair below funds it. [2026-12-14 cf-269 AD-269, dated:
+        # the lane's tier moved 16384 -> 32768 (32 GiB) — the 16 GiB host tier
+        # could not hold the W-tier working set (723 entries / 2892 tokens
+        # evicted without a host copy and re-prefilled). swift-tp2 alone moved;
+        # every sibling keeps its figure (do-not-harmonize, the D38 precedent).
+        # The "family figure 16384" sentence above is the pre-raise-era record.
+        # The +16 GiB against the 40Gi/60Gi band below is
+        # boot-print-adjudicated (the plan's Q1 rider) — the doubled tier
+        # prints its own boot figure at the next restart.]
+        RADIANCE_PREFIX_CACHE_MIB: "32768"
+        # TTL 0, the fleet-wide retention era (D26): keep retained prefix
+        # entries and snapshots until the memory is wanted. RAM-neutral.
+        RADIANCE_PREFIX_CACHE_TTL: "0"
+        # SPECULATION DEPTH 3 — DRAFTING ON, mirroring the q435-tp2 sibling.
+        # The pack's drafter is native MTP (block 40), NOT the DFlash2 the
+        # q435 pair's 0/3 were priced for; the MTP head's depth is
+        # boot-print-adjudicated (depth 0 is always safe). Dated risk rider,
+        # not an AC. [AD-537 owner constraint: the drafter STAYS ENABLED —
+        # nothing in the adapter move touches it.]
+        RADIANCE_NUM_SPECULATIVE_TOKENS: "3"
+        # THE SAMPLER, the vendor thinking-mode set the TP1 sibling runs
+        # (temp 1.0 / top-p 0.95 / top-k 20 / min-p 0.0, the D59 restore) —
+        # same model, same quantized-pack loop experiment already run; this
+        # lane does not re-run it. Four OPTIONAL channels.
+        RADIANCE_TEMPERATURE: "1.0"
+        RADIANCE_TOP_P: "0.95"
+        RADIANCE_TOP_K: "20"
+        RADIANCE_MIN_P: "0.0"
+        # [AD-537 C02 — THE RUNTIME ADAPTER ARMS (chart C01). The engine's
+        # text-model LoRA floor is 2.13.0 (RESEARCH A1), matching the image
+        # below. A text adapter above the slot rank is REFUSED at boot
+        # (RAD_E_FULL — never truncated, DECISIONS 2026-12-30), and the
+        # default text slot is rank 16, so the rank pair below is boot-gating
+        # data: one slot holds the one resident text adapter, at the
+        # Spellbreak adapter's own rank. Omitting the rank ships a pod that
+        # cannot boot.]
+        RADIANCE_MAX_LORAS: "1"
+        RADIANCE_MAX_LORA_RANK: "32"
+        # NAME=PATH, the engine's per-model lora: knob (RESEARCH A2 —
+        # lora-dir is generator-only and is never authored here). NAME
+        # "spellbreak" is what the wire child id ends with; PATH is the PEFT
+        # directory the staging block below lands — served as-is, fused at
+        # load by the engine from the pinned public artifact.
+        lora:
+          spellbreak: /models/radiance/adapters/spellbreak-s23
+        pin: true
+        priority: 100
+        fetch:
+          lfsSha: f72cfdae26f5f1dca2c2d664078aa88905a00681ed5e4f81d14fb542a94f2100
+          url: https://huggingface.co/djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R/resolve/main/swift-qwen4-iq4r-v4-bf16ple.rad
+          marker: /models/radiance/.staged-$LFS_SHA
+        # ADAPTER STAGING (C01's per-entry adapter: shape) — the two named
+        # files of spellbreak/Qwen4-35B-A3B-uncensored lora/ at the pinned
+        # revision, landed as a flat PEFT directory by the fetch FORM's
+        # double sha256 gate, no convert step. The repo is public and UNGATED
+        # (RESEARCH B3) — no HF token, no ExternalSecret leg. THE GATE IS THE
+        # IDENTITY: v1 and v2 of adapter_model.safetensors are EXACTLY the
+        # same 90470232 B and only the sha distinguishes them — the handoff's
+        # "v2 secondary hash" is the V1 file (RESEARCH B4), so no pin here may
+        # ever carry its sha; the v2 oid below was read at the tree API at
+        # this revision and at 4eeca4ac. The config's sha is the plan-Q6 read:
+        # fetched 2026-12-31 at this exact revision (1,114 B — the v2 size,
+        # v1's config was 1,024 B). rfilename stays FLAT: the staging FORM
+        # writes $ADAPTER_DIR/<rfilename> and never mkdirs sub-directories
+        # (C01 review nit), and a PEFT dir is read flat by the engine. The
+        # marker names the gate it certifies, the pack FORM's
+        # .staged-$LFS_SHA idiom with the weights sha's short form.
+        adapter:
+          dir: /models/radiance/adapters/spellbreak-s23
+          marker: /models/radiance/adapters/.staged-spellbreak-c7c992c6
+          files:
+            - rfilename: adapter_config.json
+              url: https://huggingface.co/spellbreak/Qwen4-35B-A3B-uncensored/resolve/18fdff75f84ff1a1a6d236a5d42ba0e83b601dec/lora/adapter_config.json
+              sha256: 649c248ccc401b9c97ec633baddc0cf579c5132a560fdb92bef8f838f273ec59
+              size: "1114"
+            - rfilename: adapter_model.safetensors
+              url: https://huggingface.co/spellbreak/Qwen4-35B-A3B-uncensored/resolve/18fdff75f84ff1a1a6d236a5d42ba0e83b601dec/lora/adapter_model.safetensors
+              sha256: c7c992c663a549979f5536e07e2dd0dadf098685a2f88ee8d6831143eabbd5eb
+              size: "90470232"
     controllers:
       radiance:
         # THE OWNER-RULED BOOT STATE (cf-255, disk deferred): replicas 0 —
@@ -3541,53 +3673,56 @@ radiance-swift-tp2:
         # D-P44 flip above: replicas 1 -> 0. Post-prune the single UP lane is
         # radiance-swift-tp1 (W7900 alternation); this TP2 sibling rests and
         # its hop answers the loud 502 resting-lane shape.]
+        # [AD-537 C02 (owner decision 4 — author correct + PARKED, dated): the
+        # conversion moves no boot byte. When this lane next boots it also
+        # carries the adapter-slot print — an armed adapter forces the fused
+        # q/k/v GEMMs unfused for ALL requests, base included, plus the
+        # max-loras × max-lora-rank slot pools (RESEARCH A5). The delta is
+        # adjudicated at the owner ramp legs and recorded in C05; nothing here
+        # claims it fits.]
         replicas: 0
         containers:
           radiance:
-            # [2026-12-19 AD-350 C04, dated — owner ruling (QUESTIONS.md Q5
-            # Taken line, owner in-session; card-comment lineage
-            # MX8BDhZk9XECTqLXt → ruling): swift-tp2 is HELD at radiance
-            # 2.10.0 by an explicit per-lane override — an owner ruling
-            # against D39-A for THIS lane only. The chart stays the sole
-            # composing site (D39-A intact for the fleet); this block is a
-            # values-layer deep-merge on the release side, so it carries
-            # tag ONLY — the chart's repository and pullPolicy survive the
-            # merge, and a copied repository would be a second source that
-            # can drift. HELD PIN: future Renovate bumps move the chart
-            # base and every sibling, never this lane — the lane tag
-            # carries no renovate annotation by design, deliberately
-            # outside Renovate's reach. Digest provenance (comment-only per
-            # the D2 ledger law, NO digest field): 2.10.0 is single-platform
-            # — the tag resolves straight to the amd64 image manifest
-            # sha256:b2faff5c248335e575bbbec60327ccfa6848bce42ab2f016a3a
-            # be58795acfa44 (459,643,532 B), read 2026-12-19T05:20Z via
-            # the Docker Hub tags API + a registry manifest read; the pin
-            # form is radiance:2.10.0@sha256:b2faff5c…. REBASE: onto main
-            # (base 2.10.1 via Renovate #371) this block is
-            # position-independent inside the lane subtree — swift-tp2
-            # resolves 2.10.0 against a 2.10.1 base, no conflict expected;
-            # the owner's rebase/force-push leg stays owner-owned.]
+            # [2026-12-19 AD-350 C04, dated — the lane was HELD at radiance
+            # 2.10.0 by an explicit per-lane override, an owner ruling against
+            # D39-A for THIS lane only. 2026-12-30 AD-537 C02 owner decision 1
+            # LIFTS that hold for this lane alone: runtime text-model LoRA —
+            # the mission of this conversion — landed at 2.13.0 (upstream
+            # #1594, RESEARCH A1), so 2.10.0 cannot serve the adapter. The
+            # tag moves to the FLEET PIN, 2.13.0 — this block is now a PARITY
+            # RECORD at the byte, not drift: the chart stays the sole
+            # composing site for every other lane and the pin move never
+            # propagates (test_ad437_c15_glimmer_r3's "not to be copied" rider
+            # stands for all of them). The block stays deliberately OUTSIDE
+            # Renovate's reach: future bumps move the chart base and the
+            # siblings, never this line — retiring it is a later owner word.
+            # Values-layer deep-merge, tag ONLY — the chart's repository and
+            # pullPolicy survive the merge, and a copied repository would be a
+            # second source that can drift. Digest provenance (comment-only
+            # per the D2 ledger law, NO digest field): 2.13.0 is
+            # single-platform — the tag resolves straight to the amd64 OCI
+            # image manifest
+            # sha256:0e00ca2f8243da7e35f79df0eb0a57f76e0d1370034456f96bfada9d5ca0c328
+            # (2026-12-23, Docker Hub tags API, RESEARCH A1; re-read at the
+            # registry manifest 2026-12-31 — same digest). The superseded
+            # 2.10.0 record (b2faff5c…, 459,643,532 B, read 2026-12-19) is
+            # that era's ledger.]
             image:
-              tag: "2.10.0"
-            # The lane's serving SPECIFICS (D43 shape, like every sibling):
-            # FIFTEEN env entries — the five REQUIRED inputs the chart-owned
-            # serve FORM guards (pack path, served id, tp, context, KV dtype)
-            # and the ten OPTIONAL leaves this lane authors: the tensor wire,
-            # seqs, ngram-placement, park tier, TTL, spec, then the four
-            # sampler channels. The wire is what separates a TP2 block from its
-            # TP1 sibling's — every TP2 lane on this fleet composes tp-wire:
-            # wht6 beside RADIANCE_TP, and this lane follows its siblings
-            # rather than inventing a third shape. The suite drives THIS
-            # rendered env through the shipped FORM, so an extra entry is as red
-            # as a drifted value.
-            #
-            # ABSENCES stay contract, env-shaped, and every entry on this list
-            # is a class law rather than a style: no RADIANCE_ROPE_SCALING (the
-            # owner's 1M-on-both ruling IS the native window — no extension to
-            # author); no RADIANCE_PLACEMENT and no RADIANCE_HOST_POOL_MIB (the
-            # parity split puts HALF the routed experts on each rank, and no
-            # host expert tier exists to size — either byte here would be the
-            # inert-lever class the suite refuses); no RADIANCE_KV_RESIDENT
+              tag: "2.13.0"
+            # The lane's serving specifics now live in the single `models:`
+            # entry above (the AD-537 C02 fleet conversion, the C27 shape the
+            # TP1 sibling carries); this container keeps the image override
+            # and resources only. The entry preserves the fifteen fields the
+            # env list formerly carried — the five REQUIRED inputs (pack path,
+            # served id, tp, context, KV dtype) and the ten OPTIONAL leaves
+            # (the tensor wire, seqs, ngram-placement, park tier, TTL, spec,
+            # the four sampler channels) — and the ABSENCES below still bind
+            # it, entry-shaped: no RADIANCE_ROPE_SCALING (the owner's
+            # 1M-on-both ruling IS the native window — no extension to
+            # author); no RADIANCE_PLACEMENT and no RADIANCE_HOST_POOL_MIB
+            # (the parity split puts HALF the routed experts on each rank, and
+            # no host expert tier exists to size — either byte here would be
+            # the inert-lever class the suite refuses); no RADIANCE_KV_RESIDENT
             # (parking, not streaming — one decision per lane); no
             # RADIANCE_GPU_HEADROOM_MIB (co-residency etiquette, moot in a pod
             # that has the pair to itself); no RADIANCE_MAX_NUM_BATCHED_TOKENS
@@ -3597,104 +3732,9 @@ radiance-swift-tp2:
             # the RDNA4 library registers both fused rows — a "0" here would be
             # a downgrade, the same logic that keeps it absent on the q435-tp2
             # sibling); no RADIANCE_DF2_REPL (layer replication switches itself
-            # on at this world and width).
-            env:
-              # The served path, the modelPath above and the config's model
-              # entry are one fact read three times (the D43 served-path law).
-              - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad
-              # THE KV CLASS — i4r: the pair shares the rotated 4-bit trunk
-              # class (each rank keeps one KV head at ratio 8, so the same row
-              # set resolves at both ranks — the q435-tp2 sibling's D55 chain).
-              # A REQUIRED per-lane input the FORM carries no default for.
-              - name: RADIANCE_KV_CACHE_DTYPE
-                value: "i4r"
-              # The served id is this lane's own (honest-id law: the peers hop
-              # and the catalog trio route by it, and on 2.x it IS the config's
-              # models: entry key). The -tp2 suffix follows the q27/q435 TP2
-              # siblings' spelling, and it must stay distinct from
-              # swift-qwen4-35b-radiance-tp1: one id advertised by two peers gets
-              # no route at all.
-              - name: RADIANCE_SERVED_ID
-                value: swift-qwen4-35b-tp2
-              # RADIANCE_TP "2" EQUALS this pod's claim pin (the cross-channel
-              # law the suite charges per lane): two R9700s, claimed 2 of 2 in
-              # both resource maps below.
-              - name: RADIANCE_TP
-                value: "2"
-              # THE TENSOR WIRE — the sibling TP2 grammar, authored by every
-              # TP2 lane on this fleet and by no TP1 lane (one card splits
-              # nothing). The split law behind it: the router is replicated so
-              # both ranks route alike and each rank computes its slice of every
-              # routed expert, which is collective traffic, and wht6 is the wire
-              # the siblings name for it.
-              - name: RADIANCE_TP_WIRE
-                value: wht6
-              # THE NATIVE 1M WINDOW — the owner's 1M-on-both ruling, and the
-              # point this TP2 DIVERGES from the q435-tp2 sibling: at 1M this
-              # lane is TERMINAL (no context-window-fallbacks hop). The window
-              # is priced tight at two ranks — ~13.1 GiB of KV per rank plus
-              # ~10.5 of weights against 29.30 claimable on a 32 GiB card, the
-              # q435-tp2 analysis — declare-solvable but tight against the
-              # buffers; the boot print adjudicates, and being terminal the
-              # overflow errors are the documented shape.
-              - name: RADIANCE_MAX_MODEL_LEN
-                value: "1048576"
-              # MAX-NUM-SEQS 16 — THE SESSION COUNT, mirroring the q435-tp2 D55
-              # ruling. Authored, not composed: 16 differs from the FORM's
-              # shipped fallback 8, and under the ENV_DEFAULTED/D-20 law a value
-              # that differs from the fallback MUST carry the byte. The receipt
-              # bar follows the env to 16 by the D-16 per-lane law; the boot
-              # print adjudicates the 1M-window worst case.
-              - name: RADIANCE_MAX_NUM_SEQS
-                value: "16"
-              # THE N-GRAM (PLE) TABLE — disk, and at two ranks this byte
-              # carries more weight than it does on the TP1 lane: the PLE layer
-              # is REPLICATED but all ranks gather through ONE shared row cache
-              # over the SAME file, each miss read once with no cross-rank
-              # barrier. Disk therefore stays one ~38 GiB file for the pod, the
-              # rows stream through the bounded O_DIRECT cache, and the table
-              # never enters the pod's host RSS. A filesystem without direct
-              # I/O REFUSES the boot rather than falling back — the /models
-              # claim premise the whole fleet shares.
-              - name: RADIANCE_NGRAM_PLACEMENT
-                value: disk
-              # THE PARKING TIER, the family figure 16384: it lands inside the
-              # pod cgroup, so the pair below funds it. [2026-12-14 cf-269
-              # AD-269, dated: the lane's tier moved 16384 -> 32768 (32 GiB) —
-              # the 16 GiB host tier could not hold the W-tier working set
-              # (723 entries / 2892 tokens evicted without a host copy and
-              # re-prefilled). swift-tp2 alone moved; every sibling keeps its
-              # figure (do-not-harmonize, the D38 precedent). The "family
-              # figure 16384" sentence above is the pre-raise-era record. The
-              # +16 GiB against the 40Gi/60Gi band below is
-              # boot-print-adjudicated (the plan's Q1 rider) — the doubled
-              # tier prints its own boot figure at the next restart.]
-              - name: RADIANCE_PREFIX_CACHE_MIB
-                value: "32768"
-              # TTL 0, the fleet-wide retention era (D26): keep retained prefix
-              # entries and snapshots until the memory is wanted. RAM-neutral.
-              - name: RADIANCE_PREFIX_CACHE_TTL
-                value: "0"
-              # SPECULATION DEPTH 3 — DRAFTING ON, mirroring the q435-tp2
-              # sibling. The pack's drafter is native MTP (block 40), NOT the
-              # DFlash2 the q435 pair's 0/3 were priced for; the MTP head's
-              # depth is boot-print-adjudicated (depth 0 is always safe). Dated
-              # risk rider, not an AC.
-              - name: RADIANCE_NUM_SPECULATIVE_TOKENS
-                value: "3"
-              # THE SAMPLER, the vendor thinking-mode set the TP1 sibling runs
-              # (temp 1.0 / top-p 0.95 / top-k 20 / min-p 0.0, the D59 restore)
-              # — same model, same quantized-pack loop experiment already run;
-              # this lane does not re-run it. Four OPTIONAL channels.
-              - name: RADIANCE_TEMPERATURE
-                value: "1.0"
-              - name: RADIANCE_TOP_P
-                value: "0.95"
-              - name: RADIANCE_TOP_K
-                value: "20"
-              - name: RADIANCE_MIN_P
-                value: "0.0"
+            # on at this world and width). The suite drives THIS rendered
+            # entry through the shipped FORM, so an extra field is as red as a
+            # drifted value.
             resources:
               # cpu 8 and the R9700 claim stay EQUAL at "2" in both maps
               # (kubelet rejects requests != limits for an extended resource,
@@ -3723,7 +3763,7 @@ radiance-swift-tp2:
         # No initContainers here (D35): the staging init is chart mechanism — the
         # pinned curl image, the hash budget, the stage posture and the fetch
         # FORM it runs, identical bytes to every sibling's by construction, with
-        # this lane's pack facts under radianceFetch above.
+        # this lane's pack facts in the `models:` entry above.
 
 # [AD-401 C04 (2026-12-21) — G4 prose law: this header states the lane's own
 # authority figures] the THIRTEENTH release: the flash-swift lane (ukisai

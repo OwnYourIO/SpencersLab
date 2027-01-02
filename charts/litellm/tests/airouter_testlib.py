@@ -279,6 +279,12 @@ LANE_RENAME: dict[str, tuple[str, str, str]] = {
     # reality — unbuilt pack (PLACEHOLDER fetch identity in the gpu subtree),
     # served id the repo-local best guess (coord ruling 5).]
     "lane:glimmer-spellbreak-tp2-1m": ("lane:glimmer-spellbreak-tp2-1m", "muse-glimmer-30b-spellbreak", "gpu-radiance-glimmer-spellbreak-tp2"),
+    # [AD-537, dated 2026-12-30: the runtime-adapter child lane — the engine
+    # addresses the loaded Spellbreak PEFT child as <base>:<adapter> on the
+    # SAME swift-tp2 host (RESEARCH A3; the C02 lora: arm). Colon wire id has
+    # no in-repo precedent; the router pass-through probe is the owed cluster
+    # leg and the lane rides parked until it lands.]
+    "lane:swift-spellbreak-tp2-1m": ("lane:swift-spellbreak-tp2-1m", "swift-qwen4-35b-tp2:spellbreak", "gpu-radiance-swift-tp2"),
 }
 LANE_NAMES = {old: new for old, (new, _engine, _host) in LANE_RENAME.items()}
 # [AD-437 C07: the shipped lane engines that carry NO catalog trio row by
@@ -288,7 +294,11 @@ LANE_NAMES = {old: new for old, (new, _engine, _host) in LANE_RENAME.items()}
 NO_CATALOG_TRIO_ENGINES = frozenset(
     {"swift-flash-tp2", "muse-glimmer-30b-i4r", "muse-glimmer-30b-i8",
      # AD-519: the spellbreak pack has no catalog trio row (unbuilt, parked).
-     "muse-glimmer-30b-spellbreak"})
+     "muse-glimmer-30b-spellbreak",
+     # AD-537: the runtime-adapter child id is an engine child-card, never a
+     # catalog row (D-P2 keeps it off the gpu-ai map; colon catalog keys
+     # unexercised).
+     "swift-qwen4-35b-tp2:spellbreak"})
 # Every RETIRED spelling the lane surface has ever carried, oldest era first. The
 # rename and chain arms ban all of them, so a half-swept row or a stale-era chain
 # target reddens two eras after its own rename instead of quietly surviving the
@@ -932,6 +942,13 @@ REASONING_EFFORT_LEVELS: dict[tuple[str, str | None], tuple[str, ...]] = {
     ("vision", None): ("none", "low", "high", "xhigh"),
     ("Experiment", "experiment-glimmer-q8-tp2"): ("none", "low", "medium", "high", "xhigh"),
     ("Experiment", "experiment-qwen3.8-27b"): ("none", "low", "medium", "xhigh"),
+    # AD-537 (owner decision 2, dated 2026-12-30): the runtime-adapter trio
+    # declares its engine's own word-set — the swift child rows (lane row +
+    # Small Uncensored) the swift four-word set, Medium Uncensored the
+    # glimmer five-word set (the disjoint-vocabulary law above).
+    ("lane:swift-spellbreak-tp2-1m", None): ("none", "low", "high", "xhigh"),
+    ("Small Uncensored", "small-uncensored-swift-spellbreak-tp2"): ("none", "low", "high", "xhigh"),
+    ("Medium Uncensored", "medium-uncensored-glimmer-spellbreak-tp2"): ("none", "low", "medium", "high", "xhigh"),
 }
 
 
@@ -1140,6 +1157,10 @@ LANE_RUNG_RULINGS: dict[str, int] = {
     # AD-519: the spellbreak lane serves its 1.5-trained 1048576 window; no
     # catalog trio row exists for it, so the overlay is its rung source.
     "muse-glimmer-30b-spellbreak": 1048576,
+    # AD-537: the runtime-adapter child serves the base lane's 1048576 window
+    # (RESEARCH A3: one resident pod answers base+child); no catalog trio row
+    # exists for the colon id (D-P2), so the overlay is its rung source too.
+    "swift-qwen4-35b-tp2:spellbreak": 1048576,
 }
 
 

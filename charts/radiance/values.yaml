@@ -167,6 +167,15 @@ app-template:
   # only when present, mirroring the single-entry OPTIONAL class. The
   # release still claims one card and keeps Recreate; co-residency is a
   # boot-print receipt, never a render claim.
+  # A `lora:` map (NAME -> absolute PEFT dir) plus RADIANCE_MAX_LORAS /
+  # RADIANCE_MAX_LORA_RANK render the engine's runtime-adapter keys
+  # (AD-537 C01; the text-model knob is `lora:` NAME=PATH, never
+  # generator-only `lora-dir`), and the entry then MUST author
+  # RADIANCE_MAX_LORA_RANK — the render fails without it because a text
+  # slot defaults to rank 16 and the engine refuses (never truncates) an
+  # over-rank adapter at boot. An `adapter:` sub-map (dir/marker/files
+  # of rfilename/url/sha256/size) stages that PEFT directory on the
+  # fetch FORM with a double sha256 gate and no convert step.
   configMaps:
     radiance-fetch:
       # The name follows the release (app-template derives it from the fullname),
@@ -228,6 +237,76 @@ app-template:
             fi
             touch "$MARKER"
             echo "radiance staging: complete $PACK"
+          fi
+          {{- end }}
+          {{- end }}
+          {{- range .Values.models }}
+          {{- if .adapter }}
+          {{- $a := .adapter }}
+          {{- $_ := required "AD-537 C01: models entry adapter.dir required" $a.dir }}
+          {{- $_ := required "AD-537 C01: models entry adapter.marker required" $a.marker }}
+          {{- if not $a.files }}
+          {{- fail "AD-537 C01: models entry adapter.files required - a PEFT adapter is staged as a named-file list (config + weights), never discovered" }}
+          {{- end }}
+          # Runtime adapter staging (AD-537): the PEFT directory a serve-FORM
+          # lora: pair points at. The C05 build FORM's file-list download
+          # discipline (.part resume, curl rc-33 tolerance, the sha256 gate
+          # before AND after the rename) MINUS its pack-building legs: these
+          # bytes are served as-is, so the double sha256 gate is the ONLY
+          # thing distinguishing the intended artifact from a size-identical
+          # earlier revision. The marker lands only after every file passes
+          # both gates.
+          ADAPTER_DIR="{{ $a.dir }}"
+          ADAPTER_MARKER="{{ $a.marker }}"
+          if [ -f "$ADAPTER_MARKER" ] && [ -d "$ADAPTER_DIR" ]; then
+            echo "radiance adapter: marker + dir present - skipping $ADAPTER_DIR"
+          else
+            mkdir -p "$ADAPTER_DIR"
+            {{- range $f := $a.files }}
+            {{- $_ := required "AD-537 C01: models entry adapter file rfilename required" $f.rfilename }}
+            {{- $_ := required "AD-537 C01: models entry adapter file url required" $f.url }}
+            {{- $_ := required "AD-537 C01: models entry adapter file sha256 required" $f.sha256 }}
+            {{- $_ := required "AD-537 C01: models entry adapter file size required" $f.size }}
+            FILE_NAME="{{ $f.rfilename }}"
+            FILE_URL="{{ $f.url }}"
+            FILE_SHA256="{{ $f.sha256 }}"
+            FILE_SIZE="{{ $f.size }}"
+            PART="$ADAPTER_DIR/.{{ $f.rfilename }}.part"
+            echo "radiance adapter: download $FILE_NAME"
+            rc=0
+            curl --fail --location --retry 5 --retry-delay 10 --continue-at - --output "$PART" "$FILE_URL" || rc=$?
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 33 ]; then
+              echo "radiance adapter: curl failed rc=$rc for $FILE_NAME"
+              exit "$rc"
+            fi
+            if command -v sha256sum >/dev/null 2>&1; then
+              actual=$(sha256sum "$PART" | cut -d' ' -f1)
+            elif command -v busybox >/dev/null 2>&1 && busybox sha256sum /dev/null >/dev/null 2>&1; then
+              actual=$(busybox sha256sum "$PART" | cut -d' ' -f1)
+            else
+              echo "radiance adapter: sha256sum (bare or busybox sha256sum) not found"
+              exit 1
+            fi
+            if [ "$actual" != "$FILE_SHA256" ]; then
+              echo "radiance adapter: sha256 MISMATCH expected=$FILE_SHA256 actual=$actual for $FILE_NAME"
+              exit 1
+            fi
+            mv "$PART" "$ADAPTER_DIR/$FILE_NAME"
+            if command -v sha256sum >/dev/null 2>&1; then
+              actual=$(sha256sum "$ADAPTER_DIR/$FILE_NAME" | cut -d' ' -f1)
+            elif command -v busybox >/dev/null 2>&1 && busybox sha256sum /dev/null >/dev/null 2>&1; then
+              actual=$(busybox sha256sum "$ADAPTER_DIR/$FILE_NAME" | cut -d' ' -f1)
+            else
+              echo "radiance adapter: sha256sum (bare or busybox sha256sum) not found"
+              exit 1
+            fi
+            if [ "$actual" != "$FILE_SHA256" ]; then
+              echo "radiance adapter: sha256 MISMATCH expected=$FILE_SHA256 actual=$actual for $FILE_NAME"
+              exit 1
+            fi
+            {{- end }}
+            touch "$ADAPTER_MARKER"
+            echo "radiance adapter: complete $ADAPTER_DIR"
           fi
           {{- end }}
           {{- end }}
@@ -606,6 +685,38 @@ app-template:
           {{- end }}
           {{- if hasKey . "RADIANCE_GPU_HEADROOM_MIB" }}
             printf '    gpu-headroom-mib: %s\n' "{{ .RADIANCE_GPU_HEADROOM_MIB }}"
+          {{- end }}
+          {{- if .lora }}
+          # Runtime PEFT adapter (AD-537): the engine's text-model knob is the
+          # per-model `lora:` NAME=PATH pair — NAME is the child card served
+          # alongside the base as `<base>:<NAME>`, PATH a staged PEFT
+          # directory. `lora-dir` is generator-only and is never emitted.
+          # A text adapter above the slot rank is REFUSED at boot
+          # (RAD_E_FULL) — truncation is the generator path — so the slot
+          # rank is boot-gating data, not a tuning knob: the default text
+          # slot is 16 and the chart refuses the render rather than ship a
+          # pod that cannot boot. Adapter names carry no colon (the routing
+          # separator) and paths are absolute (the serve container reads
+          # /models read-only by path).
+          {{- if not (hasKey . "RADIANCE_MAX_LORA_RANK") }}
+          {{- fail "AD-537 C01: models entry arms lora: without RADIANCE_MAX_LORA_RANK - the default text slot is rank 16 and an over-rank adapter refuses at boot (RAD_E_FULL), so the slot rank must be authored, not defaulted" }}
+          {{- end }}
+            printf '    lora:\n'
+            {{- range $loraName, $loraDir := .lora }}
+            {{- if not (regexMatch "^[A-Za-z0-9._()+,-]+$" $loraName) }}
+            {{- fail (printf "AD-537 C01: lora adapter name %q breaks the engine name rules (letters/digits/_.()+,- and no colon - the colon separates base from adapter when routing)" $loraName) }}
+            {{- end }}
+            {{- if not (hasPrefix "/" $loraDir) }}
+            {{- fail (printf "AD-537 C01: lora adapter %q must name an absolute PEFT directory, got %q" $loraName $loraDir) }}
+            {{- end }}
+            printf '      %s: "%s"\n' "{{ $loraName }}" "{{ $loraDir }}"
+            {{- end }}
+          {{- end }}
+          {{- if hasKey . "RADIANCE_MAX_LORAS" }}
+            printf '    max-loras: %s\n' "{{ .RADIANCE_MAX_LORAS }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_MAX_LORA_RANK" }}
+            printf '    max-lora-rank: %s\n' "{{ .RADIANCE_MAX_LORA_RANK }}"
           {{- end }}
           {{- end }}
           } > "$cfg"

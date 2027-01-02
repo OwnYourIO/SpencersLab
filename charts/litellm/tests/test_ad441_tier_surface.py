@@ -119,6 +119,9 @@ LANE_NAMES = {
     "lane:glimmer-q4-tp2-1m", "lane:glimmer-q8-tp2-1m",
     # AD-519: the parked spellbreak lane row joins the lane census (8th).
     "lane:glimmer-spellbreak-tp2-1m",
+    # AD-537 (dated 2026-12-30): the runtime-adapter child lane joins (9th) —
+    # the exposed swift-spellbreak name; colon wire id pending the probe leg.
+    "lane:swift-spellbreak-tp2-1m",
 }
 
 
@@ -158,8 +161,9 @@ def test_census_is_18_rows_zero_routes():
     26 -> 27.]"""
     names = [str(e.get("model_name")) for e in rows()]
     # AD-519: 27 -> 28 (the spellbreak lane row) -> 29 (C07: the spellbreak
-    # Medium seat).
-    assert len(names) == 29, f"model_list has {len(names)} rows, want 29: {names}"
+    # Medium seat). AD-537: 29 -> 32 (the Uncensored pair + the
+    # swift-spellbreak child lane row).
+    assert len(names) == 32, f"model_list has {len(names)} rows, want 32: {names}"
     assert not [n for n in names if n.startswith("route:")], \
         f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
     counts = {n: names.count(n) for n in set(names)}
@@ -168,12 +172,15 @@ def test_census_is_18_rows_zero_routes():
     assert counts["Large"] == 1, f"Large ×{counts['Large']}, want ×1"
     assert counts["Experiment"] == 2, f"Experiment ×{counts['Experiment']}, want ×2"
     assert {n for n in names if n.startswith("lane:")} == LANE_NAMES, \
-        f"lane rows {sorted(n for n in names if n.startswith('lane:'))}, want the 8 lanes"
+        f"lane rows {sorted(n for n in names if n.startswith('lane:'))}, want the 9 lanes"
     for bare in ("qwen3-embedding-0.6b", "whisper-large-v3", "swift-spellbreaker-q6k",
                  "qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b", "breeze-tts-2"):
         assert counts.get(bare) == 1, f"bare row {bare} ×{counts.get(bare)}, want ×1"
     assert counts.get("vision") == 1, "vision row missing or duplicated"
     assert counts.get("Quick") == 1, f"Quick ×{counts.get('Quick')}, want ×1 (AD-503 C03)"
+    assert counts.get("Small Uncensored") == 1 and counts.get("Medium Uncensored") == 1, \
+        f"AD-537 Uncensored pair drifted: Small Uncensored ×{counts.get('Small Uncensored')} " \
+        f"Medium Uncensored ×{counts.get('Medium Uncensored')}, want ×1 each"
     assert counts.get("Listen") == 1 and counts.get("Speak") == 2 \
         and counts.get("Embedding") == 1, \
         f"C31 group counts drifted: Listen×{counts.get('Listen')} Speak×{counts.get('Speak')} Embedding×{counts.get('Embedding')}"
@@ -397,12 +404,15 @@ def test_rendered_tier_surface():
     render = A.rendered_config()
     names = [str(e.get("model_name")) for e in A.model_list(render)]
     # AD-519: 27 -> 28 (spellbreak lane row) -> 29 (C07 spellbreak Medium seat).
-    assert len(names) == 29, f"render carries {len(names)} rows, want 29"
+    # AD-537: 29 -> 32 (the Uncensored pair + the swift-spellbreak child lane row).
+    assert len(names) == 32, f"render carries {len(names)} rows, want 32"
     for bare in ("qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b", "breeze-tts-2"):
         assert names.count(bare) == 1, f"render {bare} ×{names.count(bare)}, want ×1"
     assert not [n for n in names if n.startswith("route:")], "render carries route:* rows"
     for name, want in (("Small", 1), ("Quick", 1), ("Medium", 4), ("Large", 1), ("Experiment", 2),
-                       ("Listen", 1), ("Speak", 2), ("Embedding", 1)):
+                       ("Listen", 1), ("Speak", 2), ("Embedding", 1),
+                       # AD-537 (dated): the Uncensored pair on the render too.
+                       ("Small Uncensored", 1), ("Medium Uncensored", 1)):
         assert names.count(name) == want, f"render {name} ×{names.count(name)}, want ×{want}"
     speak = [e for e in A.model_list(render) if str(e.get("model_name")) == "Speak"]
     assert [(e.get("litellm_params") or {}).get("order") for e in speak] == [1, 2]

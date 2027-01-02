@@ -203,6 +203,39 @@ model_list:
     supports_reasoning: true
   model_name: Large
 - litellm_params:
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/swift-qwen4-35b-tp2:spellbreak
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    id: small-uncensored-swift-spellbreak-tp2
+    max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - high
+    - xhigh
+    supports_reasoning: true
+  model_name: Small Uncensored
+- litellm_params:
+    api_base: http://gpu-radiance-glimmer-spellbreak-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/muse-glimmer-30b-spellbreak
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    id: medium-uncensored-glimmer-spellbreak-tp2
+    max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    supports_reasoning: true
+  model_name: Medium Uncensored
+- litellm_params:
     api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     model: hosted_vllm/qwen3.8-flash-next-tp1
@@ -262,6 +295,21 @@ model_list:
     - xhigh
     supports_reasoning: true
   model_name: lane:swift-tp2-1m
+- litellm_params:
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/swift-qwen4-35b-tp2:spellbreak
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - high
+    - xhigh
+    supports_reasoning: true
+  model_name: lane:swift-spellbreak-tp2-1m
 - litellm_params:
     api_base: http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000/v1
     api_key: none

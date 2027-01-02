@@ -46,6 +46,23 @@ Pick Small for speed and full 1M context; pick Medium for depth.
 Lane rows (`lane:...`) are router-internal serving slots behind the
 front — a client surface is the tier picks only, never a lane row.
 
+### Router surface outside the agent picks (2026-12-30, AD-537 D-P2)
+
+Beside the tier picks the ai-router front serves three rows no agent
+may name: the `Small Uncensored` and `Medium Uncensored` groups and
+the lane row `lane:swift-spellbreak-tp2-1m`. The lane row and `Small
+Uncensored` ride the Spellbreak-adapted Swift serve — wire byte
+`swift-qwen4-35b-tp2:spellbreak`, the engine's child-card name for
+the PEFT adapter loaded on the `swift-tp2` pod. `Medium Uncensored`
+rides the glimmer-spellbreak serve, the same backend as the `Medium`
+order-4 seat above. The set is owner/human-facing only by the AD-537
+plan decision D-P2: not tier picks, not Model Map or `Model: <role>`
+words, no row in the table above, and no `gpu-ai` catalog row — a
+launch naming one is an uncataloged pick and fails loud under the
+call law. Agent exposure is an owner ruling; the cluster probes that
+would inform it have not run — both lanes are parked and the colon
+byte has no litellm pass-through proof yet.
+
 ## Role defaults
 
 | Role | Default pick |

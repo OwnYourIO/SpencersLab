@@ -56,6 +56,13 @@ RUNG_1M_HOLDERS = {
     # 1M rung as its lane row and its glimmer-q4 sibling.
     ("Medium", "medium-glimmer-spellbreak-tp2"),
     ("Experiment", "experiment-glimmer-q8-tp2"),
+    # AD-537 (dated 2026-12-30): the runtime-adapter trio — the child lane row
+    # and both single-member Uncensored groups serve the 1M rung (the swift
+    # child inherits its base lane's window, RESEARCH A3; the glimmer child
+    # its own 1.5-trained one).
+    ("lane:swift-spellbreak-tp2-1m", None),
+    ("Small Uncensored", "small-uncensored-swift-spellbreak-tp2"),
+    ("Medium Uncensored", "medium-uncensored-glimmer-spellbreak-tp2"),
 }
 # Cloud members carry no window at all (Q-V2): their model_info has no
 # max_input_tokens key. [AD-437 C31, dated 2026-12-23: the four

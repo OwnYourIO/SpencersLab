@@ -291,10 +291,24 @@ errs = []
 for lane, spec in svc.items():
     if not (isinstance(spec, dict) and isinstance(spec.get("app-template"), dict)):
         continue
-    ctrls = ((spec.get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
+    block = spec.get("app-template") or {}
+    ctrls = (block.get("controllers") or {}).get("radiance") or {}
     cont = (ctrls.get("containers") or {}).get("radiance") or {}
     env = {e.get("name"): e.get("value") for e in cont.get("env") or []}
     sid = env.get("RADIANCE_SERVED_ID")
+    if sid is None:
+        # [AD-537 C02, dated: a fleet `models:` lane authors the id on the
+        # PRIMARY entry, not the container env list — the same dual read M8-B
+        # carries (AD-519 section E-6 flagged this reader's fleet blind spot;
+        # the swift-tp2 conversion takes the first fleet lane inside the
+        # COMPOSITION roster, so the honest-id law must see entry-authored
+        # ids). Only the primary entry joins the check, per the M8-B shape.
+        # The colon child of a runtime adapter is engine /v1/models behaviour,
+        # never an entry key (DECISIONS 2026-12-30), so the declared set
+        # carries no colon byte.]
+        entries = block.get("models")
+        if isinstance(entries, list) and entries:
+            sid = entries[0].get("RADIANCE_SERVED_ID")
     if sid and sid not in declared:
         errs.append(f"lane {lane}: RADIANCE_SERVED_ID {sid!r} is not a catalog-declared id (trio keys + the breakout engines)")
 if errs:

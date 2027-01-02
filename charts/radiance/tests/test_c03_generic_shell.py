@@ -677,15 +677,23 @@ def test_c03_tp_env_matches_the_gpu_claim(name):
     about the same hardware; split edits (tp 2 beside claim 1) Pend forever or
     overcommit a card."""
     if R.is_fleet_lane(name):
-        # [AD-437 C27/C26, dated: every entry rides TP1 on the one W7900
-        # claim — the cross-channel law reads the entries, not env.]
+        # [AD-437 C27/C26, dated: every entry rides the pod's claim — the
+        # cross-channel law reads the entries, not env. [AD-537 C02, dated:
+        # the branch was written while the swift-tp1 fleet was the only fleet
+        # lane (one W7900, TP1 by construction); the swift-tp2 conversion
+        # makes a TP2 fleet lane REAL on the r9700 pair, so the law resolves
+        # PER LANE — the pod's ruled claim count and every entry's
+        # RADIANCE_TP are one fact about the same hardware, unchanged law,
+        # now read off the lane's own table row instead of a TP1 literal.]]
         spec = _rendered_deployment(name)["spec"]["template"]["spec"]
         ctr = next(c for c in spec["containers"] if c.get("name") == R.SERVE_NAME)
         claim = (ctr.get("resources") or {}).get("requests", {}).get(R.LANE_POOL_CLAIM[name])
-        assert str(claim) == "1", f"C03/D43 [{name}]: fleet pod claims {claim!r}, want the single W7900"
-        assert all(str(entry.get("RADIANCE_TP")) == "1" for entry in R.fleet_entries(name)), (
-            f"C03/D43 [{name}]: a fleet entry's RADIANCE_TP is not 1 — every entry "
-            "shares the pod's single card")
+        want_claim = R.lane(name)["claim"]
+        assert str(claim) == want_claim, (
+            f"C03/D43 [{name}]: fleet pod claims {claim!r}, want the lane's ruled {want_claim!r}")
+        assert all(str(entry.get("RADIANCE_TP")) == want_claim for entry in R.fleet_entries(name)), (
+            f"C03/D43 [{name}]: a fleet entry's RADIANCE_TP is not the pod's claim "
+            f"count {want_claim!r} — every entry shares the pod's cards")
         return
     comp = R.lane_composition(name)
     env = comp["env"]

@@ -1805,6 +1805,13 @@ SWIFT_TP2_NUM_SPECULATIVE_TOKENS = "3"      # mirror q435-tp2: drafting ON. The 
 SWIFT_TP2_MAX_NUM_SEQS = "16"               # mirror q435-tp2 D55 (the concurrent-sessions
 #                        # ruling); above the fallback 8, so the byte is commanded and the
 #                        # D-16 receipt bar resolves to 16 through it
+# [AD-537 C02 (owner decision 1, dated 2026-12-30): the runtime-adapter slot.
+# One text adapter resident (a TEXT slot holds one, RESEARCH A2) at the
+# Spellbreak adapter's own rank 32 — the default text slot is 16 and an
+# over-rank text adapter is REFUSED at boot (RAD_E_FULL, DECISIONS 2026-12-30),
+# so the rank pair is boot-gating profile data of this lane, not a knob.]
+SWIFT_TP2_MAX_LORAS = "1"
+SWIFT_TP2_MAX_LORA_RANK = "32"
 SWIFT_TP2_TEMP = "1.0"                      # the vendor set, the TP1 sibling's — same model,
 SWIFT_TP2_TOP_P = "0.95"                    # same quantized-pack loop experiment already run;
 SWIFT_TP2_TOP_K = "20"                      # this lane does not re-run it (the D59 restore).
@@ -1849,11 +1856,17 @@ def swift_tp2_profile() -> dict:
     alone raised its park tier to 32768 (the eviction-storm raise), so
     --prefix-cache-mib is a MOVED leaf of the pair and joins the spread below;
     the "tier 16384" wording above is the pre-raise record and stays true of
-    TP1.]"""
+    TP1.]
+    [AD-537 C02, dated: the runtime-adapter slot joins the spread — TP1 serves
+    the base alone, so --max-loras/--max-lora-rank are this member's OWN added
+    leaves (they ride the pair-law row as data). The lora: NAME=PATH map is
+    entry STRUCTURE, graded by fleet_config_check, never a profile flag.]"""
     return {**swift_profile(), "--tp": SWIFT_TP2_TP, "--tp-wire": SWIFT_TP2_TP_WIRE,
             "--max-num-seqs": SWIFT_TP2_MAX_NUM_SEQS,
             "--num-speculative-tokens": SWIFT_TP2_NUM_SPECULATIVE_TOKENS,
             "--prefix-cache-mib": SWIFT_TP2_PREFIX_CACHE_MIB,
+            "--max-loras": SWIFT_TP2_MAX_LORAS,
+            "--max-lora-rank": SWIFT_TP2_MAX_LORA_RANK,
             "--served-model-name": SWIFT_TP2_SERVED_ID}
 
 # The KV dtype vocabulary (RESEARCH §4, 2.4.1): accepted for our families and
@@ -2445,6 +2458,13 @@ ENV_OPTIONAL = {
     # rope byte, and a :? guard here would force every lane to author one (the
     # FORM's guard count stays the required-class five).
     ENV_PREFIX + "ROPE_SCALING": "--rope-scaling",
+    # AD-537 C02 (dated): the runtime-adapter slot knobs join the OPTIONAL
+    # class on the absent-means-absent law — a lane that authors nothing
+    # renders no slot byte (the engine default slot is 0, nothing loads).
+    # The fleet FORM arms landed with chart C01; the first REAL armed lane
+    # is the converted radiance-swift-tp2.
+    ENV_PREFIX + "MAX_LORAS": "--max-loras",
+    ENV_PREFIX + "MAX_LORA_RANK": "--max-lora-rank",
 }
 # ENV_DEFAULTED (2026-11-feat-radiance-fp8v4-lane, DECISIONS D-3/D-16; HALVED by
 # cf-161 owner 2026-11-30): the SEQS channel keeps the shipped-fallback law —
@@ -3057,6 +3077,13 @@ YAML_KEY_BY_FLAG = {
     "--top-p": "top-p",
     "--top-k": "top-k",
     "--min-p": "min-p",
+    # AD-537 C02 (dated): the adapter-slot leaves compose at models.<ID>
+    # under the engine's own hyphen spellings (RESEARCH A2), the sampler
+    # channels' table law. The lora: NAME=PATH MAP is structure, not a
+    # flag — fleet_config_check grades its children by name; the single-
+    # entry FORM has no lora arm at all (DECISIONS plan row).
+    "--max-loras": "max-loras",
+    "--max-lora-rank": "max-lora-rank",
     # cf-161 C01: the FORM composes this key under models.<ID> when the lane
     # authors the env; the token NEVER appears in the serve FORM bytes (the
     # arm writes the YAML key), so the legacy-token scan keeps passing.
@@ -3210,6 +3237,12 @@ def fleet_config_check(name: str, rendered: dict) -> dict:
                     want[key] = "true"
             elif key == "priority":
                 want["priority"] = _norm(value)
+            elif key == "lora":
+                # [AD-537 C02, dated: the NAME=PATH pairs render as children
+                # of the entry's lora: block; config_walk indexes leaves by
+                # NAME, so each adapter name joins the want-map at its path.]
+                for lname, ldir in (value or {}).items():
+                    want[str(lname)] = _norm(ldir)
         leaves, _ = config_walk({"models": {served: sub}})
         got = {leaf: hits[0][1] for leaf, hits in leaves.items() if len(hits) == 1}
         dupes.update({leaf: hits for leaf, hits in leaves.items() if len(hits) > 1})
@@ -3475,9 +3508,21 @@ FLASH_PAIR_LAW = {
     # num-speculative-tokens level to swift-tp2's 3, so that leaf no longer diffs
     # the pair — it LEAVES value_leaves and authored follows the live fold 6 -> 5
     # (count law authored = len(moved) + len(added) + 1 reads 3 + 1 + 1). DATA only.]
+    # [AD-537 C02, dated: the TP2 member converted to the fleet `models:`
+    # FORM and armed the runtime adapter. The pair law's moved leaves are
+    # UNCHANGED (tp, seqs, tier — serve geometry still diffs); the ADDED set
+    # grows by the three adapter leaves the TP1 does not author (the lora:
+    # child "spellbreak", max-loras, max-lora-rank) beside tp-wire, and the
+    # authored count follows the row's own grammar: 3 moved + 4 added + the
+    # folded identity = 8. The fleet-class pin/priority ride neither side as
+    # pair geometry (the C27 carve-out, symmetric since this conversion).
+    # fifth_plant unchanged and STILL bites: the KV axis remains outside
+    # every declared set of this row.]
     (SWIFT_APP_NAME, SWIFT_TP2_APP_NAME): {"value_leaves": {"tp", "max-num-seqs",
                                                             "prefix-cache-mib"},
-                                           "added_leaves": {"tp-wire"}, "authored": 5,
+                                           "added_leaves": {"tp-wire", "spellbreak",
+                                                            "max-loras", "max-lora-rank"},
+                                           "authored": 8,
                                            "fifth_plant": (ENV_KV_CACHE_DTYPE, "i8")},
 }
 
@@ -3498,12 +3543,17 @@ def pair_fold_diff(base_lane: str, var_lane: str, var_env: dict | None = None) -
         var_cfg = first_entry_cfg(var_cfg)
     base = config_leaf_paths(base_cfg)
     var = config_leaf_paths(var_cfg)
-    if is_fleet_lane(base_lane):
+    if is_fleet_lane(base_lane) or is_fleet_lane(var_lane):
         # [AD-437 C27, dated: pin/park/flex/priority are fleet FORM knobs
         # carried only by the primary entry — not pair geometry. Drop them
-        # from the fold so the pair law grades the serving profile alone.]
-        base = {p: v for p, v in base.items()
-                if p.rsplit(".", 1)[-1] not in ("pin", "park", "flex", "priority")}
+        # from the fold so the pair law grades the serving profile alone.
+        # [AD-537 C02, dated: the carve-out was applied to the base side
+        # only because no pair had fleet members twice until the swift-tp2
+        # conversion — the law is side-agnostic, so it now drops the knobs
+        # from whichever side authors them.]]
+        drop = lambda m: {p: v for p, v in m.items()
+                          if p.rsplit(".", 1)[-1] not in ("pin", "park", "flex", "priority")}
+        base, var = drop(base), drop(var)
     only_base = {p: v for p, v in base.items() if p not in var}
     only_var = {p: v for p, v in var.items() if p not in base}
     value_deltas = {p: (base[p], var[p]) for p in base if p in var and base[p] != var[p]}

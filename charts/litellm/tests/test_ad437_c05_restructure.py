@@ -157,7 +157,8 @@ def test_ac4_census_is_the_18_row_tier_surface():
     id-only shape, not the bare-row shape."""
     names = [str(e.get("model_name")) for e in model_list_rows()]
     # AD-519: 27 -> 28 (spellbreak lane row) -> 29 (C07 spellbreak Medium seat).
-    assert len(names) == 29, f"model_list has {len(names)} rows, want 29 (AD-519 spellbreak lane + seat)"
+    # AD-537: 29 -> 32 (the Uncensored pair + the swift-spellbreak child lane row).
+    assert len(names) == 32, f"model_list has {len(names)} rows, want 32 (AD-519 lane + seat; AD-537 pair + child lane)"
     assert not [n for n in names if n.startswith("route:")], \
         f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
     windowless = {(str(e.get("model_name")), e["model_info"].get("id"))

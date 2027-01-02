@@ -1,0 +1,263 @@
+{
+  "feature": "2026/2026-12-ad-537-feat-swift-spellbreak-runtime-adapter",
+  "plan_status": "complete",
+  "final_review": {
+    "verdict": "APPROVED",
+    "session": "ses_d352a8ce8ffedOn1ltjSRmo7ow",
+    "round": 1,
+    "note": "Whole-plan review-full APPROVED round 1. Full suite re-ran on final branch: radiance default render byte-identical branch-vs-main, litellm delta = 3 rows + checksum; radiance 15/333/14 vs mainwt 14/317/15 (FAILED diff = the one documented revision:-line red only, greens at L10 set-back); litellm 124/0 golden green; cf178-hop 8/8, base-appset-revision 6/6, agents-map 6/6; trio c1-only, pipeline-models M4, ad-437-consumers route-rows all inherited/output-identical to main; rulesync check green; aislop 0/0/0 (266 files). Cross-chunk: D43 chain byte-equal (roster key = served id = adapter dir = litellm colon byte = H1 plain key = agents-models note; opencode.jsonc zero diff), base serve identity + adapter confined to radiance-swift-tp2, v1/v2 hash discipline (77df590d zero product hits HEAD, git log -S paper-only, pins 18fdff75/649c248c/c7c992c6 consistent), colon authored but ramp-gated, no scope creep, all 12 commits Card-trailer'd. Three doc-only minors deferred to the pre-push doc commit + step-10 body PATCH: CLUSTER-LEGS L9 cite, 20-prompt label, PR-body L1-L12/L6 anchors."
+  },
+  "planning_approval": "owner 2026-12-30 — approved with all Q1-Q6 recommended; see DECISIONS.md",
+  "coord_session": "ses_d36bad471ffeJksHe8dvW1KLOh",
+  "test_session": null,
+  "current_wave": 5,
+  "updated_at": "2026-12-30T19:37:41-07:00",
+  "kickoff": {
+    "slug": "ad-537-feat-swift-spellbreak-runtime-adapter",
+    "card": "AD-537",
+    "card_id": "rTWu4iR2Ri3mn5ZyF",
+    "board": "AI-Dev",
+    "board_id": "TNQJ2BrXenZovngTS",
+    "branch": "ad-537-feat-swift-spellbreak-runtime-adapter",
+    "worktree": "/home/coder/.local/share/opencode/worktree/ae3f6ce4d3246ef2ebecdc169ac2dad65a93b685/ok-so-we-put-together-a-spellbreak-glimmer-on-radi-openrouter-qwen-qwen3-8-flash",
+    "branch_source": "chat-launch worktree, ticket branch minted by coord",
+    "lane": "pr",
+    "provider": "Local",
+    "interactive": "Real Time",
+    "local": false,
+    "run_tag": null,
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "priority": { "raw": null, "class": "default" },
+    "services": ["gpu", "agent context"],
+    "claim": { "set_id": "833a1f1a-3033-4a3b-b3bf-6e6db97127c5", "pipelines": null },
+    "type": "feat",
+    "lifecycle": [
+      "Exploration",
+      "Pre Plan Research",
+      "Planning",
+      "Initial Deployment",
+      "Chunk Development",
+      "Chunk Review",
+      "Final Review",
+      "Deployment"
+    ],
+    "hitl": ["Planning", "Final Review", "Deployment"],
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": {
+      "providerID": "openrouter",
+      "id": "qwen/qwen3.8-flash",
+      "variant": "max"
+    },
+    "resolved_models": {
+      "route": "inherited",
+      "plan": "openrouter/qwen/qwen3.8-flash",
+      "code": "openrouter/qwen/qwen3.8-flash",
+      "context": "inherit (no separate catalog row read)"
+    }
+  },
+  "initial_deployment": {
+    "category": "gpu",
+    "appName": "radiance-swift-tp2",
+    "file": "services/gpu/prod/values.yaml",
+    "roster_lines": "265-268",
+    "revision_edit": true,
+    "note": "key REUSED (no new charts: entry); agent-deploy adds revision: <ticket-branch> at Initial Deployment, sets back post-merge — AD-519 §F/§I pattern (EXPLORE §6)"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "dev_session": "ses_d35e6a462ffe7tW8136VL1Q8bp",
+      "review_rounds": 1,
+      "review_session": "ses_d35c1a021ffeONns95nPo2w0B2",
+      "last_verdict": "APPROVED",
+      "ci_readback": "deferred to final push + step-10 deploy watch per owner push cadence; done-gate met by review re-running the plan Commands green locally",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d35e6a462ffe7tW8136VL1Q8bp",
+          "status": "DONE",
+          "commit": "18597e3a8",
+          "files_changed": ["charts/radiance/values.yaml", "charts/radiance/tests/test_ad537_lora_form.py (new)", "charts/radiance/tests/test_ad437_c06_glimmer.py (stray-scan allowlist row)"],
+          "commands_run": ["helm dependency build charts/radiance => pass", "helm lint charts/radiance => pass", "helm template charts/radiance => pass + cmp-identical to pre-edit", "lane render parity (swift-tp1/swift-tp2/glimmer-q4/glimmer-spellbreak + unarmed fleet fixture) HEAD vs origin/main => all BYTE-IDENTICAL", "4 synthetic fail-loud overlays (rank gate, colon-name, relative-path, adapter sha256) => all 4 refuse with named messages", "python3 -m pytest charts/radiance/tests -q baseline => 15/316/15", "python3 -m pytest charts/radiance/tests -q post-change => 15/330/15, FAILED set byte-identical (diff empty)", "python3 -m pytest charts/radiance/tests/test_ad537_lora_form.py -q => 14 passed", "npx aislop ci --changes => pass (score 100)", "rulesync generate --check => pass", "tests/base-appset-revision/surface.sh => pass", "tests/cf178-hop/surface.sh => pass after charts/llama-swap deps built", "tests/services/ai-router-trio.sh => FAIL first-failure c1 (plan-recorded pre-existing red)", "tests/pipeline-models/surface.sh => FAIL M4 contract-id census (inherited)", "tests/services/ad-437-consumers.sh => FAIL route-rows census (inherited)", "session record read => not-run (session API Unauthorized; model from STATE.kickoff.session_model)"],
+          "note": "Serve FORM arms (lora NAME=PATH + max-loras + max-lora-rank, hasKey-gated, fail-loud boot checks) + fleet-branch per-entry adapter: directory staging (marker-gated, double sha256 with no convert leg). Tests + allowlist row. Baseline law proven (red-set byte-identical, +14 new greens). Chart default carries the shape by ABSENCE (matches fetch:/build: precedent) — noted as a deviation. AC5 honesty: key spellings are first-party-doc + mirror reads; live radiance --check is C05 cluster leg, not claimed here.",
+          "open_questions_for_C02": [
+            "testlib fleet_config_check/ENV_TO_FLAG do not yet map RADIANCE_MAX_LORAS/RADIANCE_MAX_LORA_RANK — C02 moves those needles",
+            "test_resting_lanes[radiance-swift-tp2] red is the revision: Initial-Deployment line, greens at set-back — not C02 drift"
+          ]
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d35c1a021ffeONns95nPo2w0B2",
+          "status": "APPROVED",
+          "commands_run": ["helm lint charts/radiance => pass", "helm template charts/radiance => pass + BYTE-IDENTICAL vs origin/main-state chart, zero lora/ADAPTER bytes", "lane byte-parity HEAD-vs-mainwt (4 real lanes + unarmed fixture) => ALL SIX BYTE-IDENTICAL", "python3 -m pytest charts/radiance/tests -q => 15/331/14; FAILED = mainwt-14 + documented revision:-line roster red (a02ac08d3, not C01); NO new C01 red", "python3 -m pytest test_ad437_c06_glimmer.py::test_ac1 both trees => stray list identical, allowlist row works", "python3 -m pytest test_ad537_lora_form.py -q => 14 passed", "bash tests/base-appset-revision/surface.sh => 6/6", "bash tests/cf178-hop/surface.sh => 8/8", "npx aislop ci --changes => exit 0, 0/0", "git diff origin/main 7449b5b32 -- charts/radiance => empty", "forge CI: 18597e3a8 not-pushed => no runs (honest); a02ac08d3 4218/4219 success via curl"],
+          "note": "Independent byte-parity via own render script (executed-serve.sh POSIX-sandbox equality, not substring). DECISIONS law holds (lora NAME=PATH fleet-only, lora-dir never emitted, fail-loud rank/colon/relative gates, adapter staging convert/rad-info/recipe-free double-sha256, single-entry env FORM untouched, no per-entry defaults). Two non-blocking nits (inherited FILE_SIZE dead assignment; sub-dir rfilename fails loud) -> deferred, not blockers. No validation_at_fault. Review notes appended to chunks/C01.md."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "dev_session": "ses_d35a9f0feffejG4b1OvwQv4CtW",
+      "review_rounds": 1,
+      "review_session": "ses_d358567f6ffehVKZsMNRgsGKaj",
+      "last_verdict": "APPROVED",
+      "ci_readback": "deferred to step-10 deploy watch (c6e3420b2 unpushed; review never pushes); done-gate met by review re-running Commands + independent baseline-diff/config-identity/live-fetch-hash-confirmation",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d35a9f0feffejG4b1OvwQv4CtW",
+          "status": "DONE",
+          "commit": "c6e3420b2",
+          "files_changed": ["services/gpu/prod/values.yaml", "charts/radiance/tests/radiance_testlib.py", "charts/radiance/tests/test_ad537_lora_form.py", "charts/radiance/tests/test_c03_generic_shell.py", "charts/radiance/tests/test_cf269_prefix_cache_tier.py", "tests/cf178-hop/surface.sh"],
+          "note": "radiance-swift-tp2 converted to fleet models: FORM; base entry composed-config identity proven (14 base leaves unchanged by executing both FORMs); added {pin,priority,lora NAME=PATH,max-loras:1,max-lora-rank:32}; adapter: staging pins adapter_config.json sha 649c248c (FETCHED live at rev 18fdff75, plan Q6) + adapter_model.safetensors c7c992c6 (v2; 77df590d/v1 appears in NO lane byte); image 2.10.0->2.13.0 (digest 0e00ca2f comment-ledger); replicas 0, pair-exclusive claim byte-identical, revision: stands. Needle moves: testlib slot-knob maps + fleet lora-leaf grading + swift pair-law row; cf269 row 5->8; C01 absence census -> two REAL-lane legs; cf178-H1 M8-B-shape dual read (before/after demoed). pipeline-models needed no edit (M8-B dual read already covers the lane; body run standalone rc 0).",
+          "commands_run": ["helm lint charts/radiance => pass", "helm template charts/radiance => pass + byte-identical to 099edf2ce chart copy", "converted-lane composed-config identity => 14 base leaves unchanged, added {pin,priority,lora,max-loras,max-lora-rank}", "7 sibling lanes + chart default render byte-identical pre-vs-post => ALL", "python3 -m pytest charts/radiance/tests -q => 15/333/14, FAILED-set diff vs pre-C02 baseline EMPTY (+2 passes = new REAL-lane legs)", "grep -rn 77df590d => no hits outside .agents/plans paper trail", "python3 -m pytest charts/litellm/tests -q => 121 passed", "bash tests/services/ai-router-trio.sh => FAIL c1 pre-existing (HEAD~1 identical hash 966c06a89032 => not C02 drift)", "bash tests/services/ad-437-consumers.sh => FAIL route-rows (inherited)", "bash tests/pipeline-models/surface.sh => FAIL M4 (inherited); M8-B body standalone rc 0 (covers lane)", "bash tests/cf178-hop/surface.sh => PASS 8/8 (H1 dual-read patch; old reader saw swift-tp2 sid=None, new grades all 8 declared)", "bash tests/base-appset-revision/surface.sh => PASS 6/6 (revision: present)", "rulesync generate --check => pass", "npx aislop ci --changes => pass 100/0/0 post-commit", "session record => not-run (Unauthorized; from STATE)"],
+          "deviations_for_review": [
+            "dir/marker from CHUNK spec (adapters/spellbreak-s23, .staged-spellbreak-c7c992c6), not the brief's e.g.",
+            "AC1 diff = 3 adapter keys + pin/priority (fleet FORM knobs the brief's task-1 mandates), base identity exact",
+            "test_c27_single_entry_lanes_stay_env_fed never references swift-tp2 (pins radiance-long-context; EXPLORE §5 attribution was wrong) — nothing to re-rule",
+            "test_ad537_lora_form.py moved (conversion forced its single-entry absence needles) — outside chunk Files-in-scope, minimal move",
+            "pair_fold_diff fleet-knob drop extended to variant side (helper read, per AD-437 C27 note)",
+            "ENV_TO_FLAG/YAML_KEY_BY_FLAG via ENV_OPTIONAL (fleet-only, single-entry env FORM gains no lora consumer)"
+          ],
+          "open_questions_for_reviewer": [
+            "adapter marker full-sha vs c7c992c6 short form (owner, one-line edit)",
+            "C03: entry key stays swift-qwen4-35b-tp2; litellm colon byte rides engine child card, not pre-declared in C02"
+          ]
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d358567f6ffehVKZsMNRgsGKaj",
+          "status": "APPROVED",
+          "commands_run": ["sibling byte-parity harness (7 lanes HEAD-vs-pre + 4 + default HEAD-vs-main) => ALL IDENTICAL", "converted-lane composed-config identity => 14 base leaves identical, additions exactly {lora,max-loras,max-lora-rank,pin,priority}", "python3 -m pytest charts/radiance/tests -q => 15/333/14, FAILED-set diff vs pre-C02 EMPTY, pre-vs-main diff = documented revision:-line red only", "python3 -m pytest charts/litellm/tests -q => 121 passed", "grep -rn 77df590d => .agents/plans prose only", "LIVE FETCH adapter_config.json@18fdff75 => 1,114 B sha256 649c248c EXACT; HF tree API weights oid => c7c992c6 EXACT (dev fetch claim confirmed true)", "read test_c27_single_entry_lanes_stay_env_fed => pins LONGCTX not swift-tp2 (dev deviation-3 TRUE)", "bash tests/cf178-hop/surface.sh => 8/8, H1 dual-read grades all 8 ids (4 via entry)", "bash tests/base-appset-revision/surface.sh => 6/6", "ai-router-trio c1 / ad-437-consumers route-rows / pipeline-models M4 => first-failure-identical HEAD/pre/main (inherited)", "rulesync generate --check => up to date", "npx aislop ci --changes => 0/0/0", "session record => not-run"],
+          "note": "Round 1 APPROVED. No blocker/major/validation_at_fault. Guardrails held: empty diff vs opencode.jsonc/charts/litellm/.rulesync/custom-values/appset; no revision: set-back; no secrets; no lora-target-modules knob; image 2.13.0 for THIS lane only. Needles all strengthening, none loosened. Nits (non-blocking): FILE_SIZE renders untested shell-side (C01-era chart shape, Deferred); adapter marker short-sha vs full-sha = owner one-liner. CI read-back deferred to step-10 watch. Review notes appended chunks/C02.md."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C02"],
+      "dev_rounds": 1,
+      "dev_session": "ses_d3575d05bffem0OhEGeeWEIkpE",
+      "review_rounds": 1,
+      "review_session": "ses_d35674466ffeTuws9FnpYqmvPl",
+      "last_verdict": "APPROVED",
+      "ci_readback": "deferred to step-10 watch (ea1d09135 unpushed); done-gate met by review re-running Commands + golden fresh-render diff + D-P2 catalog freeze",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d3575d05bffem0OhEGeeWEIkpE",
+          "status": "DONE",
+          "commit": "ea1d09135",
+          "files_changed": ["charts/litellm/values.yaml", "charts/litellm/tests/airouter_testlib.py", "charts/litellm/tests/test_alias_surface.py", "charts/litellm/tests/test_ad441_tier_surface.py", "charts/litellm/tests/test_ad437_c26_bare_rows.py", "charts/litellm/tests/test_ad437_c14_alias_f4.py", "charts/litellm/tests/test_ad437_c05_restructure.py", "charts/litellm/tests/test_ad437_c31_tier_groups.py", "charts/litellm/tests/test_ad437_c09_rung_revert.py", "charts/litellm/tests/test_ad537_uncensored_rows.py (new)", "charts/litellm/tests/golden/config.yaml"],
+          "note": "Added lane row lane:swift-spellbreak-tp2-1m + Small Uncensored (-> hosted_vllm/swift-qwen4-35b-tp2:spellbreak, 2 colon sites: lane + Small Uncensored) + Medium Uncensored (-> muse-glimmer-30b-spellbreak, api_base glimmer-spellbreak host). glimmer-spellbreak Medium order-4 seat CARRIED-ALREADY on main (verified via git diff empty at start; NOT re-added) => user 'add to Medium' satisfied. Single-member groups -> sanctioned-dup set {Medium,Experiment,Speak} unchanged. Alias trio stays exactly 4 keys (no alias added; colon-alias tooth). Census 29->32, unique 24->27, LANE_ROW_COUNT 8->9. Golden re-captured via test_config_golden CAPTURE recipe (+48/-0). levels: lane+Small Uncensored ride the 4-word SWIFT set per chunk file (RESEARCH-grounded; brief's 5-word was wrong), Medium Uncensored 5-word.",
+          "commands_run": ["helm lint charts/litellm => pass", "helm template charts/litellm => pass", "python3 -m pytest charts/litellm/tests -q => PASS 124/0 (baseline 121 +3 new AC arms)", "golden diff +48/-0 (removed=0; added = the 3 rows)", "python3 -m pytest charts/radiance/tests -q => 15/333/14 identical to C02 (C03 touches zero radiance files)", "ai-router-trio => FAIL c1 only (pair hash 966c06a89032 == C01/C02, not C03 drift)", "ad-437-consumers => FAIL route-rows (inherited)", "pipeline-models => FAIL M4 (inherited); M1 read == Small (no prefix pollution); M8-B no move needed", "cf178-hop => 8/8", "base-appset-revision => 6/6", "rulesync generate --check => pass (nothing under .rulesync touched)", "npx aislop ci --changes => pass 100/0/0", "session record => not-run"],
+          "deviations_for_review": [
+            "layout: 2 Uncensored groups after Large; lane row beside lane:swift-tp2-1m (order-agnostic)",
+            "levels-set brief-vs-chunk contradiction resolved per chunk file (4-word swift for lane+Small Uncensored; 5-word Medium Uncensored) — reviewer affirm",
+            "out-of-list era pins moved: test_ad437_c31_tier_groups.py:123 + test_ad437_c09_rung_revert.py RUNG_1M_HOLDERS (forced by new 1M holders, dated-comment re-pins, nothing loosened) + airouter_testlib.py (LANE_RUNG_RULINGS colon overlay + level census keys + LANE_RENAME/NO_CATALOG rows)",
+            "commit initially lacked Card: trailer; amended locally via interpret-trailers while unpushed (nothing published rewritten); final ea1d09135"
+          ]
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d35674466ffeTuws9FnpYqmvPl",
+          "status": "APPROVED",
+          "commands_run": ["python3 -m pytest charts/litellm/tests -q => 124 passed 0 failed", "golden CAPTURE-recipe re-run + cmp vs committed golden => BYTE-IDENTICAL; delta d90212f4d->ea1d09135 => +48/-0 exactly the three rows", "python3 -m pytest charts/radiance/tests -q => 15/333/14 identical; git diff --name-only ... -- charts/radiance EMPTY", "colon-byte count in values.yaml => 2 (:520,:701); alias keys render => exactly 4 trio; glimmer model-sites 2->3", "D43 param-equality seat-vs-MediumUncensored + same-pod api_base byte-equal to lane:swift-tp2-1m", "git diff origin/main d90212f4d -- charts/litellm/values.yaml => EMPTY (seat carried, not re-added)", "git diff --name-only d90212f4d ea1d09135 -- .opencode .rulesync services custom-values tests => EMPTY; opencode.jsonc sha256 identical main->HEAD (b37fea38) (D-P2 catalog freeze held)", "pipeline-models M1 ok (:455-456 exact ==\"Small\" len==1, no prefix pollution); ai-router-trio FAIL c1 only (hash 966c06a89032 inherited); ad-437-consumers route-rows inherited (0 new)", "cf178-hop 8/8; base-appset-revision 6/6; rulesync check pass; aislop 0/0/0", "git log trailer Card: AD-537 present (unpushed local amend clean)"],
+          "note": "Round 1 APPROVED. levels 4-word swift AFFIRMED (chunk spec-of-record + disjoint-vocabulary + RESEARCH A3). Out-of-list era pins (c31/c09/airouter_testlib) mechanical, two-way teeth verified, no assertion loosened. 2 nits non-blocking (comment repetition tolerated per chunk mandate; a pre-existing stale era string in an error message). No validation_at_fault."
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C02", "C03"],
+      "dev_rounds": 1,
+      "dev_session": "ses_d355cc680ffetBy0DWCpLsO0mO",
+      "review_rounds": 1,
+      "review_session": "ses_d355420eeffeEitogaQq8u9d0l",
+      "last_verdict": "APPROVED",
+      "ci_readback": "deferred to step-10 watch (32ad39ce9 unpushed); done-gate met by review re-running Commands + rulesync generate --check (twin not hand-edited) + scope confinement + D-P2 freeze",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d355cc680ffetBy0DWCpLsO0mO",
+          "status": "DONE",
+          "commit": "32ad39ce9",
+          "files_changed": [".rulesync/skills/agents-models/SKILL.md", ".opencode/skills/agents-models/SKILL.md"],
+          "note": "Prose governance subsection '### Router surface outside the agent picks (2026-12-30, AD-537 D-P2)' under ## Tier picks (before ## Role defaults): Small Uncensored / Medium Uncensored / lane:swift-spellbreak-tp2-1m exist at the router, agents never pick them, no tier row added, wire byte swift-qwen4-35b-tp2:spellbreak = engine child-card, two cluster probes (weight bind, colon pass-through) recorded. Twin regenerated via rulesync generate (wrote exactly 1 file, zero unrelated churn), NOT hand-edited; source+twin committed together. Role defaults / pick table / all ## Skills lists byte-unchanged.",
+          "commands_run": ["rulesync generate => pass (1 file)", "rulesync generate --check => pass (source==generated)", "bash tests/agents-map/surface.sh => 6/6", "bash tests/pipeline-models/surface.sh => FAIL M4 inherited (M1/M2/M3 green w/ new subsection)", "bash tests/services/ai-router-trio.sh => FAIL c1 only, hash 966c06a89032 unchanged (PRE_GPUAI_SHA not re-frozen)", "bash tests/services/ad-437-consumers.sh => FAIL route-rows inherited (0 new)", "bash tests/cf178-hop/surface.sh => 8/8", "bash tests/base-appset-revision/surface.sh => 6/6", "helm lint/template charts/{radiance,litellm} => pass", "python3 -m pytest charts/litellm/tests -q => 124", "python3 -m pytest charts/radiance/tests -q => 15/333/14 identical", "git diff origin/main -- .opencode/opencode.jsonc => EMPTY (D-P2 freeze)", "npx aislop ci --changes => 100/0/0", "session record read => pass (openrouter/qwen/qwen3.8-flash max, agent-dev, agrees STATE)"]
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d355420eeffeEitogaQq8u9d0l",
+          "status": "APPROVED",
+          "commands_run": ["rulesync generate --check => pass (source==generated, twin blob diff = frontmatter-normalization only, no hand-edit fingerprint)", "git diff --name-only 339a4794e..32ad39ce9 => exactly the two agents-models files; charts/opencode.jsonc/services/tests/custom-values EMPTY on range", "git diff origin/main 32ad39ce9 -- .opencode/opencode.jsonc => EMPTY; grep jsonc Uncensored => none", "bash tests/agents-map/surface.sh => 6/6", "ai-router-trio FAIL c1 only (script byte-unchanged vs main => both PRE_*_SHA stand)", "pipeline-models M1/M2/M3 green, FAIL M4 inherited, AD437 total unreached", "cf178-hop 8/8 (H1 dual-read green)", "base-appset-revision 6/6", "radiance 15/333/14 = main-14 + revision:-line red exactly; litellm 124", "aislop 100/0/0"],
+          "note": "Round 1 APPROVED. Note's 5 content claims reconcile to branch bytes (litellm :518/:533/:699, colon :520/:701, Medium order-4 seat identity, colon-free primary id :3515). One nit (weight-bind probe wording -> C05 CLUSTER-LEGS.md completes; non-blocking). cf178-H1 + M8-B landed in C02 (verified green on final bytes)."
+        }
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": ["C01", "C02", "C03", "C04"],
+      "dev_rounds": 1,
+      "dev_session": "ses_d3548e7f2ffeWoTSrdjCgY2LNN",
+      "review_rounds": 1,
+      "review_session": "ses_d353d3d5fffeT0spEQFn93lDxV",
+      "last_verdict": "APPROVED",
+      "ci_readback": "deferred to step-10 watch (1affa19cb unpushed); done-gate met by review re-running the whole-branch sweep + baseline law + CLUSTER-LEGS-vs-bytes spot check",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d3548e7f2ffeWoTSrdjCgY2LNN",
+          "status": "DONE",
+          "commit": "1affa19cb",
+          "files_changed": [".agents/plans/2026/2026-12-ad-537-feat-swift-spellbreak-runtime-adapter/CLUSTER-LEGS.md"],
+          "note": "CLUSTER-LEGS.md (284 lines) L1-L13 + L-FT fallback tree, refined against landed bytes (candidate config quoted from the actual serve-FORM printf; lane/service names, adapter dir/marker, digests, colon sites from the tree). Numbering follows PR-body anchors (L2/L3/L6/L7/L8/L10 intact), refusal A/B split out as L9, digest-reverify belt kept as L13. No product code moved; no pin forced. Explicit: no admin/cluster mutation performed (owner decision 4). L10 = the coord's step-10 revision: set-back PR.",
+          "commands_run": ["helm lint/template charts/radiance + charts/litellm => pass", "python3 -m pytest charts/radiance/tests -q => 15F/333P/14S; FAILED vs fresh mainwt (14F/317P/15S) diff = EXACTLY the one revision:-line red, other 14 byte-identical => baseline law holds", "python3 -m pytest charts/litellm/tests -q => 124/0", "cf178-hop 8/8; base-appset-revision 6/6; ai-router-trio FAIL c1 only (966c06a89032 inherited); pipeline-models FAIL M4 inherited (M1/M2/M3 green); ad-437-consumers FAIL route-rows inherited; agents-map 6/6", "rulesync generate --check => pass", "npx aislop ci --changes => 0/0/0 (266 files)", "censuses: grep 77df590d outside .agents => 0; lora-dir printf emissions => 0; @sha256: in services => 0; colon model byte => exactly values.yaml:520 + :701", "session record => not-read (Unauthorized; STATE.kickoff.session_model)"]
+        },
+        {
+          "role": "agent-review",
+          "session": "ses_d353d3d5fffeT0spEQFn93lDxV",
+          "status": "APPROVED",
+          "commands_run": ["git show --stat 1affa19cb => single file CLUSTER-LEGS.md, parent 32ad39ce9, Card trailer", "git diff --stat origin/main...HEAD => 35 files = allowed set exactly (no opencode.jsonc/custom-values/containers/stray lane)", "helm lint/template charts/{radiance,litellm} => pass", "pytest charts/radiance/tests -q => 15/333/14; mainwt(60bae793f) => 14/317/15; FAILED diff = EXACTLY the one revision:-line red across whole branch", "pytest charts/litellm/tests -q => 124/0", "cf178-hop 8/8; base-appset-revision 6/6; agents-map 6/6; ai-router-trio c1-only hash 966c06a89032 (branch==mainwt); pipeline-models M4 (branch==mainwt); ad-437-consumers route-rows (branch==mainwt)", "rulesync generate --check => pass (C04 twin holds)", "npx aislop ci --changes => 0/0/0 (266 files)", "censuses: git grep 77df590d HEAD -- ':!.agents' => 0; lora-dir emissions 0; @sha256 in this lane 0; colon byte exactly :520+:701", "CLUSTER-LEGS.md vs branch bytes: 20+ line-refs (roster :265-269, replicas :3672, tag/digest :3691-3700, adapter gate :3624-3635, chart printf :613-724, litellm :518-544, c15:182) => ALL byte-exact; candidate-config == serve-FORM output"],
+          "note": "Round 1 APPROVED (0 blocker, 0 major). Non-blocking minors for a doc-only follow-up before the step-10 push: (a) CLUSTER-LEGS.md L9 cites RESEARCH B5 for the judge/stock-eval claim — belongs at B1/OQ2 with judge-characterization marked out-of-ticket (one-line fix); (b) L9 20-prompt size is an authored shape, label it; (c) PR body's stale 'L1-L12' range + refusal A/B 'leg L6' pointer — coord-side, fixed at the step-10 body PATCH. No admin/cluster performed. No validation_at_fault. Ready for review-full."
+        }
+      ]
+    }
+  },
+  "prs": [
+    {
+      "number": 697,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/697",
+      "head": "ad-537-feat-swift-spellbreak-runtime-adapter",
+      "base": "main",
+      "head_sha": "3c3672deda583d4bfedf307c01877c30da88a9fb",
+      "state": "open",
+      "initial_deployment": true,
+      "setback_done": true,
+      "ci": "GREEN on final head 3c3672ded: aislop run 4302 success + rulesync run 4303 success (readonly-forgejo MCP timed out, curl GET fallback on commit_sha); build-containers n/a (no containers/**)",
+      "mergeable": true,
+      "note": "Initial Deployment (revision: line, PR #697 first PR at a02ac08d3) + full chunk loop C01-C05 + review-full APPROVED. Set-back DONE same-branch (commit 3c3672ded removed the revision: line — removal, not revision: main; base-appset-revision 6/6, cf178-hop 8/8, radiance FAILED-set byte-identical to main baseline, aislop 100/0/0). PR body PATCHed (Status + L1-L13+L-FT anchors + L10 DONE, 10 recorded boxes kept), verified byte-identical on GET. Merge human-owned."
+    }
+  ],
+  "deploy_watch": {
+    "initial_deployment_done": true,
+    "pr": 697,
+    "final_head": "3c3672deda583d4bfedf307c01877c30da88a9fb",
+    "setback": "DONE same-branch at 3c3672ded (revision: line removed; not revision: main; #697 unmerged so no separate set-back PR needed)",
+    "ci_final_head": "GREEN — aislop 4302 + rulesync 4303 on 3c3672ded (curl fallback; readonly-forgejo timed out); build-containers n/a",
+    "content_landed_in_main": false,
+    "merge": "human-owned",
+    "no_cluster_mutation": true,
+    "session": "ses_d35174901ffe6VcGxNp8tDNiKJ"
+  },
+  "blocked": [],
+  "deferred": []
+}
