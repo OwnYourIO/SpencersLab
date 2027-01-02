@@ -1,6 +1,6 @@
 apiVersion: v2
 name: 389ds
-version: 2026.12.1
+version: 2027.1.1
 appVersion: 1.0.4
 dependencies:
 - name: app-template
