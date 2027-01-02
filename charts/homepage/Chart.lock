@@ -4,6 +4,6 @@ dependencies:
   version: 5.5.2
 - name: generic-k8s
   repository: file://../generic-k8s
-  version: 2027.1.2
-digest: sha256:b81083449ae624a0b60b404162f9b129f8bcd9c0f9024aeb9fe96d887fc23212
-generated: "2027-01-02T06:15:58.903033351Z"
+  version: 2027.1.3
+digest: sha256:bd7db67bb41e3c72fcee5400eec950df577505f912226a48aa633ceb665aa8da
+generated: "2027-01-02T06:29:32.427602189Z"
